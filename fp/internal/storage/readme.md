@@ -16,7 +16,7 @@ Two backends, selected automatically based on the inner type of the container:
 - **`StorageBox`** — for everything else. Heap-allocated via `Box`, managed by
   `shared_ptr<const T>`.
 
-Selection is done at compile time in `WithValue` — the user never sees it.
+Selection is done at compile time in `WithPure` — the user never sees it.
 
 #### Design
 

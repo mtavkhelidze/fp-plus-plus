@@ -256,7 +256,7 @@ TEST(Box_Extra, immutability) {
     );
 }
 
-TEST(Box_Construction_Tuple, nested_recuriseve_tuple) {
+TEST(Box_Construction_Tuple, nested_recursive_tuple) {
     auto x = Tuple("const char*", 10);
     auto y = Tuple(x, 'c');
     auto box = Box(y);

@@ -10,7 +10,7 @@
 using namespace fp;
 using namespace fp::test;
 
-static_assert(IsWithPure<StructWithPure>, "StructWithPure must hapre ::pure");
+static_assert(IsWithPure<StructWithPure>, "StructWithPure must have ::pure");
 static_assert(
   HasPure<StructWithPure<Unit>>, "StructWithPure<int> must have ::pure"
 );
@@ -18,60 +18,60 @@ static_assert(
   HasPure<StructWithPure<String>>, "StructWithPure<String> must have a ::pure"
 );
 
-TEST(Kernel_Mixins_WithValue, uses_stack_for_trivial_type_const_int) {
+TEST(Kernel_Mixins_WithPure, uses_stack_for_trivial_type_const_int) {
     const int x = 42;
     auto val = StructWithPure<int>::pure(x);
     ASSERT_EQ(extract(val), 42);
     ASSERT_TRUE(val.is_stack());
 }
 
-TEST(Kernel_Mixins_WithValue, uses_box_for_non_trivial_type_const_string) {
+TEST(Kernel_Mixins_WithPure, uses_box_for_non_trivial_type_const_string) {
     const auto str = String("string");
     auto val = StructWithPure<String>::pure(str);
     ASSERT_EQ(extract(val), "string");
     ASSERT_TRUE(val.is_box());
 }
 
-TEST(Kernel_Mixins_WithValue, uses_stack_for_trivial_type_int_rvalue) {
+TEST(Kernel_Mixins_WithPure, uses_stack_for_trivial_type_int_rvalue) {
     auto val = StructWithPure<int>::pure(42);
     ASSERT_EQ(extract(val), 42);
     ASSERT_TRUE(val.is_stack());
 }
 
-TEST(Kernel_Mixins_WithValue, uses_stack_for_trivial_type_double) {
+TEST(Kernel_Mixins_WithPure, uses_stack_for_trivial_type_double) {
     auto val = StructWithPure<double>::pure(3.14);
     ASSERT_DOUBLE_EQ(extract(val), 3.14);
     ASSERT_TRUE(val.is_stack());
 }
 
-TEST(Kernel_Mixins_WithValue, strips_const_ref_to_fundamental) {
+TEST(Kernel_Mixins_WithPure, strips_const_ref_to_fundamental) {
     const int& x = 42;
     auto val = StructWithPure<int>::pure(x);
     ASSERT_EQ(extract(val), 42);
     ASSERT_TRUE(val.is_stack());
 }
 
-TEST(Kernel_Mixins_WithValue, uses_box_for_string_literal) {
+TEST(Kernel_Mixins_WithPure, uses_box_for_string_literal) {
     auto val = StructWithPure<String>::pure("hello");
     ASSERT_EQ(extract(val), "hello");
     ASSERT_TRUE(val.is_box());
 }
 
-TEST(Kernel_Mixins_WithValue, uses_box_for_vector) {
+TEST(Kernel_Mixins_WithPure, uses_box_for_vector) {
     Vector<int> v = {1, 2, 3};
     auto val = StructWithPure<Vector<int>>::pure(v);
     ASSERT_EQ(extract(val), v);
     ASSERT_TRUE(val.is_box());
 }
 
-TEST(Kernel_Mixins_WithValue, copy_shares_data) {
+TEST(Kernel_Mixins_WithPure, copy_shares_data) {
     auto a = StructWithPure<String>::pure(String("shared"));
     auto b = a;
     ASSERT_EQ(extract(a), extract(b));
     ASSERT_EQ(&extract(a), &extract(b));  // same underlying data
 }
 
-TEST(Kernel_Mixins_WithValue, unit_value_uses_box) {
+TEST(Kernel_Mixins_WithPure, unit_value_uses_box) {
     auto val = StructWithPure<fp::Unit>::pure(fp::whatever);
     ASSERT_TRUE(val.is_box());
 }
