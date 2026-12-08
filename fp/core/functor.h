@@ -29,7 +29,7 @@ struct Functor {
             static_assert(internal::meta::arrow::is_arrow<Fn, A>);
             using B = internal::meta::arrow::arrow_result<Fn, A>;
             using BC = internal::meta::cast::cast<B>;
-            return F<BC>::pure(std::invoke(f, fa.value()));
+            return F<BC>::pure(std::invoke(f, F<A>::extract(fa)));
         };
     }
 };

@@ -27,7 +27,7 @@ struct Applicative {
         {
             using B = internal::meta::arrow::arrow_result<Fn, A>;
             using BC = internal::meta::cast::cast<B>;
-            return Functor<F>::map([&f = ff.value()](const A& a) -> BC {
+            return Functor<F>::map([&f = F<Fn>::extract(ff)](const A& a) -> BC {
                 return std::invoke(f, a);
             })(fa);
         };

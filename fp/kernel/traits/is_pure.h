@@ -20,9 +20,9 @@ namespace fp::kernel::traits {
 namespace __internal {
 
     template <typename FA>
-    concept HasValue = requires(FA t) {
+    concept HasExtract = requires(FA t) {
         {
-            t.value()
+            FA::extract(t)
         } -> std::same_as<const internal::meta::cast::cast<
           internal::meta::inner_type::inner_type<FA>>&>;
     };
@@ -33,7 +33,7 @@ template <template <typename> typename F>
 concept IsWithPure = requires(data::Unit a) { F<data::Unit>::pure(a); };
 
 template <typename FA>
-concept HasPure = __internal::HasValue<FA>
+concept HasPure = __internal::HasExtract<FA>
                && requires(internal::meta::inner_type::inner_type<FA> arg) {
                       {
                           FA::pure(arg)

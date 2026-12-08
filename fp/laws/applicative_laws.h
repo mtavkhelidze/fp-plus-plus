@@ -24,7 +24,8 @@ struct ApplicativeLaws {
     template <typename A>
     static auto identity(const F<A>& fa) -> bool {
         auto ff = kernel::ops::pure<F>(kernel::ops::identity);
-        return kernel::ops::ap(ff)(fa).value() == fa.value();
+        return kernel::ops::extract(kernel::ops::ap(ff)(fa))
+            == kernel::ops::extract(fa);
     }
 
     // Law 2: Homomorphism — ap(pure(f), pure(a)) == pure(f(a))
@@ -33,8 +34,8 @@ struct ApplicativeLaws {
     static auto homomorphism(Fn&& f, const A& a) -> bool {
         auto ff = kernel::ops::pure<F>(f);
         auto fa = kernel::ops::pure<F>(a);
-        return kernel::ops::ap(ff)(fa).value()
-            == kernel::ops::pure<F>(f(a)).value();
+        return kernel::ops::extract(kernel::ops::ap(ff)(fa))
+            == kernel::ops::extract(kernel::ops::pure<F>(f(a)));
     }
 
     // Law 3: Interchange — ap(ff, pure(a)) == ap(pure(f => f(a)), ff)
@@ -42,9 +43,11 @@ struct ApplicativeLaws {
         requires internal::meta::arrow::is_arrow<Fn, A>
     static auto interchange(const F<Fn>& ff, const A& a) -> bool {
         auto fa = kernel::ops::pure<F>(a);
-        auto lhs = kernel::ops::ap(ff)(fa).value();
+        auto lhs = kernel::ops::extract(kernel::ops::ap(ff)(fa));
         auto applyA = [a](const Fn& f) -> auto { return f(a); };
-        auto rhs = kernel::ops::ap(kernel::ops::pure<F>(applyA))(ff).value();
+        auto rhs = kernel::ops::extract(
+          kernel::ops::ap(kernel::ops::pure<F>(applyA))(ff)
+        );
         return lhs == rhs;
     }
 
@@ -61,8 +64,10 @@ struct ApplicativeLaws {
         };
         auto ff_composed = kernel::ops::ap(kernel::ops::pure<F>(composeFn))(ff);
         auto fg_composed = kernel::ops::ap(ff_composed)(fg);
-        auto lhs = kernel::ops::ap(fg_composed)(fa).value();
-        auto rhs = kernel::ops::ap(ff)(kernel::ops::ap(fg)(fa)).value();
+        auto lhs = kernel::ops::extract(kernel::ops::ap(fg_composed)(fa));
+        auto rhs = kernel::ops::extract(
+          kernel::ops::ap(ff)(kernel::ops::ap(fg)(fa))
+        );
         return lhs == rhs;
     }
 };

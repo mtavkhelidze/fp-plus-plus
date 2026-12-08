@@ -23,8 +23,9 @@ template <template <typename> typename F>
 struct FunctorLaws {
     template <typename A>
     static auto identity(const F<A>& fa) -> bool {
-        return kernel::ops::fmap(kernel::ops::identity)(fa).value()
-            == fa.value();
+        return kernel::ops::extract(
+                 kernel::ops::fmap(kernel::ops::identity)(fa)
+               ) == kernel::ops::extract(fa);
     }
 
     template <typename A>
@@ -36,11 +37,11 @@ struct FunctorLaws {
             internal::meta::arrow::arrow_result<decltype(f), A>>
         )
     {
-        return kernel::ops::fmap(g)(kernel::ops::fmap(f)(fa)).value()
-            == kernel::ops::fmap([&](const A& x) -> auto {
-                   return g(f(x));
-               })(fa)
-                 .value();
+        return kernel::ops::extract(
+                 kernel::ops::fmap(g)(kernel::ops::fmap(f)(fa))
+               ) == kernel::ops::extract(kernel::ops::fmap(
+                 [&](const A& x) -> auto { return g(f(x)); }
+               )(fa));
     }
 };
 }  // namespace fp::laws

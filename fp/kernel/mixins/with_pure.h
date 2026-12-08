@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#ifndef __FP_KERNEL_MIXINS_WITH_APPLY_H
-#define __FP_KERNEL_MIXINS_WITH_APPLY_H
+#ifndef __FP_KERNEL_MIXINS_WITH_PURE_H
+#define __FP_KERNEL_MIXINS_WITH_PURE_H
 #pragma once
 
 #ifndef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
@@ -14,40 +14,43 @@
 #include <fp/internal/storage/box_storage.h>
 #include <fp/internal/storage/stack_storage.h>
 
+#include <type_traits>
+#include <utility>
+
 #ifdef FP_PLUS_PLUS_TESTING
 #include <cstring>
 #endif
 
 namespace fp::kernel::mixins::pure {
 
-namespace {
+namespace __backend {
     template <typename FA>
     using itype = internal::meta::inner_type::inner_type<FA>;
 
     template <typename FA, bool = std::is_fundamental_v<itype<FA>>>
-    struct _backend;
+    struct selector;
 
     template <typename FA>
-    struct _backend<FA, true> {
+    struct selector<FA, true> {
         using type = internal::storage::StorageStack<FA>;
     };
 
     template <typename FA>
-    struct _backend<FA, false> {
+    struct selector<FA, false> {
         using type = internal::storage::StorageBox<FA>;
     };
 
     template <typename FA>
-    using Backend = _backend<FA>;
-}  // namespace
+    using Backend = selector<FA>;
+}  // namespace __backend
 
 /**
- * Mixin for objects with storage backend and ::pure and .value.
+ * Mixin for objects with storage backend, ::pure, and extract.
  */
 template <typename FA>
-struct WithPure : private Backend<FA>::type {
+struct WithPure : private __backend::Backend<FA>::type {
   private:
-    using Base = typename Backend<FA>::type;
+    using Base = __backend::Backend<FA>::type;
     using Base::Base;
 
   public:
@@ -63,20 +66,20 @@ struct WithPure : private Backend<FA>::type {
         return FA{Base::put(std::forward<A>(value))};
     }
 
-    [[nodiscard]] constexpr auto value() const& noexcept -> const auto& {
-        return this->get();
+    static constexpr auto extract(const FA& fa) -> decltype(auto) {
+        return static_cast<const WithPure<FA>&>(fa).get();
     }
 
 #ifdef FP_PLUS_PLUS_TESTING
     [[nodiscard]] constexpr auto is_box() const -> bool {
-        return strcmp(this->_tag, "StorageBox") == 0;
+        return std::strcmp(this->_tag, "StorageBox") == 0;
     }
     [[nodiscard]] constexpr auto is_stack() const -> bool {
-        return strcmp(this->_tag, "StorageStack") == 0;
+        return std::strcmp(this->_tag, "StorageStack") == 0;
     }
 #endif  // FP_PLUS_PLUS_TESTING
 };
 
 };  // namespace fp::kernel::mixins::pure
 
-#endif  // __FP_KERNEL_MIXINS_WITH_APPLY_H
+#endif  // __FP_KERNEL_MIXINS_WITH_PURE_H
