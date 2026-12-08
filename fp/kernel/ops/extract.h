@@ -17,7 +17,7 @@ namespace fp::kernel::ops {
 
 // @sig: extract :: WithPure F => F<A> -> A
 constexpr auto extract = []<typename FA>(const FA& fa) -> decltype(auto)
-    requires traits::HasPure<FA>
+    requires traits::HasExtract<FA>
 { return FA::extract(fa); };
 
 }  // namespace fp::kernel::ops

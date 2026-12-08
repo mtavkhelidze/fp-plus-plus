@@ -11,9 +11,7 @@
 #error "This file must be included from <fp/fp.h>"
 #endif  //  FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
 
-#include <fp/internal/meta/meta.h>
 #include <fp/kernel/ops/ops.h>
-#include <fp/kernel/traits/traits.h>
 
 namespace fp::kernel::mixins::applicative {
 
@@ -21,14 +19,7 @@ template <typename FA>
 struct WithApplicative {
     // @sig: F<A>.ap :: F<A -> B> -> F<B>
     template <typename FFn>
-    auto ap(const FFn& ff) -> auto
-        requires kernel::traits::HasMap<FA>
-              && internal::meta::rebind::is_same_f<FA, FFn>
-              && internal::meta::arrow::is_arrow<
-                   internal::meta::inner_type::inner_type<FFn>,
-                   internal::meta::inner_type::inner_type<FA>>
-
-    {
+    auto ap(const FFn& ff) const -> auto {
         return kernel::ops::ap(ff)(static_cast<FA const&>(*this));
     }
 

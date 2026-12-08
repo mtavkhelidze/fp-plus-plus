@@ -20,14 +20,13 @@
 
 namespace fp::kernel::traits {
 template <template <typename> typename F>
-concept IsFunctor = IsWithPure<F> && requires(F<data::Unit> fa) {
+concept IsFunctor = requires(F<data::Unit> fa) {
     core::Functor<F>::map([](auto x) -> auto { return x; })(fa);
 };
 
 template <typename FA, typename Fn = decltype([](auto x) -> auto { return x; })>
 concept HasMap =
   internal::meta::instance::is_instance<FA>
-  && HasPure<FA>
   && internal::meta::arrow::
     is_arrow<Fn, internal::meta::inner_type::inner_type<FA>>
   && requires(FA fa, Fn fn) {

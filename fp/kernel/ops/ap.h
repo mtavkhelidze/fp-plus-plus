@@ -13,7 +13,9 @@
 
 #include <fp/core/applicative.h>
 #include <fp/internal/meta/meta.h>
+#include <fp/kernel/traits/is_applicative.h>
 
+#include <concepts>
 #include <utility>
 
 namespace fp::kernel::ops {
@@ -23,7 +25,14 @@ constexpr auto ap(FFn&& ff) -> auto {
     return
       [ff = std::forward<FFn>(ff)]<template <typename> typename F, typename A>(
         const F<A>& fa
-      ) -> decltype(auto) { return core::Applicative<F>::ap(ff)(fa); };
+      ) -> decltype(auto)
+          requires(
+            kernel::traits::IsApplicative<F>
+            && std::same_as<internal::meta::rebind::rebind<FFn, A>, F<A>>
+            && internal::meta::arrow::is_arrow<
+              internal::meta::inner_type::inner_type<FFn>, A>
+          )
+    { return core::Applicative<F>::ap(ff)(fa); };
 };
 }  // namespace fp::kernel::ops
 #endif  // __FP_KERNEL_OPS_AP_H

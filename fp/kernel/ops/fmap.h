@@ -13,6 +13,7 @@
 
 #include <fp/core/core.h>
 #include <fp/internal/meta/meta.h>
+#include <fp/kernel/traits/is_functor.h>
 
 #include <utility>
 
@@ -23,7 +24,8 @@ constexpr auto fmap = []<typename Fn>(Fn&& f) -> auto {
       [f = std::forward<Fn>(f)]<template <typename> typename F, typename A>(
         const F<A>& fa
       ) -> decltype(auto)
-          requires(internal::meta::arrow::is_arrow<Fn, A>)
+          requires(kernel::traits::IsFunctor<F>
+                && internal::meta::arrow::is_arrow<Fn, A>)
     { return fp::core::Functor<F>::map(f)(fa); };
 };
 

@@ -19,9 +19,7 @@ namespace fp::kernel::mixins::functor {
 template <typename FA>
 struct WithFunctor {
     // @sig: F<A>.map :: (A -> B) -> F<B>
-    auto map(auto&& f) const -> auto
-        requires kernel::traits::HasPure<FA>
-    {
+    auto map(auto&& f) const -> auto {
         return kernel::ops::fmap(std::forward<decltype(f)>(f))(
           static_cast<FA const&>(*this)
         );
