@@ -135,7 +135,7 @@ Each piece is independent — a concrete type opts into each mixin explicitly:
 ```cpp
 template <typename A>
 struct Option
-    : WithPure<Option<A>>        // ::pure and .value()
+    : WithPure<Option<A>>        // ::pure; unwrap with extract(fa)
     , WithFunctor<Option<A>>     // .map(), .as(), .discard(), .fproduct()
     , WithApplicative<Option<A>> // .ap()
     , WithMonad<Option<A>> {};   // .flatMap(), .flatten()
