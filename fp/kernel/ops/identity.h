@@ -15,17 +15,17 @@
 
 namespace fp::kernel::ops {
 
-namespace {
-    struct __identity {
+namespace __identity {
+    struct callable {
         template <typename A>
         constexpr auto operator()(A&& a) const noexcept -> A {
             return std::forward<A>(a);
         }
     };
-}  // namespace
+}  // namespace __identity
 
-// identity :: a -> a
-inline constexpr __identity identity{};
+// @sig: identity :: A -> A
+inline constexpr __identity::callable identity{};
 
 }  // namespace fp::kernel::ops
 
