@@ -15,7 +15,7 @@
 
 namespace fp::internal::meta::outer_type {
 
-namespace {
+namespace __internal {
     template <typename T>
     struct __outer_type_struct {};
 
@@ -24,11 +24,12 @@ namespace {
         template <typename... Args>
         using f_alias = F<Args...>;
     };
-}  // namespace
+}  // namespace __internal
 
 template <typename FA>
-using outer_type = typename __outer_type_struct<FA>::template f_alias<
-  inner_type::inner_type<FA>>;
+using outer_type =
+  typename __internal::__outer_type_struct<FA>::template f_alias<
+    inner_type::inner_type<FA>>;
 
 }  // namespace fp::internal::meta::outer_type
 

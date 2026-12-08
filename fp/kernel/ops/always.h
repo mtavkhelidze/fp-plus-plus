@@ -14,8 +14,8 @@
 #include <utility>
 
 namespace fp::kernel::ops {
-namespace {
-    struct __always {
+namespace __always {
+    struct callable {
         template <typename A>
         constexpr auto operator()(A&& a) const noexcept {
             return [a = std::forward<A>(a)](auto&& /*b*/) noexcept -> auto {
@@ -23,9 +23,10 @@ namespace {
             };
         }
     };
-}  // namespace
-// always :: A-> B -> A
-constexpr auto always = __always{};
+}  // namespace __always
+
+// @sig: always :: A -> B -> A
+inline constexpr __always::callable always{};
 
 }  // namespace fp::kernel::ops
 #endif  // __FP_KERNEL_OPS_ALWAYS_H

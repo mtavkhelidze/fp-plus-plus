@@ -22,7 +22,7 @@
 namespace fp::internal::meta::cast {
 
 // NOLINTBEGIN(hicpp-avoid-c-arrays)
-namespace {
+namespace __internal {
     template <typename A>
     auto _deduce(A&& a) -> decltype(storage::Box(std::forward<A>(a)));
     // fallback via CTAD
@@ -49,10 +49,10 @@ namespace {
     struct _cast<std::initializer_list<U>> {
         using type = data::Vector<std::decay_t<U>>;
     };
-}  // namespace
+}  // namespace __internal
 
 template <typename A>
-using cast = typename _cast<A>::type;
+using cast = typename __internal::_cast<A>::type;
 
 // NOLINTEND(hicpp-avoid-c-arrays)
 }  // namespace fp::internal::meta::cast

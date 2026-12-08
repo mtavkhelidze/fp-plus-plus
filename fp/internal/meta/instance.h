@@ -19,7 +19,7 @@
 
 namespace fp::internal::meta::instance {
 
-namespace {
+namespace __internal {
     template <typename A>
     struct _type_class_instance {
         static constexpr std::size_t value = 0;
@@ -69,26 +69,26 @@ namespace {
 
     template <typename... Ts>
     struct _is_tuple<data::Tuple<Ts...>> : std::true_type {};
-}  // namespace
+}  // namespace __internal
 
 template <typename F>
 inline constexpr bool is_instance =
-  _type_class_instance<std::decay_t<F>>::value > 0;
+  __internal::_type_class_instance<std::decay_t<F>>::value > 0;
 
 template <typename T>
-inline constexpr bool is_tuple = _is_tuple<std::decay_t<T>>::value;
+inline constexpr bool is_tuple = __internal::_is_tuple<std::decay_t<T>>::value;
 
 template <typename F>
 inline constexpr bool is_unary_instance =
-  _type_class_unary_instance<std::decay_t<F>>::value;
+  __internal::_type_class_unary_instance<std::decay_t<F>>::value;
 
 template <typename F>
 inline constexpr bool is_binary_instance =
-  _type_class_binary_instance<std::decay_t<F>>::value;
+  __internal::_type_class_binary_instance<std::decay_t<F>>::value;
 
 template <typename F>
 inline constexpr std::size_t instance_arity =
-  _type_class_instance<std::decay_t<F>>::value;
+  __internal::_type_class_instance<std::decay_t<F>>::value;
 
 }  // namespace fp::internal::meta::instance
 

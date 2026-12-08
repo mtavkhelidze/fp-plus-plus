@@ -18,7 +18,7 @@
 
 namespace fp::internal::meta::inner_type {
 
-namespace {
+namespace __internal {
     template <typename F>
     struct _extract_inner_type {};
 
@@ -26,12 +26,13 @@ namespace {
     struct _extract_inner_type<F<A>> {
         using type = std::decay_t<A>;
     };
-}  // namespace
+}  // namespace __internal
 
 /// If given F<A>, access A
 template <typename F>
     requires instance::is_unary_instance<F>
-using inner_type = typename _extract_inner_type<std::decay_t<F>>::type;
+using inner_type =
+  typename __internal::_extract_inner_type<std::decay_t<F>>::type;
 
 template <typename F, typename A>
     requires instance::is_unary_instance<F>

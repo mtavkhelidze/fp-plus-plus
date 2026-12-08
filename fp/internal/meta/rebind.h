@@ -17,7 +17,7 @@
 
 namespace fp::internal::meta::rebind {
 
-namespace {
+namespace __internal {
     template <typename F>
     struct __rebind_instance {};
 
@@ -38,22 +38,23 @@ namespace {
 
     template <template <typename> typename F, typename A, typename B>
     struct __is_same_f<F<A>, F<B>> : std::true_type {};
-}  // namespace
+}  // namespace __internal
 
 /// Transform F<A> into F<B>
 template <typename F, typename B>
     requires(instance::is_unary_instance<F>)
-using rebind = typename __rebind_instance<std::decay_t<F>>::template type<B>;
+using rebind =
+  typename __internal::__rebind_instance<std::decay_t<F>>::template type<B>;
 
 /// Transform F<A, B> into F<C, D>
 template <typename F, typename C, typename D>
     requires(instance::is_binary_instance<F>)
 using rebind_binary =
-  typename __rebind_instance<std::decay_t<F>>::template type<C, D>;
+  typename __internal::__rebind_instance<std::decay_t<F>>::template type<C, D>;
 
 template <typename FA, typename FB>
 inline constexpr bool is_same_f =
-  __is_same_f<std::decay_t<FA>, std::decay_t<FB>>::value;
+  __internal::__is_same_f<std::decay_t<FA>, std::decay_t<FB>>::value;
 }  // namespace fp::internal::meta::rebind
 
 #endif  // __FP_INTERNAL_META_REBIND_H
