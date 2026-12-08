@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#ifndef __FP_KERNAL_OPS_DOLLAR_H
-#define __FP_KERNAL_OPS_DOLLAR_H
+#ifndef __FP_KERNEL_OPS_DOLLAR_H
+#define __FP_KERNEL_OPS_DOLLAR_H
 #pragma once
 
 #ifndef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
@@ -26,4 +26,4 @@ constexpr auto dollar(Fn&& f, A&& a) -> decltype(auto) {
 }
 
 }  // namespace fp::kernel::ops
-#endif  // __FP_KERNAL_OPS_DOLLAR_H
+#endif  // __FP_KERNEL_OPS_DOLLAR_H

@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#ifndef __FP_SYNTAX_DOT_OP_H
-#define __FP_SYNTAX_DOT_OP_H
+#ifndef __FP_SYNTAX_COMPOSE_OP_H
+#define __FP_SYNTAX_COMPOSE_OP_H
 #pragma once
 
 #ifndef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
@@ -23,4 +23,4 @@ constexpr auto operator*(auto&& f, auto&& g) {
 }
 }  // namespace fp::syntax
 
-#endif  // __FP_SYNTAX_DOT_OP_H
+#endif  // __FP_SYNTAX_COMPOSE_OP_H

@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#ifndef __FP_KERNEL_OPS_FISH__H
-#define __FP_KERNEL_OPS_FISH__H
+#ifndef __FP_KERNEL_OPS_FISH_H
+#define __FP_KERNEL_OPS_FISH_H
 #pragma once
 
 #ifndef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
@@ -36,4 +36,4 @@ constexpr auto fish(FFn&& ffn) {
       };
 };
 }  // namespace fp::kernel::ops
-#endif  // __FP_KERNEL_OPS_FISH__H
+#endif  // __FP_KERNEL_OPS_FISH_H

@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#ifndef __FP_SYNTAX_DOLLAR_H
-#define __FP_SYNTAX_DOLLAR_H
+#ifndef __FP_SYNTAX_DOLLAR_OP_H
+#define __FP_SYNTAX_DOLLAR_OP_H
 #pragma once
 
 #ifndef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
@@ -22,4 +22,4 @@ constexpr auto operator&=(auto&& f, auto&& a) {
     );
 }
 }  // namespace fp::syntax
-#endif  // __FP_SYNTAX_DOLLAR_H
+#endif  // __FP_SYNTAX_DOLLAR_OP_H

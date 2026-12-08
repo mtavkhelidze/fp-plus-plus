@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#ifndef __FP_SYNTAX_SYNYAX_H
-#define __FP_SYNTAX_SYNYAX_H
+#ifndef __FP_SYNTAX_SYNTAX_H
+#define __FP_SYNTAX_SYNTAX_H
 #pragma once
 
 #ifndef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
@@ -15,4 +15,4 @@
 #include <fp/syntax/dollar_op.h>
 #include <fp/syntax/pipe_op.h>
 
-#endif  // __FP_SYNTAX_SYNYAX_H
+#endif  // __FP_SYNTAX_SYNTAX_H

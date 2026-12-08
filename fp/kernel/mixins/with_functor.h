@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#ifndef __FP_KERNEL_WITH_FUNCTOR_H
-#define __FP_KERNEL_WITH_FUNCTOR_H
+#ifndef __FP_KERNEL_MIXINS_WITH_FUNCTOR_H
+#define __FP_KERNEL_MIXINS_WITH_FUNCTOR_H
 #pragma once
 
 #ifndef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
@@ -49,4 +49,4 @@ struct WithFunctor {
     }
 };
 }  // namespace fp::kernel::mixins::functor
-#endif  // __FP_KERNEL_WITH_FUNCTOR_H
+#endif  // __FP_KERNEL_MIXINS_WITH_FUNCTOR_H

@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#ifndef __FP__INTERNAL_META_INSTANCE_H
-#define __FP__INTERNAL_META_INSTANCE_H
+#ifndef __FP_INTERNAL_META_INSTANCE_H
+#define __FP_INTERNAL_META_INSTANCE_H
 #pragma once
 
 #ifndef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
@@ -92,4 +92,4 @@ inline constexpr std::size_t instance_arity =
 
 }  // namespace fp::internal::meta::instance
 
-#endif  // __FP__INTERNAL_META_INSTANCE_H
+#endif  // __FP_INTERNAL_META_INSTANCE_H
