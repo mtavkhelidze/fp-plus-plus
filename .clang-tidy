@@ -49,3 +49,6 @@ CheckOptions:
 
   - key: readability-identifier-naming.MacroDefinitionPrefix
     value: FP_
+
+  - key: readability-identifier-naming.MacroDefinitionIgnoredRegexp
+    value: "^__FP_.*_H$"
