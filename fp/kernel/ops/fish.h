@@ -13,6 +13,7 @@
 
 #include <fp/internal/meta/meta.h>
 #include <fp/kernel/ops/extract.h>
+#include <fp/kernel/ops/fmap.h>
 
 namespace fp::kernel::ops {
 
