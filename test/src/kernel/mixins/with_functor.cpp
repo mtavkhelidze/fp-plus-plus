@@ -8,15 +8,57 @@
 #include <gtest/gtest.h>
 
 #include <concepts>
+#include <functional>
+#include <utility>
 
 using namespace fp;
 using namespace fp::test;
+
+namespace fp::test {
+template <typename A>
+struct OpaqueFunctor : fp::kernel::mixins::WithFunctor<OpaqueFunctor<A>> {
+    A payload;
+
+    // @sig: OpaqueFunctor :: A -> OpaqueFunctor<A>
+    explicit OpaqueFunctor(A value) : payload(std::move(value)) {}
+};
+}  // namespace fp::test
+
+namespace fp::core {
+template <>
+struct Functor<test::OpaqueFunctor> {
+    // @sig: map :: (A -> B) -> OpaqueFunctor<A> -> OpaqueFunctor<B>
+    template <typename Fn>
+    static auto map(Fn&& f) {
+        return [f = std::forward<Fn>(f)]<typename A>(
+                 const test::OpaqueFunctor<A>& fa
+               ) -> auto
+                   requires internal::meta::arrow::is_arrow<Fn, A>
+        {
+            using B = internal::meta::arrow::arrow_result<Fn, A>;
+            using BC = internal::meta::cast::cast<B>;
+            return test::OpaqueFunctor<BC>{std::invoke(f, fa.payload)};
+        };
+    }
+};
+}  // namespace fp::core
+
+static_assert(IsFunctor<OpaqueFunctor>);
+static_assert(HasMap<OpaqueFunctor<int>>);
+static_assert(!HasPure<OpaqueFunctor<int>>);
+static_assert(!HasExtract<OpaqueFunctor<int>>);
 
 TEST(Kernel_Mixins_WithFunctor, makes_functor_with_map) {
     static_assert(IsFunctor<StructFunctor>, "StructFunctor must be functor");
     static_assert(
       HasMap<StructFunctor<Unit>>, "StructFunctor<A> must have map"
     );
+}
+
+TEST(Kernel_Mixins_WithFunctor, custom_functor_needs_neither_pure_nor_extract) {
+    const OpaqueFunctor<int> val{42};
+    const auto mapped = fmap([](int x) -> int { return x + 1; })(val);
+    EXPECT_EQ(mapped.payload, 43);
 }
 
 TEST(Kernel_Mixins_WithFunctor, map_is_callable) {

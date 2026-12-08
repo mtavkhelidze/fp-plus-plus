@@ -7,8 +7,22 @@
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
+#include <utility>
+
 using namespace fp;
 using namespace fp::test;
+
+namespace {
+template <typename A>
+struct PureOnly {
+    A payload;
+
+    // @sig: pure :: A -> PureOnly<A>
+    static auto pure(A value) -> PureOnly {
+        return {std::move(value)};
+    }
+};
+}  // namespace
 
 static_assert(IsWithPure<StructWithPure>, "StructWithPure must have ::pure");
 static_assert(
@@ -17,6 +31,8 @@ static_assert(
 static_assert(
   HasPure<StructWithPure<String>>, "StructWithPure<String> must have a ::pure"
 );
+static_assert(HasPure<PureOnly<int>>);
+static_assert(!HasExtract<PureOnly<int>>);
 
 TEST(Kernel_Mixins_WithPure, uses_stack_for_trivial_type_const_int) {
     const int x = 42;
