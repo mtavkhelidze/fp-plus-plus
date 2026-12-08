@@ -16,7 +16,7 @@ TEST(Kernel_Ops_Discard, replaces_value_with_whatever) {
     auto fa = pure<StructWithPure>(42);
     auto result = discard(fa);
     static_assert(std::same_as<decltype(result), StructWithPure<Unit>>);
-    ASSERT_EQ(result.value(), whatever);
+    ASSERT_EQ(extract(result), whatever);
 }
 
 // works over any F<A>
@@ -25,6 +25,6 @@ TEST(Kernel_Ops_Discard, works_over_any_inner_type) {
     auto fb = pure<StructWithPure>(String("hello"));
     static_assert(std::same_as<decltype(discard(fa)), StructWithPure<Unit>>);
     static_assert(std::same_as<decltype(discard(fb)), StructWithPure<Unit>>);
-    ASSERT_EQ(discard(fa).value(), whatever);
-    ASSERT_EQ(discard(fb).value(), whatever);
+    ASSERT_EQ(extract(discard(fa)), whatever);
+    ASSERT_EQ(extract(discard(fb)), whatever);
 }

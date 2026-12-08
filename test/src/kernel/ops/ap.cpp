@@ -20,14 +20,14 @@ TEST(Kernel_Ops_Ap, applies_wrapped_function_to_wrapped_value) {
     auto fa = pure<StructWithPure>(21);
     auto result = ap(ff)(fa);
     static_assert(std::same_as<decltype(result), StructWithPure<int>>);
-    ASSERT_EQ(result.value(), 42);
+    ASSERT_EQ(extract(result), 42);
 }
 
 // wrapped function is reusable — same ff, different fa
 TEST(Kernel_Ops_Ap, wrapped_function_is_reusable) {
     auto f_double = pure<StructWithPure>([](int x) { return x * 2; });
-    ASSERT_EQ(ap(f_double)(pure<StructWithPure>(10)).value(), 20);
-    ASSERT_EQ(ap(f_double)(pure<StructWithPure>(21)).value(), 42);
+    ASSERT_EQ(extract(ap(f_double)(pure<StructWithPure>(10))), 20);
+    ASSERT_EQ(extract(ap(f_double)(pure<StructWithPure>(21))), 42);
 }
 
 // type change — wrapped function changes inner type
@@ -37,7 +37,7 @@ TEST(Kernel_Ops_Ap, changes_inner_type) {
     auto fa = pure<StructWithPure>(42);
     auto result = ap(ff)(fa);
     static_assert(std::same_as<decltype(result), StructWithPure<String>>);
-    ASSERT_EQ(result.value(), "42");
+    ASSERT_EQ(extract(result), "42");
 }
 
 // cast normalisation — function returns const char*, stored as String
@@ -46,7 +46,7 @@ TEST(Kernel_Ops_Ap, cstring_normalised_to_string) {
     auto fa = pure<StructWithPure>(42);
     auto result = ap(ff)(fa);
     static_assert(std::same_as<decltype(result), StructWithPure<String>>);
-    ASSERT_EQ(result.value(), String("hello"));
+    ASSERT_EQ(extract(result), String("hello"));
 }
 
 // ap(validateAge)(validateName) — both must succeed
@@ -61,5 +61,5 @@ TEST(Kernel_Ops_Ap, combining_two_computations) {
     auto with_age = ap(lisfted_f)(age);  // StructWithPure<String→String>
     auto name = pure<StructWithPure>(String("Alice"));
     auto result = ap(with_age)(name);
-    ASSERT_EQ(result.value(), "Alice age: 42");
+    ASSERT_EQ(extract(result), "Alice age: 42");
 }

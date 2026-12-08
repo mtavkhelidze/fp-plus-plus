@@ -18,8 +18,8 @@ using namespace fp::test;
 TEST(Kernel_Ops_Fmap, returns_reusable_arrow) {
     auto arrow = fmap([](int x) { return x + 1; });
     auto fa = pure<StructWithPure>(42);
-    ASSERT_EQ(arrow(fa).value(), 43);
-    ASSERT_EQ(arrow(fa).value(), 43);  // reuse
+    ASSERT_EQ(extract(arrow(fa)), 43);
+    ASSERT_EQ(extract(arrow(fa)), 43);  // reuse
 }
 
 // Type juggling
@@ -28,7 +28,7 @@ TEST(Kernel_Ops_Fmap, int_to_string) {
     auto fa = pure<StructWithPure>(99);
     auto result = fmap([](int x) { return std::to_string(x); })(fa);
     static_assert(std::is_same_v<decltype(result), StructWithPure<String>>);
-    ASSERT_EQ(result.value(), "99");
+    ASSERT_EQ(extract(result), "99");
 }
 
 // cast normalisation
@@ -36,19 +36,19 @@ TEST(Kernel_Ops_Fmap, cstring_normalised_to_string) {
     auto fa = pure<StructWithPure>(42);
     auto result = fmap([](int) -> const char* { return "hello"; })(fa);
     static_assert(std::is_same_v<decltype(result), StructWithPure<String>>);
-    ASSERT_EQ(result.value(), String("hello"));
+    ASSERT_EQ(extract(result), String("hello"));
 }
 TEST(Kernel_Ops_Fmap, int_to_double) {
     auto fa = pure<StructWithPure>(7);
     auto result = fmap([](int x) -> double { return x * 1.5; })(fa);
-    ASSERT_DOUBLE_EQ(result.value(), 10.5);
+    ASSERT_DOUBLE_EQ(extract(result), 10.5);
 }
 
 TEST(Kernel_Ops_Fmap, string_to_int) {
     auto fa = pure<StructWithPure>(String{"hello"});
     auto result =
       fmap([](const String& s) { return static_cast<int>(s.size()); })(fa);
-    ASSERT_EQ(result.value(), 5);
+    ASSERT_EQ(extract(result), 5);
 }
 
 // call surface
@@ -57,20 +57,20 @@ static auto free_plus_one(int x) -> int { return x + 1; }
 TEST(Kernel_Ops_Fmap, normal_function) {
     auto fa = pure<StructWithPure>(9);
     auto result = fmap(free_plus_one)(fa);
-    ASSERT_EQ(result.value(), 10);
+    ASSERT_EQ(extract(result), 10);
 }
 
 TEST(Kernel_Ops_Fmap, std_function) {
     std::function<int(int)> f = [](int x) -> int { return x * 3; };
     auto fa = pure<StructWithPure>(9);
     auto result = fmap(f)(fa);
-    ASSERT_EQ(result.value(), 27);
+    ASSERT_EQ(extract(result), 27);
 }
 
 TEST(Kernel_Ops_Fmap, generic_lambda) {
     auto fa = pure<StructWithPure>(4);
     auto result = fmap([](auto x) -> auto { return x * x; })(fa);
-    ASSERT_EQ(result.value(), 16);
+    ASSERT_EQ(extract(result), 16);
 }
 
 struct Square {
@@ -81,5 +81,5 @@ TEST(Kernel_Ops_Fmap, callable_struct) {
     auto f = Square{};
     auto fa = pure<StructWithPure>(4);
     auto result = fmap(f)(fa);
-    ASSERT_EQ(result.value(), 16);
+    ASSERT_EQ(extract(result), 16);
 }

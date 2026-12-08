@@ -26,7 +26,7 @@ TEST(Kernel_Ops_Compose, usage) {
     );
 
     auto result = program(200);  // run N cents
-    auto [id, pair] = result.value();
+    auto [id, pair] = extract(result);
     auto [cents, formatted] = pair;
     ASSERT_EQ(id, 42);
     ASSERT_EQ(cents, 40000);

@@ -16,7 +16,7 @@ TEST(Kernel_Ops_Always, composes_with_fmap) {
     auto fa = pure<StructWithPure>(42);
     auto result = fmap(always(String("hello")))(fa);
     static_assert(std::is_same_v<decltype(result), StructWithPure<String>>);
-    ASSERT_EQ(result.value(), "hello");
+    ASSERT_EQ(extract(result), "hello");
 }
 
 TEST(Kernel_Ops_Always, returns_function_returning_captured_value) {

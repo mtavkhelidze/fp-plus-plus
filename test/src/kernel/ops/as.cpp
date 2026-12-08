@@ -19,8 +19,8 @@ TEST(Kernel_Ops_As, returns_arrow_over_functor) {
     auto fb = pure<StructWithPure>(String("hello"));
     static_assert(std::same_as<decltype(asMisha(fa)), StructWithPure<String>>);
     static_assert(std::same_as<decltype(asMisha(fb)), StructWithPure<String>>);
-    ASSERT_EQ(asMisha(fa).value(), "misha");
-    ASSERT_EQ(asMisha(fb).value(), "misha");
+    ASSERT_EQ(extract(asMisha(fa)), "misha");
+    ASSERT_EQ(extract(asMisha(fb)), "misha");
 }
 
 // cast normalisation
@@ -28,5 +28,5 @@ TEST(Kernel_Ops_As, cstring_normalised_to_string) {
     auto asMisha = as("misha");
     auto fa = pure<StructWithPure>(42);
     static_assert(std::same_as<decltype(asMisha(fa)), StructWithPure<String>>);
-    ASSERT_EQ(asMisha(fa).value(), String("misha"));
+    ASSERT_EQ(extract(asMisha(fa)), String("misha"));
 }

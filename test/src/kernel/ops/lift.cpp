@@ -19,13 +19,13 @@ TEST(Kernel_Ops_Lift, simple_lambda) {
     auto doubleFn = lift<StructWithPure>([](int x) { return x * 2; });
     auto result = doubleFn(21);
     static_assert(std::is_same_v<decltype(result), StructWithPure<int>>);
-    EXPECT_EQ(result.value(), 42);
+    EXPECT_EQ(extract(result), 42);
 }
 
 TEST(Kernel_Ops_Lift, identity) {
     auto idFn = lift<StructWithPure>([](int x) { return x; });
     auto result = idFn(10);
-    EXPECT_EQ(result.value(), 10);
+    EXPECT_EQ(extract(result), 10);
 }
 
 TEST(Kernel_Ops_Lift, string_length) {
@@ -33,7 +33,7 @@ TEST(Kernel_Ops_Lift, string_length) {
         return s.length();
     });
     auto result = lenFn(String("hello"));
-    EXPECT_EQ(result.value(), 5);
+    EXPECT_EQ(extract(result), 5);
 }
 
 TEST(Kernel_Ops_Lift, type_change) {
@@ -41,7 +41,7 @@ TEST(Kernel_Ops_Lift, type_change) {
       lift<StructWithPure>([](int x) -> String { return std::to_string(x); });
     auto result = toStringFn(42);
     static_assert(std::is_same_v<decltype(result), StructWithPure<String>>);
-    EXPECT_EQ(result.value(), "42");
+    EXPECT_EQ(extract(result), "42");
 }
 
 TEST(Kernel_Ops_Lift, cast_type_change) {
@@ -50,21 +50,21 @@ TEST(Kernel_Ops_Lift, cast_type_change) {
     });
     auto result = toStringFn(42);
     static_assert(std::is_same_v<decltype(result), StructWithPure<String>>);
-    EXPECT_EQ(result.value(), "const char*");
+    EXPECT_EQ(extract(result), "const char*");
 }
 
 TEST(Kernel_Ops_Lift, unit_result) {
     auto toUnit = lift<StructWithPure>([](int) -> Unit { return whatever; });
     auto result = toUnit(42);
     static_assert(std::is_same_v<decltype(result), StructWithPure<Unit>>);
-    EXPECT_EQ(result.value(), whatever);
+    EXPECT_EQ(extract(result), whatever);
 }
 
 TEST(Kernel_Ops_Lift, lift_is_reusable) {
     auto doubleFn = lift<StructWithPure>([](int x) -> int { return x * 2; });
-    EXPECT_EQ(doubleFn(1).value(), 2);
-    EXPECT_EQ(doubleFn(2).value(), 4);
-    EXPECT_EQ(doubleFn(21).value(), 42);
+    EXPECT_EQ(extract(doubleFn(1)), 2);
+    EXPECT_EQ(extract(doubleFn(2)), 4);
+    EXPECT_EQ(extract(doubleFn(21)), 42);
 }
 
 TEST(Kernel_Ops_Lift, function_pointer) {
@@ -73,5 +73,5 @@ TEST(Kernel_Ops_Lift, function_pointer) {
     }));
     auto result = fn(41);
     static_assert(std::is_same_v<decltype(result), StructWithPure<int>>);
-    EXPECT_EQ(result.value(), 42);
+    EXPECT_EQ(extract(result), 42);
 }

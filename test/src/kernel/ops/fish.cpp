@@ -17,5 +17,5 @@ TEST(Kernel_Ops_Fish, composes_two_lifter_functions) {
     EXPECT_EQ(extract(ffg(2)), 2 * 2);
     auto fished = fish(ffn)(ffg);
     auto result = fished(2);
-    EXPECT_EQ(result.value(), 36);
+    EXPECT_EQ(extract(result), 36);
 }

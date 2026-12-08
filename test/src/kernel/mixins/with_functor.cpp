@@ -21,17 +21,17 @@ TEST(Kernel_Mixins_WithFunctor, makes_functor_with_map) {
 
 TEST(Kernel_Mixins_WithFunctor, map_is_callable) {
     auto val = pure<StructFunctor>(42);
-    EXPECT_EQ(42, val.map(identity).value());
+    EXPECT_EQ(42, extract(val.map(identity)));
 }
 
 TEST(Kernel_Mixins_WithFunctor, as_is_callable) {
     auto val = pure<StructFunctor>(42);
-    ASSERT_EQ(val.as(String("hello")).value(), "hello");
+    ASSERT_EQ(extract(val.as(String("hello"))), "hello");
 }
 
 TEST(Kernel_Mixins_WithFunctor, discard_is_callable) {
     auto val = pure<StructFunctor>(42);
-    ASSERT_EQ(val.discard().value(), whatever);
+    ASSERT_EQ(extract(val.discard()), whatever);
 }
 
 TEST(Kernel_Mixins_WithFunctor, fproduct_is_callable) {
@@ -40,6 +40,6 @@ TEST(Kernel_Mixins_WithFunctor, fproduct_is_callable) {
     static_assert(
       std::same_as<decltype(result), StructFunctor<Tuple<int, int>>>
     );
-    ASSERT_EQ(std::get<0>(result.value()), 42);
-    ASSERT_EQ(std::get<1>(result.value()), 84);
+    ASSERT_EQ(std::get<0>(extract(result)), 42);
+    ASSERT_EQ(std::get<1>(extract(result)), 84);
 }

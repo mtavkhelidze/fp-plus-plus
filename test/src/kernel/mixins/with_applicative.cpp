@@ -25,7 +25,7 @@ TEST(Kernel_Mixins_WithApplicative, makes_applicative_with_ap) {
 TEST(Kernel_Mixins_WithApplicative_Ap, is_callable) {
     auto fa = pure<StructApplicative>(42);
     auto ff = pure<StructApplicative>(triple);
-    ASSERT_EQ(fa.ap(ff).value(), 42 * 3);
+    ASSERT_EQ(extract(fa.ap(ff)), 42 * 3);
 }
 
 TEST(Kernel_Mixins_WithApplicative_Map2, combines_two_containers) {
@@ -34,7 +34,7 @@ TEST(Kernel_Mixins_WithApplicative_Map2, combines_two_containers) {
     auto adder = fa.map2([](int a) -> auto {
         return [a](int b) -> auto { return a + b; };
     });
-    ASSERT_EQ(adder(fb).value(), 42);
+    ASSERT_EQ(extract(adder(fb)), 42);
 }
 
 TEST(Kernel_Mixins_WithApplicative_Map2, partial_application_is_reusable) {
@@ -42,8 +42,8 @@ TEST(Kernel_Mixins_WithApplicative_Map2, partial_application_is_reusable) {
     auto adder = fa.map2([](int a) -> auto {
         return [a](int b) -> auto { return a + b; };
     });
-    ASSERT_EQ(adder(pure<StructApplicative>(1)).value(), 11);
-    ASSERT_EQ(adder(pure<StructApplicative>(2)).value(), 12);
+    ASSERT_EQ(extract(adder(pure<StructApplicative>(1))), 11);
+    ASSERT_EQ(extract(adder(pure<StructApplicative>(2))), 12);
 }
 
 TEST(Kernel_Mixins_WithApplicative_Map2, combines_different_types) {
@@ -54,7 +54,7 @@ TEST(Kernel_Mixins_WithApplicative_Map2, combines_different_types) {
     auto fb = pure<StructApplicative>(String("hello"));
     auto result = ffa(fb);
     static_assert(std::same_as<decltype(result), StructApplicative<String>>);
-    ASSERT_EQ(result.value(), "hello42");
+    ASSERT_EQ(extract(result), "hello42");
 }
 
 TEST(Kernel_Mixins_WithApplicative_AndThen, returns_second) {
@@ -65,8 +65,8 @@ TEST(Kernel_Mixins_WithApplicative_AndThen, returns_second) {
 
 TEST(Kernel_Mixins_WithApplicative_AndThen, is_reusable) {
     auto fa = pure<StructApplicative>(42);
-    ASSERT_EQ(fa.andThen(pure<StructApplicative>(1)).value(), 1);
-    ASSERT_EQ(fa.andThen(pure<StructApplicative>(2)).value(), 2);
+    ASSERT_EQ(extract(fa.andThen(pure<StructApplicative>(1))), 1);
+    ASSERT_EQ(extract(fa.andThen(pure<StructApplicative>(2))), 2);
 }
 
 TEST(Kernel_Mixins_WithApplicative_Before, returns_first) {
@@ -77,6 +77,6 @@ TEST(Kernel_Mixins_WithApplicative_Before, returns_first) {
 
 TEST(Kernel_Mixins_WithApplicative_Before, is_reusable) {
     auto fa = pure<StructApplicative>(42);
-    ASSERT_EQ(fa.before(pure<StructApplicative>(1)).value(), 42);
-    ASSERT_EQ(fa.before(pure<StructApplicative>(2)).value(), 42);
+    ASSERT_EQ(extract(fa.before(pure<StructApplicative>(1))), 42);
+    ASSERT_EQ(extract(fa.before(pure<StructApplicative>(2))), 42);
 }

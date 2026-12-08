@@ -24,9 +24,9 @@ TEST(Core_Functor, map_lifts_morphism_A_to_B_into_FA_to_FB) {
     auto result1 = arrow(fa);
     auto result2 = arrow(fa);
     static_assert(std::same_as<decltype(result1), StructWithPure<int>>);
-    ASSERT_EQ(result1.value(), 43);
+    ASSERT_EQ(extract(result1), 43);
     // same arrow, same result — pure
-    ASSERT_EQ(result2.value(), 43);
+    ASSERT_EQ(extract(result2), 43);
 }
 
 RC_GTEST_PROP(Core_Functor_Laws, identity_stack_storage, ()) {

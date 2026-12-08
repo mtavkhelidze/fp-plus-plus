@@ -18,8 +18,8 @@ TEST(Kernel_Ops_Product, same_primitive_type) {
     auto fb = pure<StructApplicative>(5);
     auto pfa = product(fa);
 
-    auto actual = pfa(fb).value();
-    auto expected = pure<StructApplicative>(Tuple{9, 5}).value();
+    auto actual = extract(pfa(fb));
+    auto expected = extract(pure<StructApplicative>(Tuple{9, 5}));
     ASSERT_EQ(actual, expected);
 }
 
@@ -30,8 +30,8 @@ TEST(Kernel_Ops_Product, mixed_primitive_and_complex_types) {
     auto fb = pure<StructApplicative>(5);
     auto pfa = zip(fa);
 
-    const Tuple<String, int> actual = pfa(fb).value();
-    auto expected = pure<StructApplicative>(Tuple{"nine", 5}).value();
+    const Tuple<String, int> actual = extract(pfa(fb));
+    auto expected = extract(pure<StructApplicative>(Tuple{"nine", 5}));
     ASSERT_EQ(actual, expected);
 }
 
@@ -39,6 +39,6 @@ TEST(Kernel_Ops_Product, is_reusable) {
     auto fa = pure<StructApplicative>(9);
     auto fb = pure<StructApplicative>(5);
     auto pfa = product(fa);
-    ASSERT_EQ(pfa(fa).value(), pure<StructApplicative>(Tuple{9, 9}).value());
-    ASSERT_EQ(pfa(fb).value(), pure<StructApplicative>(Tuple{9, 5}).value());
+    ASSERT_EQ(extract(pfa(fa)), extract(pure<StructApplicative>(Tuple{9, 9})));
+    ASSERT_EQ(extract(pfa(fb)), extract(pure<StructApplicative>(Tuple{9, 5})));
 }
