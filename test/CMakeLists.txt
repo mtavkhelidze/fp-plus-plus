@@ -16,6 +16,7 @@ set(TEST_SRC
     src/core/functor.cpp
     src/internal/meta/arrow.cpp
     src/internal/meta/cast.cpp
+    src/internal/meta/kleisli.cpp
     src/internal/meta/rebind.cpp
     src/internal/storage/box_storage.cpp
     src/internal/storage/box.cpp
@@ -29,7 +30,6 @@ set(TEST_SRC
     src/kernel/ops/as.cpp
     src/kernel/ops/compose.cpp
     src/kernel/ops/discard.cpp
-#    src/kernel/ops/fish.cpp
     src/kernel/ops/flip.cpp
     src/kernel/ops/fmap.cpp
     src/kernel/ops/fproduct.cpp
@@ -39,6 +39,7 @@ set(TEST_SRC
     src/kernel/ops/product.cpp
     src/kernel/ops/pure.cpp
     src/syntax/operators.cpp
+#    src/kernel/ops/fish.cpp
 )
 set(TEST_HEADERS
 )

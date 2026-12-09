@@ -27,9 +27,8 @@ namespace __internal {
 }  // namespace __internal
 
 template <typename FA>
-using outer_type =
-  typename __internal::__outer_type_struct<FA>::template f_alias<
-    inner_type::inner_type<FA>>;
+using outer_type = __internal::__outer_type_struct<FA>::template f_alias<
+  inner_type::inner_type<FA>>;
 
 }  // namespace fp::internal::meta::outer_type
 
