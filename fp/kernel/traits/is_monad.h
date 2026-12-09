@@ -31,14 +31,10 @@ namespace __backend {
 template <template <typename> typename F>
 concept IsMonad =
   IsApplicative<F>
-  && internal::meta::kleisli::is_kleisli_arrow<
-    F, __backend::unit_to_string<F>, data::Unit>
-  && requires(
-    F<data::Unit> fa, __backend::unit_to_string<F> f
-  ) {
-         {
-             core::Monad<F>::flatMap(f)(fa)
-         } -> std::same_as<F<data::String>>;
+  && internal::meta::kleisli::
+    is_kleisli_arrow<F, __backend::unit_to_string<F>, data::Unit>
+  && requires(F<data::Unit> fa, __backend::unit_to_string<F> f) {
+         { core::Monad<F>::flatMap(f)(fa) } -> std::same_as<F<data::String>>;
      };
 
 }  // namespace fp::kernel::traits

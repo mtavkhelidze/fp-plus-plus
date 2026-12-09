@@ -1,0 +1,52 @@
+/**
+ * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
+ * SPDX-License-Identifier: MIT
+ */
+
+#ifndef __FP_LAWS_MONAD_LAWS_H
+#define __FP_LAWS_MONAD_LAWS_H
+#pragma once
+
+#ifndef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
+#error "This file must be included from <fp/fp.h>"
+#endif  // FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
+
+#include <fp/kernel/ops/ops.h>
+
+namespace fp::laws {
+
+template <template <typename> typename F>
+struct MonadLaws {
+    // @sig: left_identity :: (A -> F<B>) -> A -> Bool
+    template <typename Fn, typename A>
+    static auto left_identity(Fn&& f, const A& a) -> bool {
+        auto lhs = kernel::ops::flatMap(f)(kernel::ops::pure<F>(a));
+        auto rhs = f(a);
+        return kernel::ops::extract(lhs) == kernel::ops::extract(rhs);
+    }
+
+    // @sig: right_identity :: F<A> -> Bool
+    template <typename A>
+    static auto right_identity(const F<A>& fa) -> bool {
+        auto pure_a = [](const A& a) -> auto {
+            return kernel::ops::pure<F>(a);
+        };
+        auto result = kernel::ops::flatMap(pure_a)(fa);
+        return kernel::ops::extract(result) == kernel::ops::extract(fa);
+    }
+
+    // @sig: associativity :: F<A> -> (A -> F<B>) -> (B -> F<C>) -> Bool
+    template <typename Fn, typename Gn, typename A>
+    static auto associativity(const F<A>& fa, Fn&& f, Gn&& g) -> bool {
+        auto lhs = kernel::ops::flatMap(g)(kernel::ops::flatMap(f)(fa));
+        auto composed = [&](const A& a) -> decltype(auto) {
+            return kernel::ops::flatMap(g)(f(a));
+        };
+        auto rhs = kernel::ops::flatMap(composed)(fa);
+        return kernel::ops::extract(lhs) == kernel::ops::extract(rhs);
+    }
+};
+
+}  // namespace fp::laws
+
+#endif  // __FP_LAWS_MONAD_LAWS_H

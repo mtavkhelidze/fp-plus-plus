@@ -11,9 +11,7 @@
 #error "This file must be included from <fp/fp.h>"
 #endif  // FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
 
-#include <fp/internal/meta/meta.h>
 #include <fp/kernel/ops/pure.h>
-#include <fp/kernel/traits/is_pure.h>
 
 #include <utility>
 
@@ -31,11 +29,10 @@ namespace fp::kernel::ops {
  */
 // @sig: lift :: WithPure F => (A -> B) -> A -> F<B>
 template <template <typename> typename F, typename Fn>
-    requires traits::IsWithPure<F>
 inline auto lift(Fn&& ff) {
-    return [ff = std::forward<Fn>(ff)]<typename A>(A&& a) -> decltype(auto)
-               requires internal::meta::arrow::is_arrow<Fn, A>
-    { return pure<F>(ff(std::forward<A>(a))); };
+    return [ff = std::forward<Fn>(ff)]<typename A>(A&& a) -> decltype(auto) {
+        return pure<F>(ff(std::forward<A>(a)));
+    };
 }
 }  // namespace fp::kernel::ops
 

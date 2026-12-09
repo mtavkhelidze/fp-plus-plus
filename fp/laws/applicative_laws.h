@@ -13,7 +13,6 @@
 
 #include <fp/internal/meta/meta.h>
 #include <fp/kernel/ops/ops.h>
-#include <fp/kernel/traits/traits.h>
 
 namespace fp::laws {
 
@@ -65,9 +64,8 @@ struct ApplicativeLaws {
         auto ff_composed = kernel::ops::ap(kernel::ops::pure<F>(composeFn))(ff);
         auto fg_composed = kernel::ops::ap(ff_composed)(fg);
         auto lhs = kernel::ops::extract(kernel::ops::ap(fg_composed)(fa));
-        auto rhs = kernel::ops::extract(
-          kernel::ops::ap(ff)(kernel::ops::ap(fg)(fa))
-        );
+        auto rhs =
+          kernel::ops::extract(kernel::ops::ap(ff)(kernel::ops::ap(fg)(fa)));
         return lhs == rhs;
     }
 };

@@ -14,7 +14,6 @@
 #include <fp/data/data.h>
 #include <fp/internal/meta/meta.h>
 #include <fp/kernel/ops/ops.h>
-#include <fp/kernel/traits/traits.h>
 
 namespace fp::laws {
 
@@ -25,7 +24,8 @@ struct FunctorLaws {
     static auto identity(const F<A>& fa) -> bool {
         return kernel::ops::extract(
                  kernel::ops::fmap(kernel::ops::identity)(fa)
-               ) == kernel::ops::extract(fa);
+               )
+            == kernel::ops::extract(fa);
     }
 
     template <typename A>
@@ -39,9 +39,10 @@ struct FunctorLaws {
     {
         return kernel::ops::extract(
                  kernel::ops::fmap(g)(kernel::ops::fmap(f)(fa))
-               ) == kernel::ops::extract(kernel::ops::fmap(
-                 [&](const A& x) -> auto { return g(f(x)); }
-               )(fa));
+               )
+            == kernel::ops::extract(kernel::ops::fmap([&](const A& x) -> auto {
+                   return g(f(x));
+               })(fa));
     }
 };
 }  // namespace fp::laws

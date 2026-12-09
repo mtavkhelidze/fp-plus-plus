@@ -13,7 +13,7 @@
 
 #include <fp/core/monad.h>
 #include <fp/internal/meta/meta.h>
-#include <fp/kernel/traits/is_monad.h>
+#include <fp/kernel/traits/is_applicative.h>
 
 #include <utility>
 
@@ -26,7 +26,7 @@ constexpr auto flatMap = []<typename Fn>(Fn&& f) -> auto {
         const F<A>& fa
       ) -> decltype(auto)
           requires(
-            kernel::traits::IsMonad<F>
+            kernel::traits::IsApplicative<F>
             && internal::meta::kleisli::is_kleisli_arrow<F, Fn, A>
           )
     { return core::Monad<F>::flatMap(f)(fa); };

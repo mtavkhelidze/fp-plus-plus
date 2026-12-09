@@ -18,8 +18,7 @@ namespace fp::internal::meta::kleisli {
 
 template <template <typename> typename F, typename Fn, typename A>
 concept is_kleisli_arrow =
-  arrow::is_arrow<Fn, A>
-  && rebind::is_same_f<arrow::arrow_result<Fn, A>, F<A>>;
+  arrow::is_arrow<Fn, A> && rebind::is_same_f<arrow::arrow_result<Fn, A>, F<A>>;
 
 }  // namespace fp::internal::meta::kleisli
 

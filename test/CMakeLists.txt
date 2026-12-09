@@ -14,6 +14,7 @@ target_compile_options(
 set(TEST_SRC
     src/core/applicative.cpp
     src/core/functor.cpp
+    src/core/monad.cpp
     src/internal/meta/arrow.cpp
     src/internal/meta/cast.cpp
     src/internal/meta/kleisli.cpp

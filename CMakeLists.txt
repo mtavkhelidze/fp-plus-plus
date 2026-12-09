@@ -29,6 +29,24 @@ target_include_directories(
 )
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/fp DESTINATION include)
 
+file(
+    GLOB_RECURSE FP_FORMAT_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/fp/*.h"
+    "${CMAKE_SOURCE_DIR}/fp/*.hpp"
+    "${CMAKE_SOURCE_DIR}/fp/*.cpp"
+    "${CMAKE_SOURCE_DIR}/fp/*.cc"
+    "${CMAKE_SOURCE_DIR}/test/*.h"
+    "${CMAKE_SOURCE_DIR}/test/*.hpp"
+    "${CMAKE_SOURCE_DIR}/test/*.cpp"
+    "${CMAKE_SOURCE_DIR}/test/*.cc"
+)
+add_custom_target(
+    format
+    COMMAND clang-format -i ${FP_FORMAT_SOURCES}
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    COMMENT "Formatting C++ sources in fp/ and test/"
+    VERBATIM
+)
 
 enable_testing()
 add_subdirectory(test)

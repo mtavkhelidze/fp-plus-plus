@@ -15,6 +15,8 @@
 #include <fp/internal/meta/meta.h>
 #include <fp/kernel/traits/is_functor.h>
 
+#include <functional>
+
 namespace fp::core {
 
 template <template <typename> typename F>
@@ -22,9 +24,7 @@ template <template <typename> typename F>
 struct Applicative {
     template <typename Fn>
     static auto ap(const F<Fn>& ff) {
-        return [ff]<typename A>(const F<A>& fa) -> decltype(auto)
-                   requires(internal::meta::arrow::is_arrow<Fn, A>)
-        {
+        return [ff]<typename A>(const F<A>& fa) -> decltype(auto) {
             using B = internal::meta::arrow::arrow_result<Fn, A>;
             using BC = internal::meta::cast::cast<B>;
             return Functor<F>::map([&f = F<Fn>::extract(ff)](const A& a) -> BC {

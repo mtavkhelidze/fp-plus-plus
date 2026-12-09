@@ -18,9 +18,7 @@ struct PureOnly {
     A payload;
 
     // @sig: pure :: A -> PureOnly<A>
-    static auto pure(A value) -> PureOnly {
-        return {std::move(value)};
-    }
+    static auto pure(A value) -> PureOnly { return {std::move(value)}; }
 };
 }  // namespace
 
