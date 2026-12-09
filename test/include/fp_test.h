@@ -30,6 +30,12 @@ struct StructApplicative
     : fp::kernel::mixins::WithPure<StructApplicative<A>>
     , fp::kernel::mixins::WithFunctor<StructApplicative<A>>
     , fp::kernel::mixins::WithApplicative<StructApplicative<A>> {};
+
+template <typename A>
+struct StructMonad
+    : fp::kernel::mixins::WithPure<StructMonad<A>>
+    , fp::kernel::mixins::WithFunctor<StructMonad<A>>
+    , fp::kernel::mixins::WithApplicative<StructMonad<A>> {};
 }  // namespace fp::test
 
 namespace fp::test {
