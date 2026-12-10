@@ -34,8 +34,7 @@ struct StructApplicative
 template <typename A>
 struct StructMonad
     : fp::kernel::mixins::WithPure<StructMonad<A>>
-    , fp::kernel::mixins::WithFunctor<StructMonad<A>>
-    , fp::kernel::mixins::WithApplicative<StructMonad<A>> {};
+    , fp::kernel::mixins::WithMonad<StructMonad<A>> {};
 }  // namespace fp::test
 
 namespace fp::test {

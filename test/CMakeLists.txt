@@ -24,6 +24,7 @@ set(TEST_SRC
     src/internal/storage/stack_storage.cpp
     src/kernel/mixins/with_applicative.cpp
     src/kernel/mixins/with_functor.cpp
+    src/kernel/mixins/with_monad.cpp
     src/kernel/mixins/with_pure.cpp
     src/kernel/ops/always.cpp
     src/kernel/ops/andThen.cpp

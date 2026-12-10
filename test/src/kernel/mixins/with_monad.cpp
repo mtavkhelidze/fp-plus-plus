@@ -1,0 +1,36 @@
+/**
+ * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
+ * SPDX-License-Identifier: MIT
+ */
+
+#include <fp/fp.h>
+#include <fp_test.h>
+#include <gtest/gtest.h>
+
+#include <concepts>
+#include <string>
+
+using namespace fp;
+using namespace fp::test;
+
+TEST(Kernel_Mixins_WithMonad, makes_a_monad_with_flat_map) {
+    static_assert(IsMonad<StructMonad>, "StructMonad must be a monad");
+    static_assert(
+      HasFlatMap<StructMonad<Unit>>, "StructMonad<A> must have flatMap"
+    );
+    static_assert(
+      !HasFlatMap<StructApplicative<Unit>>,
+      "StructApplicative<A> must not have flatMap"
+    );
+}
+
+TEST(Kernel_Mixins_WithMonad_FlatMap, is_callable_and_changes_inner_type) {
+    auto value = pure<StructMonad>(41);
+    auto to_string = [](int x) -> StructMonad<String> {
+        return pure<StructMonad>(std::to_string(x));
+    };
+
+    auto result = value.flatMap(to_string);
+    static_assert(std::same_as<decltype(result), StructMonad<String>>);
+    EXPECT_EQ(extract(result), "41");
+}

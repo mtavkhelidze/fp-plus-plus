@@ -13,6 +13,8 @@
 
 #include <fp/core/monad.h>
 #include <fp/data/types.h>
+#include <fp/internal/meta/inner_type.h>
+#include <fp/internal/meta/instance.h>
 #include <fp/internal/meta/kleisli.h>
 #include <fp/kernel/traits/is_applicative.h>
 
@@ -21,6 +23,19 @@
 namespace fp::kernel::traits {
 
 namespace __backend {
+    template <
+      typename FA,
+      bool = internal::meta::instance::is_unary_instance<FA>>
+    struct flat_map_witness {};
+
+    template <typename FA>
+    struct flat_map_witness<FA, true> {
+        using A = internal::meta::inner_type::inner_type<FA>;
+
+        // @sig: operator() :: A -> FA
+        auto operator()(const A&) const -> FA;
+    };
+
     template <template <typename> typename F>
     struct unit_to_string {
         // @sig: operator() :: Unit -> F<String>
@@ -36,6 +51,12 @@ concept IsMonad =
   && requires(F<data::Unit> fa, __backend::unit_to_string<F> f) {
          { core::Monad<F>::flatMap(f)(fa) } -> std::same_as<F<data::String>>;
      };
+
+template <typename FA>
+concept HasFlatMap = internal::meta::instance::is_unary_instance<FA>
+                  && requires(FA fa, __backend::flat_map_witness<FA> f) {
+                         { fa.flatMap(f) } -> std::same_as<FA>;
+                     };
 
 }  // namespace fp::kernel::traits
 
