@@ -1,0 +1,85 @@
+/**
+ * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
+ * SPDX-License-Identifier: MIT
+ */
+
+#ifndef __FP_DATA_EITHER_H
+#define __FP_DATA_EITHER_H
+#include <utility>
+#pragma once
+
+#ifndef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
+#error "This file must be included from <fp/fp.h>"
+#endif  // FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
+
+#include <fp/data/types.h>
+#include <fp/internal/meta/arrow.h>
+#include <fp/kernel/mixins/with_pure.h>
+
+#include <concepts>
+#include <functional>
+#include <variant>
+
+namespace fp::data {
+template <typename T>
+struct EitherValue : kernel::mixins::pure::WithPure<EitherValue<T>> {};
+
+template <typename L, typename R>
+struct Either {
+  private:
+    using LV = EitherValue<L>;
+    using RV = EitherValue<R>;
+
+    std::variant<LV, RV> value;
+
+    // @sig: Either<L, R> :: in_place_index<0> -> LV -> Either<L, R>
+    explicit Either(std::in_place_index_t<0> /*unused*/, const LV& left)
+        : value(std::in_place_index<0>, left) {}
+
+    // @sig: Either<L, R> :: in_place_index<1> -> RV -> Either<L, R>
+    explicit Either(std::in_place_index_t<1> /*unused*/, const RV& right)
+        : value(std::in_place_index<1>, right) {}
+
+  public:
+    // @sig: left :: L -> Either<L, R>
+    static auto left(const L& value) -> Either {
+        auto stored = LV::pure(value);
+        return Either{std::in_place_index<0>, stored};
+    }
+
+    // @sig: right :: R -> Either<L, R>
+    static auto right(const R& value) -> Either {
+        auto stored = RV::pure(value);
+        return Either{std::in_place_index<1>, stored};
+    }
+
+    // @sig: is_left :: Either<L, R> -> Bool
+    [[nodiscard]] auto is_left() const -> bool { return value.index() == 0; }
+
+    // @sig: is_right :: Either<L, R> -> Bool
+    [[nodiscard]] auto is_right() const -> bool { return value.index() == 1; }
+
+    template <typename FnL, typename FnR>
+        requires internal::meta::arrow::is_arrow<FnL, L>
+              && internal::meta::arrow::is_arrow<FnR, R>
+              && std::same_as<
+                   internal::meta::arrow::arrow_result<FnL, L>,
+                   internal::meta::arrow::arrow_result<FnR, R>>
+    // @sig: fold :: Either<L, R> -> (L -> C) -> (R -> C) -> C
+    auto fold(FnL&& on_left, FnR&& on_right) const
+      -> internal::meta::arrow::arrow_result<FnL, L> {
+        if (is_left()) {
+            return std::invoke(
+              std::forward<FnL>(on_left), LV::extract(std::get<0>(value))
+            );
+        }
+
+        return std::invoke(
+          std::forward<FnR>(on_right), RV::extract(std::get<1>(value))
+        );
+    }
+};
+
+}  // namespace fp::data
+
+#endif  // __FP_DATA_EITHER_H

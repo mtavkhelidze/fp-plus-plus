@@ -21,6 +21,13 @@
 
 namespace fp::data {
 
+namespace __internal {
+    struct Nothing final {
+        Nothing() = delete;
+    };
+}  // namespace __internal
+using __internal::Nothing;
+
 using Null = std::nullopt_t;
 
 using Unit = std::monostate;
