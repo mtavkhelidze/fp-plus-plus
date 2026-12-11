@@ -12,7 +12,7 @@
 #endif  //  FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
 
 #include <fp/core/functor.h>
-#include <fp/data/data.h>
+#include <fp/data/types.h>
 #include <fp/internal/meta/meta.h>
 #include <fp/kernel/traits/is_pure.h>
 

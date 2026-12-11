@@ -9,11 +9,40 @@
 #include <concepts>
 #include <string>
 
-using fp::data::Either;
-using fp::data::Left;
-using fp::data::Nothing;
-using fp::data::Right;
-using fp::data::String;
+using namespace fp::data;
+using namespace fp::kernel::ops;
+
+TEST(Data_Either_Functor, maps_right_value_and_changes_type) {
+    auto either = Either<String, int>::right(42);
+    auto map = fmap([](int value) -> String { return std::to_string(value); });
+    auto result = map(either);
+
+    static_assert(std::same_as<decltype(result), Either<String, String>>);
+    EXPECT_TRUE(result.is_right());
+    EXPECT_EQ(
+      result.fold(
+        [](const String& error) -> String { return error; },
+        [](const String& value) -> String { return value; }
+      ),
+      "42"
+    );
+}
+
+TEST(Data_Either_Functor, preserves_left_value) {
+    auto either = Either<String, int>::left("error");
+    auto map = fmap([](int value) -> String { return std::to_string(value); });
+    auto result = map(either);
+
+    static_assert(std::same_as<decltype(result), Either<String, String>>);
+    EXPECT_TRUE(result.is_left());
+    EXPECT_EQ(
+      result.fold(
+        [](const String& error) -> String { return error; },
+        [](const String& value) -> String { return value; }
+      ),
+      "error"
+    );
+}
 
 static_assert(std::same_as<Left<int, Nothing>, Either<int, Nothing>>);
 static_assert(std::same_as<Right<Nothing, String>, Either<Nothing, String>>);

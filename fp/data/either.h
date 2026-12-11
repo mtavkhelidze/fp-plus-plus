@@ -12,6 +12,7 @@
 #error "This file must be included from <fp/fp.h>"
 #endif  // FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
 
+#include <fp/core/functor.h>
 #include <fp/data/types.h>
 #include <fp/internal/meta/arrow.h>
 #include <fp/internal/meta/cast.h>
@@ -32,6 +33,8 @@ struct Either {
     using RV = EitherValue<R>;
 
     std::variant<LV, RV> value;
+
+    friend struct fp::core::Functor<fp::data::Either>;
 
     // @sig: Either<L, R> :: in_place_index<0> -> LV -> Either<L, R>
     explicit Either(std::in_place_index_t<0> /*unused*/, const LV& left)
@@ -102,5 +105,36 @@ inline auto right(R&& value) -> Right<L, internal::meta::cast::cast<R>> {
 }
 
 }  // namespace fp::data
+
+namespace fp::core {
+
+template <>
+struct Functor<data::Either> {
+    // @sig: map :: (A -> B) -> Either<L, A> -> Either<L, B>
+    template <typename Fn>
+    static auto map(Fn&& f) {
+        return [f = std::forward<Fn>(f)]<typename L, typename A>(
+                 const data::Either<L, A>& either
+               ) -> auto {
+            using B = internal::meta::arrow::arrow_result<Fn, A>;
+            using BC = internal::meta::cast::cast<B>;
+            using Result = data::Either<L, BC>;
+
+            if (either.is_left()) {
+                return Result{
+                  std::in_place_index<0>, std::get<0>(either.value)
+                };
+            }
+
+            return Result::right(
+              std::invoke(
+                f, data::EitherValue<A>::extract(std::get<1>(either.value))
+              )
+            );
+        };
+    }
+};
+
+}  // namespace fp::core
 
 #endif  // __FP_DATA_EITHER_H
