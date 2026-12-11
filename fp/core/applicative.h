@@ -19,7 +19,7 @@
 
 namespace fp::core {
 
-template <template <typename> typename F>
+template <template <typename...> typename F>
     requires kernel::traits::IsFunctor<F>
 struct Applicative {
     template <typename Fn>

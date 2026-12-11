@@ -20,7 +20,7 @@
 
 namespace fp::core {
 
-template <template <typename> typename F>
+template <template <typename...> typename F>
 struct Functor {
     // @sig: map :: WithPure F => (A -> B)-> F<A> -> F<B>
     template <typename Fn>
