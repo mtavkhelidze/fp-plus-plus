@@ -14,6 +14,7 @@
 
 #include <fp/data/types.h>
 #include <fp/internal/meta/arrow.h>
+#include <fp/internal/meta/cast.h>
 #include <fp/kernel/mixins/with_pure.h>
 
 #include <concepts>
@@ -79,6 +80,26 @@ struct Either {
         );
     }
 };
+
+template <typename L, typename R>
+using Left = Either<L, R>;
+
+template <typename L, typename R>
+using Right = Either<L, R>;
+
+// @sig: left :: L -> Left<cast<L>, R>
+template <typename R = Nothing, typename L>
+inline auto left(L&& value) -> Left<internal::meta::cast::cast<L>, R> {
+    return Left<internal::meta::cast::cast<L>, R>::left(std::forward<L>(value));
+}
+
+// @sig: right :: R -> Right<L, cast<R>>
+template <typename L = Nothing, typename R>
+inline auto right(R&& value) -> Right<L, internal::meta::cast::cast<R>> {
+    return Right<L, internal::meta::cast::cast<R>>::right(
+      std::forward<R>(value)
+    );
+}
 
 }  // namespace fp::data
 

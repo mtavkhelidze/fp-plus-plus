@@ -6,10 +6,99 @@
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
+#include <concepts>
 #include <string>
 
 using fp::data::Either;
+using fp::data::Left;
+using fp::data::Nothing;
+using fp::data::Right;
 using fp::data::String;
+
+static_assert(std::same_as<Left<int, Nothing>, Either<int, Nothing>>);
+static_assert(std::same_as<Right<Nothing, String>, Either<Nothing, String>>);
+static_assert(std::same_as<Left<int, String>, Either<int, String>>);
+static_assert(std::same_as<Right<int, String>, Either<int, String>>);
+static_assert(std::same_as<decltype(fp::data::left(7)), Left<int, Nothing>>);
+static_assert(std::same_as<decltype(fp::data::left(7)), Either<int, Nothing>>);
+static_assert(
+  std::same_as<decltype(fp::data::right("right")), Right<Nothing, String>>
+);
+static_assert(
+  std::same_as<decltype(fp::data::right("right")), Either<Nothing, String>>
+);
+static_assert(
+  std::same_as<decltype(fp::data::left<String>(7)), Left<int, String>>
+);
+static_assert(
+  std::same_as<decltype(fp::data::left<String>(7)), Either<int, String>>
+);
+static_assert(
+  std::same_as<decltype(fp::data::right<int>("right")), Right<int, String>>
+);
+static_assert(
+  std::same_as<decltype(fp::data::right<int>("right")), Either<int, String>>
+);
+
+TEST(Data_Either, left_factory_defaults_right_type_to_nothing) {
+    auto either = fp::data::left(10);
+    static_assert(std::same_as<decltype(either), Left<int, Nothing>>);
+    static_assert(std::same_as<decltype(either), Either<int, Nothing>>);
+
+    EXPECT_TRUE(either.is_left());
+    EXPECT_FALSE(either.is_right());
+    EXPECT_EQ(
+      either.fold(
+        [](const int& value) -> int { return value; },
+        [](const Nothing&) -> int { return -1; }
+      ),
+      10
+    );
+}
+
+TEST(Data_Either, right_factory_defaults_left_type_to_nothing) {
+    auto either = fp::data::right("misha");
+    static_assert(std::same_as<decltype(either), Right<Nothing, String>>);
+    static_assert(std::same_as<decltype(either), Either<Nothing, String>>);
+
+    EXPECT_FALSE(either.is_left());
+    EXPECT_TRUE(either.is_right());
+    EXPECT_EQ(
+      either.fold(
+        [](const Nothing&) -> String { return "unexpected left"; },
+        [](const String& value) -> String { return value; }
+      ),
+      "misha"
+    );
+}
+
+TEST(Data_Either, left_factory_constructs_left_either) {
+    auto either = fp::data::left<String>(7);
+
+    EXPECT_TRUE(either.is_left());
+    EXPECT_FALSE(either.is_right());
+    EXPECT_EQ(
+      either.fold(
+        [](const int& value) -> String { return std::to_string(value); },
+        [](const String& value) -> String { return value; }
+      ),
+      "7"
+    );
+}
+
+TEST(Data_Either, right_factory_constructs_right_either) {
+    auto either = fp::data::right<int>("right value");
+
+    EXPECT_FALSE(either.is_left());
+    EXPECT_TRUE(either.is_right());
+    EXPECT_EQ(
+      either.fold(
+        [](const int& value) -> String { return std::to_string(value); },
+        [](const String& value) -> String { return value; }
+      ),
+      "right value"
+    );
+}
 
 TEST(Data_Either, folds_left_value) {
     auto either = Either<int, String>::left(7);
