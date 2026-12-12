@@ -19,25 +19,6 @@
 
 namespace fp::kernel::ops {
 
-namespace __backend {
-    template <typename... Args>
-    struct input_type;
-
-    template <typename A>
-    struct input_type<A> {
-        using type = A;
-    };
-
-    template <typename L, typename A>
-    struct input_type<L, A> {
-        using type = A;
-    };
-
-    template <template <typename...> typename F, typename Fn, typename FA>
-    concept HasFunctorMap =
-      requires(Fn fn, const FA& fa) { core::Functor<F>::map(fn)(fa); };
-}  // namespace __backend
-
 // @sig: fmap :: WithPure F => (A -> B) -> F<A>-> F<B>
 constexpr auto fmap = []<typename Fn>(Fn&& f) -> auto {
     return [f = std::forward<Fn>(
@@ -51,8 +32,8 @@ constexpr auto fmap = []<typename Fn>(Fn&& f) -> auto {
                   || internal::meta::instance::instance_arity<F<Args...>>
                   == 2)
                  && internal::meta::arrow::is_arrow<
-                   Fn, typename __backend::input_type<Args...>::type>
-                 && __backend::HasFunctorMap<F, decltype(f), F<Args...>>
+                   Fn, internal::meta::inner_type::mapped_type<Args...>>
+                 && kernel::traits::IsFunctor<F>
                )
     { return core::Functor<F>::map(f)(fa); };
 };

@@ -22,7 +22,7 @@
 
 namespace fp::kernel::traits {
 
-namespace __backend {
+namespace __internal {
     template <
       typename FA,
       bool = internal::meta::instance::is_unary_instance<FA>>
@@ -41,20 +41,20 @@ namespace __backend {
         // @sig: operator() :: Unit -> F<String>
         auto operator()(data::Unit) const -> F<data::String>;
     };
-}  // namespace __backend
+}  // namespace __internal
 
 template <template <typename> typename F>
 concept IsMonad =
   IsApplicative<F>
   && internal::meta::kleisli::
-    is_kleisli_arrow<F, __backend::unit_to_string<F>, data::Unit>
-  && requires(F<data::Unit> fa, __backend::unit_to_string<F> f) {
+    is_kleisli_arrow<F, __internal::unit_to_string<F>, data::Unit>
+  && requires(F<data::Unit> fa, __internal::unit_to_string<F> f) {
          { core::Monad<F>::flatMap(f)(fa) } -> std::same_as<F<data::String>>;
      };
 
 template <typename FA>
 concept HasFlatMap = internal::meta::instance::is_unary_instance<FA>
-                  && requires(FA fa, __backend::flat_map_witness<FA> f) {
+                  && requires(FA fa, __internal::flat_map_witness<FA> f) {
                          { fa.flatMap(f) } -> std::same_as<FA>;
                      };
 

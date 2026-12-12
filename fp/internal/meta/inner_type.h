@@ -26,6 +26,20 @@ namespace __internal {
     struct _extract_inner_type<F<A>> {
         using type = std::decay_t<A>;
     };
+
+    template <typename... Args>
+    struct _mapped_type;
+
+    template <typename A>
+    struct _mapped_type<A> {
+        using type = std::decay_t<A>;
+    };
+
+    template <typename L, typename A>
+    struct _mapped_type<L, A> {
+        using type = std::decay_t<A>;
+    };
+
 }  // namespace __internal
 
 /// If given F<A>, access A
@@ -33,6 +47,10 @@ template <typename F>
     requires instance::is_unary_instance<F>
 using inner_type =
   typename __internal::_extract_inner_type<std::decay_t<F>>::type;
+
+/// If given one or two type arguments, access the mapped type
+template <typename... Args>
+using mapped_type = typename __internal::_mapped_type<Args...>::type;
 
 template <typename F, typename A>
     requires instance::is_unary_instance<F>

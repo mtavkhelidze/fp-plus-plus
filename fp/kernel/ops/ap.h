@@ -15,23 +15,32 @@
 #include <fp/internal/meta/meta.h>
 #include <fp/kernel/traits/is_applicative.h>
 
-#include <concepts>
+#include <type_traits>
 #include <utility>
 
 namespace fp::kernel::ops {
+
 // @sig: ap :: Applicative F => F<A -> B> -> F<A> -> F<B>
 template <typename FFn>
 constexpr auto ap(FFn&& ff) -> auto {
-    return
-      [ff = std::forward<FFn>(ff)]<template <typename> typename F, typename A>(
-        const F<A>& fa
-      ) -> decltype(auto)
-          requires(
-            kernel::traits::IsApplicative<F>
-            && std::same_as<internal::meta::rebind::rebind<FFn, A>, F<A>>
-            && internal::meta::arrow::is_arrow<
-              internal::meta::inner_type::inner_type<FFn>, A>
-          )
+    return [ff = std::forward<FFn>(
+              ff
+            )]<template <typename...> typename F, typename... Args>(
+             const F<Args...>& fa
+           ) -> decltype(auto)
+               requires requires {
+                   typename internal::meta::inner_type::mapped_type<Args...>;
+                   typename internal::meta::arrow::arrow_type<
+                     std::remove_cvref_t<FFn>>;
+               }
+                     && internal::meta::arrow::is_arrow<
+                          internal::meta::arrow::arrow_type<
+                            std::remove_cvref_t<FFn>>,
+                          internal::meta::inner_type::mapped_type<Args...>>
+                     && requires(
+                          const std::remove_cvref_t<FFn>& ff_arg,
+                          const F<Args...>& fa_arg
+                     ) { core::Applicative<F>::ap(ff_arg)(fa_arg); }
     { return core::Applicative<F>::ap(ff)(fa); };
 };
 }  // namespace fp::kernel::ops

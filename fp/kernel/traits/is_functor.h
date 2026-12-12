@@ -19,8 +19,10 @@
 #include <concepts>
 
 namespace fp::kernel::traits {
-template <template <typename> typename F>
+template <template <typename...> typename F>
 concept IsFunctor = requires(F<data::Unit> fa) {
+    core::Functor<F>::map([](auto x) -> auto { return x; })(fa);
+} || requires(F<data::Unit, data::Unit> fa) {
     core::Functor<F>::map([](auto x) -> auto { return x; })(fa);
 };
 

@@ -30,7 +30,7 @@ target_include_directories(
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/fp DESTINATION include)
 
 file(
-    GLOB_RECURSE FP_FORMAT_SOURCES CONFIGURE_DEPENDS
+    GLOB_RECURSE FP_CXX_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/fp/*.h"
     "${CMAKE_SOURCE_DIR}/fp/*.hpp"
     "${CMAKE_SOURCE_DIR}/fp/*.cpp"
@@ -42,7 +42,7 @@ file(
 )
 add_custom_target(
     format
-    COMMAND clang-format -i ${FP_FORMAT_SOURCES}
+    COMMAND clang-format -i ${FP_CXX_SOURCES}
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Formatting C++ sources in fp/ and test/"
     VERBATIM
@@ -50,3 +50,22 @@ add_custom_target(
 
 enable_testing()
 add_subdirectory(test)
+
+find_program(CPPCHECK_EXECUTABLE NAMES cppcheck)
+if(CPPCHECK_EXECUTABLE)
+    add_custom_target(
+        cppcheck
+        COMMAND "${CPPCHECK_EXECUTABLE}"
+            --quiet
+            --enable=warning
+            --language=c++
+            --std=c++${CMAKE_CXX_STANDARD}
+            "-I$<JOIN:$<TARGET_PROPERTY:${PROJECT_NAME}_test,INCLUDE_DIRECTORIES>,;-I>"
+            "-D$<JOIN:$<TARGET_PROPERTY:${PROJECT_NAME}_test,COMPILE_DEFINITIONS>,;-D>"
+            ${FP_CXX_SOURCES}
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        COMMENT "Running Cppcheck on fp/ and test/"
+        COMMAND_EXPAND_LISTS
+        VERBATIM
+    )
+endif()

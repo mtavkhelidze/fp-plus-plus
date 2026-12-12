@@ -12,6 +12,7 @@
 #error "This file must be included from <fp/fp.h>"
 #endif  // FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
 
+#include <fp/core/applicative.h>
 #include <fp/core/functor.h>
 #include <fp/data/types.h>
 #include <fp/internal/meta/arrow.h>
@@ -130,6 +131,33 @@ struct Functor<data::Either> {
               std::invoke(
                 f, data::EitherValue<A>::extract(std::get<1>(either.value))
               )
+            );
+        };
+    }
+};
+
+template <>
+struct Applicative<data::Either> {
+    // @sig: ap :: Either<L, A -> B> -> Either<L, A> -> Either<L, B>
+    template <typename L, typename Fn>
+    static auto ap(const data::Either<L, Fn>& ff) {
+        return [ff]<typename A>(const data::Either<L, A>& fa) -> auto {
+            using B = internal::meta::arrow::arrow_result<Fn, A>;
+            using BC = internal::meta::cast::cast<B>;
+            using Result = data::Either<L, BC>;
+
+            return ff.fold(
+              [](const L& error) -> Result { return Result::left(error); },
+              [&fa](const Fn& f) -> Result {
+                  return fa.fold(
+                    [](const L& error) -> Result {
+                        return Result::left(error);
+                    },
+                    [&f](const A& value) -> Result {
+                        return Result::right(std::invoke(f, value));
+                    }
+                  );
+              }
             );
         };
     }

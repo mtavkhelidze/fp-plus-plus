@@ -44,6 +44,55 @@ TEST(Data_Either_Functor, preserves_left_value) {
     );
 }
 
+TEST(Data_Either_Applicative, applies_right_function_to_right_value) {
+    auto f = [](int value) -> String { return std::to_string(value); };
+    auto ff = Either<String, decltype(f)>::right(f);
+    auto fa = Either<String, int>::right(42);
+    auto result = ap(ff)(fa);
+
+    static_assert(std::same_as<decltype(result), Either<String, String>>);
+    EXPECT_TRUE(result.is_right());
+    EXPECT_EQ(
+      result.fold(
+        [](const String& error) -> String { return error; },
+        [](const String& value) -> String { return value; }
+      ),
+      "42"
+    );
+}
+
+TEST(Data_Either_Applicative, propagates_left_function) {
+    auto f = [](int value) -> String { return std::to_string(value); };
+    auto ff = Either<String, decltype(f)>::left("function error");
+    auto fa = Either<String, int>::right(42);
+    auto result = ap(ff)(fa);
+
+    EXPECT_TRUE(result.is_left());
+    EXPECT_EQ(
+      result.fold(
+        [](const String& error) -> String { return error; },
+        [](const String& value) -> String { return value; }
+      ),
+      "function error"
+    );
+}
+
+TEST(Data_Either_Applicative, propagates_left_value) {
+    auto f = [](int value) -> String { return std::to_string(value); };
+    auto ff = Either<String, decltype(f)>::right(f);
+    auto fa = Either<String, int>::left("value error");
+    auto result = ap(ff)(fa);
+
+    EXPECT_TRUE(result.is_left());
+    EXPECT_EQ(
+      result.fold(
+        [](const String& error) -> String { return error; },
+        [](const String& value) -> String { return value; }
+      ),
+      "value error"
+    );
+}
+
 static_assert(std::same_as<Left<int, Nothing>, Either<int, Nothing>>);
 static_assert(std::same_as<Right<Nothing, String>, Either<Nothing, String>>);
 static_assert(std::same_as<Left<int, String>, Either<int, String>>);

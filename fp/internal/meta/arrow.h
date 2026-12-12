@@ -20,6 +20,20 @@
 
 namespace fp::internal::meta::arrow {
 
+namespace __internal {
+    template <typename FA>
+    struct _arrow_type;
+
+    template <template <typename...> typename F, typename... Args>
+    struct _arrow_type<F<Args...>> {
+        using type = inner_type::mapped_type<Args...>;
+    };
+}  // namespace __internal
+
+/// If given F<Fn> or F<L, Fn>, access Fn
+template <typename FA>
+using arrow_type = typename __internal::_arrow_type<std::decay_t<FA>>::type;
+
 // Fn :: A -> B
 template <typename Fn, typename A>
 concept is_arrow = std::invocable<std::decay_t<Fn>, cast::cast<A>>
