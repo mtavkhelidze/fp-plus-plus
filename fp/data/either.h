@@ -91,21 +91,39 @@ using Left = Either<L, R>;
 template <typename L, typename R>
 using Right = Either<L, R>;
 
+}  // namespace fp::data
+
+namespace fp::kernel::ops {
+
 // @sig: left :: L -> Left<cast<L>, R>
-template <typename R = Nothing, typename L>
-inline auto left(L&& value) -> Left<internal::meta::cast::cast<L>, R> {
-    return Left<internal::meta::cast::cast<L>, R>::left(std::forward<L>(value));
+template <typename R = data::Nothing, typename L>
+inline auto left(L&& value) -> data::Left<internal::meta::cast::cast<L>, R> {
+    return data::Left<internal::meta::cast::cast<L>, R>::left(
+      std::forward<L>(value)
+    );
 }
 
 // @sig: right :: R -> Right<L, cast<R>>
-template <typename L = Nothing, typename R>
-inline auto right(R&& value) -> Right<L, internal::meta::cast::cast<R>> {
-    return Right<L, internal::meta::cast::cast<R>>::right(
+template <typename L = data::Nothing, typename R>
+inline auto right(R&& value) -> data::Right<L, internal::meta::cast::cast<R>> {
+    return data::Right<L, internal::meta::cast::cast<R>>::right(
       std::forward<R>(value)
     );
 }
 
-}  // namespace fp::data
+// @sig: is_left :: Either<L, R> -> Bool
+template <typename L, typename R>
+[[nodiscard]] inline auto is_left(const data::Either<L, R>& either) -> bool {
+    return either.is_left();
+}
+
+// @sig: is_right :: Either<L, R> -> Bool
+template <typename L, typename R>
+[[nodiscard]] inline auto is_right(const data::Either<L, R>& either) -> bool {
+    return either.is_right();
+}
+
+}  // namespace fp::kernel::ops
 
 namespace fp::core {
 

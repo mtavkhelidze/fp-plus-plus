@@ -16,8 +16,9 @@
 - `Left<L, R>` and `Right<L, R>` are aliases of `Either<L, R>` with the same
   parameter order. They are return-type names, not constructors.
 - Static `Either<L, R>::left/right` construct explicitly typed Either values.
-- Free lowercase factories infer the branch type and default the other side to
-  `Nothing`:
+- Free lowercase factories `fp::kernel::ops::left/right` infer the branch type
+  and default the other side to `Nothing`. The free factories and predicates
+  `is_left`/`is_right` are defined in `fp/data/either.h`:
   - `left(10)` has type `Left<int, Nothing>` (`Either<int, Nothing>`).
   - `right("misha")` has type `Right<Nothing, String>`
     (`Either<Nothing, String>`).
