@@ -12,7 +12,6 @@
 #endif  // FP_PLUS_PLUS_INCLUDED_FROM_FP
 
 #include <fp/data/types.h>
-#include <fp/internal/meta/tools.h>
 
 #include <cstddef>
 #include <type_traits>
@@ -20,6 +19,9 @@
 namespace fp::internal::meta::instance {
 
 namespace __internal {
+    template <typename>
+    inline constexpr bool always_false = false;
+
     template <typename A>
     struct _type_class_instance {
         static constexpr std::size_t value = 0;
@@ -32,7 +34,7 @@ namespace __internal {
     template <typename A>
     struct _type_class_unary_instance : std::false_type {
         static_assert(
-          tools::always_false<A>,
+          always_false<A>,
           "F must be of the form F<A> (i.e.std::optional<int>)."
         );
     };
@@ -42,7 +44,7 @@ namespace __internal {
     template <typename A>
     struct _type_class_binary_instance : std::false_type {
         static_assert(
-          tools::always_false<A>,
+          always_false<A>,
           "F must be of the form F<A, B> (i.e.std::pair<int, float>)."
         );
     };
