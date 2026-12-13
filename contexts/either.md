@@ -24,6 +24,10 @@
     (`Either<Nothing, String>`).
 - An explicit opposite-side type gives a full Either, e.g.
   `left<String>(10)` is `Either<int, String>`.
+- `test/src/data/either.cpp` statically checks factory return types and tests
+  default and explicit opposite-side type construction. Those factory tests
+  exercise both free predicates for each branch; use the free ops rather than
+  the instance predicates when testing this public API.
 
 ## Functor instance
 
@@ -47,6 +51,15 @@
   evaluates the function container first.
 - Exercise this through free `ap`; its dispatch supports binary instances.
   Tests cover Right/Right, Left function, and Left value cases.
+
+## Current status
+
+- `Either` construction, fold, binary Functor, and binary Applicative are
+  implemented and covered in `test/src/data/either.cpp`.
+- The test target builds, and all 8 tests selected by
+  `./build/test/fp++_test --gtest_filter='Data_Either.*'` passed on 2026-12-13.
+- Free factories and predicates live in `namespace fp::kernel::ops` while
+  remaining defined in `fp/data/either.h`.
 
 ## Current boundary
 

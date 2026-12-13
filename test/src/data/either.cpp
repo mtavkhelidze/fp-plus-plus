@@ -97,38 +97,22 @@ static_assert(std::same_as<Left<int, Nothing>, Either<int, Nothing>>);
 static_assert(std::same_as<Right<Nothing, String>, Either<Nothing, String>>);
 static_assert(std::same_as<Left<int, String>, Either<int, String>>);
 static_assert(std::same_as<Right<int, String>, Either<int, String>>);
-static_assert(
-  std::same_as<decltype(fp::kernel::ops::left(7)), Left<int, Nothing>>
-);
-static_assert(
-  std::same_as<decltype(fp::kernel::ops::left(7)), Either<int, Nothing>>
-);
-static_assert(std::same_as<
-              decltype(fp::kernel::ops::right("right")),
-              Right<Nothing, String>>);
-static_assert(std::same_as<
-              decltype(fp::kernel::ops::right("right")),
-              Either<Nothing, String>>);
-static_assert(
-  std::same_as<decltype(fp::kernel::ops::left<String>(7)), Left<int, String>>
-);
-static_assert(
-  std::same_as<decltype(fp::kernel::ops::left<String>(7)), Either<int, String>>
-);
-static_assert(std::same_as<
-              decltype(fp::kernel::ops::right<int>("right")),
-              Right<int, String>>);
-static_assert(std::same_as<
-              decltype(fp::kernel::ops::right<int>("right")),
-              Either<int, String>>);
+static_assert(std::same_as<decltype(left(7)), Left<int, Nothing>>);
+static_assert(std::same_as<decltype(left(7)), Either<int, Nothing>>);
+static_assert(std::same_as<decltype(right("right")), Right<Nothing, String>>);
+static_assert(std::same_as<decltype(right("right")), Either<Nothing, String>>);
+static_assert(std::same_as<decltype(left<String>(7)), Left<int, String>>);
+static_assert(std::same_as<decltype(left<String>(7)), Either<int, String>>);
+static_assert(std::same_as<decltype(right<int>("right")), Right<int, String>>);
+static_assert(std::same_as<decltype(right<int>("right")), Either<int, String>>);
 
 TEST(Data_Either, left_factory_defaults_right_type_to_nothing) {
-    auto either = fp::kernel::ops::left(10);
+    auto either = left(10);
     static_assert(std::same_as<decltype(either), Left<int, Nothing>>);
     static_assert(std::same_as<decltype(either), Either<int, Nothing>>);
 
-    EXPECT_TRUE(fp::kernel::ops::is_left(either));
-    EXPECT_FALSE(fp::kernel::ops::is_right(either));
+    EXPECT_TRUE(is_left(either));
+    EXPECT_FALSE(is_right(either));
     EXPECT_EQ(
       either.fold(
         [](const int& value) -> int { return value; },
@@ -139,12 +123,12 @@ TEST(Data_Either, left_factory_defaults_right_type_to_nothing) {
 }
 
 TEST(Data_Either, right_factory_defaults_left_type_to_nothing) {
-    auto either = fp::kernel::ops::right("misha");
+    auto either = right("misha");
     static_assert(std::same_as<decltype(either), Right<Nothing, String>>);
     static_assert(std::same_as<decltype(either), Either<Nothing, String>>);
 
-    EXPECT_FALSE(fp::kernel::ops::is_left(either));
-    EXPECT_TRUE(fp::kernel::ops::is_right(either));
+    EXPECT_FALSE(is_left(either));
+    EXPECT_TRUE(is_right(either));
     EXPECT_EQ(
       either.fold(
         [](const Nothing&) -> String { return "unexpected left"; },
@@ -155,10 +139,10 @@ TEST(Data_Either, right_factory_defaults_left_type_to_nothing) {
 }
 
 TEST(Data_Either, left_factory_constructs_left_either) {
-    auto either = fp::kernel::ops::left<String>(7);
+    auto either = left<String>(7);
 
-    EXPECT_TRUE(fp::kernel::ops::is_left(either));
-    EXPECT_FALSE(fp::kernel::ops::is_right(either));
+    EXPECT_TRUE(is_left(either));
+    EXPECT_FALSE(is_right(either));
     EXPECT_EQ(
       either.fold(
         [](const int& value) -> String { return std::to_string(value); },
@@ -169,10 +153,10 @@ TEST(Data_Either, left_factory_constructs_left_either) {
 }
 
 TEST(Data_Either, right_factory_constructs_right_either) {
-    auto either = fp::kernel::ops::right<int>("right value");
+    auto either = right<int>("right value");
 
-    EXPECT_FALSE(fp::kernel::ops::is_left(either));
-    EXPECT_TRUE(fp::kernel::ops::is_right(either));
+    EXPECT_FALSE(is_left(either));
+    EXPECT_TRUE(is_right(either));
     EXPECT_EQ(
       either.fold(
         [](const int& value) -> String { return std::to_string(value); },

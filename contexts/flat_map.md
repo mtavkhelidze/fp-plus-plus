@@ -41,6 +41,14 @@ The current tree uses `core::Monad<F>::flatMap`. The current Either plan names a
 whether to introduce that separate typeclass and make generic Monad require it,
 or to specialize the existing `Monad<Either>` instead.
 
+## Current next step
+
+Either's construction, `fold`, Functor, and Applicative work is in place and
+covered in `test/src/data/either.cpp`. Before implementing its FlatMap behavior,
+settle the open typeclass decision above, then extend `flatMap`'s free-function
+dispatch and relevant traits to binary constructors. Do not start Either's
+instance until that architecture choice is explicit.
+
 ## Either-specific requirements
 
 For `Either<L, A>`:
