@@ -7,9 +7,9 @@
 #define __FP_SYNTAX_COMPOSE_OP_H
 #pragma once
 
-#ifndef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
-#error "This file must be included from <fp/fp.h>"
-#endif  //  FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
+#ifndef __FP_INTERNAL_INCLUDES
+#error "Do not include this header directly. Use #include <fp/fp.h> instead."
+#endif  //  __FP_INTERNAL_INCLUDES
 
 #include <fp/kernel/ops/ops.h>
 

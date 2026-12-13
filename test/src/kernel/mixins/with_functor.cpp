@@ -12,6 +12,7 @@
 #include <utility>
 
 using namespace fp;
+using namespace fp::kernel::traits;
 using namespace fp::test;
 
 namespace fp::test {

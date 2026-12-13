@@ -11,6 +11,7 @@
 #include <string>
 
 using namespace fp;
+using namespace fp::kernel::traits;
 using namespace fp::test;
 
 TEST(Kernel_Mixins_WithMonad, makes_a_monad_with_flat_map) {

@@ -8,7 +8,7 @@
 
 #pragma once
 
-#define FP_PLUS_PLUS_INCLUDED_FROM_FP_FP 1
+#define __FP_INTERNAL_INCLUDES 1
 
 #include <fp/core/core.h>
 #include <fp/data/data.h>
@@ -23,14 +23,13 @@
 #include <fp/laws/laws.h>
 #endif  // FP_PLUS_PLUS_TESTING
 
-#undef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
+#undef __FP_INTERNAL_INCLUDES
 
 // hoist those into the fp namespace
 namespace fp {
 using namespace fp::core;
 using namespace fp::data;
 using namespace fp::kernel::ops;
-using namespace fp::kernel::traits;
 
 // C++ type to FP++ type transformation tool
 using fp::internal::meta::cast::cast;

@@ -7,8 +7,8 @@
 #define __FP_LAWS_COMPOSE_LAWS_H
 #pragma once
 
-#ifndef FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
-#error "This file must be included from <fp/fp.h>"
+#ifndef __FP_INTERNAL_INCLUDES
+#error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif
 
 #include <fp/data/data.h>
