@@ -13,7 +13,7 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/data/types.h>
-#include <fp/internal/meta/instance.h>
+#include <fp/internal/meta/applied.h>
 
 #include <concepts>
 #include <cstddef>
@@ -102,7 +102,7 @@ struct alignas(16) [[gnu::packed]] Box {
 
     // Value (not pointer)
     explicit Box(const T& t)
-        requires(!std::is_pointer_v<T> && !meta::instance::is_tuple<T>)
+        requires(!std::is_pointer_v<T> && !meta::applied::is_tuple<T>)
         : data{std::make_shared<T>(t)} {}
 
     // Pointer: shared

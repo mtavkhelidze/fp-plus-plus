@@ -9,6 +9,7 @@ function(enable_cppcheck sources)
             COMMAND
                 "${CPPCHECK_EXECUTABLE}" --quiet --enable=warning --language=c++
                 --std=c++${CMAKE_CXX_STANDARD}
+                -D__FP_INTERNAL_INCLUDES=1
                 "-I$<JOIN:$<TARGET_PROPERTY:${PROJECT_NAME}_test,INCLUDE_DIRECTORIES>,;-I>"
                 "-D$<JOIN:$<TARGET_PROPERTY:${PROJECT_NAME}_test,COMPILE_DEFINITIONS>,;-D>"
                 ${sources}

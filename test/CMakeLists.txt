@@ -12,6 +12,7 @@ set(TEST_SRC
     src/core/functor.cpp
     src/core/monad.cpp
     src/data/either.cpp
+    src/internal/meta/applied.cpp
     src/internal/meta/arrow.cpp
     src/internal/meta/cast.cpp
     src/internal/meta/kleisli.cpp

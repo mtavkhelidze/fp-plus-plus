@@ -11,7 +11,7 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/meta/instance.h>
+#include <fp/internal/meta/applied.h>
 
 #include <concepts>
 #include <type_traits>
@@ -44,7 +44,7 @@ namespace __internal {
 
 /// If given F<A>, access A
 template <typename F>
-    requires instance::is_unary_instance<F>
+    requires applied::is_unary_applied<F>
 using inner_type =
   typename __internal::_extract_inner_type<std::decay_t<F>>::type;
 
@@ -53,11 +53,11 @@ template <typename... Args>
 using mapped_type = typename __internal::_mapped_type<Args...>::type;
 
 template <typename F, typename A>
-    requires instance::is_unary_instance<F>
+    requires applied::is_unary_applied<F>
 inline constexpr bool is_inner_type = std::same_as<inner_type<F>, A>;
 
 template <typename FA, typename FB>
-    requires(instance::is_unary_instance<FA> && instance::is_unary_instance<FB>)
+    requires(applied::is_unary_applied<FA> && applied::is_unary_applied<FB>)
 inline constexpr bool is_same_inner_type =
   std::same_as<inner_type<std::decay_t<FA>>, inner_type<std::decay_t<FB>>>;
 

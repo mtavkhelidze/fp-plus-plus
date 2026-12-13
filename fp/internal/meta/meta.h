@@ -11,19 +11,19 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
+#include <fp/internal/meta/applied.h>
 #include <fp/internal/meta/arrow.h>
 #include <fp/internal/meta/cast.h>
 #include <fp/internal/meta/inner_type.h>
-#include <fp/internal/meta/instance.h>
 #include <fp/internal/meta/kleisli.h>
 #include <fp/internal/meta/outer_type.h>
 #include <fp/internal/meta/rebind.h>
 
 namespace fp::internal::meta {
+using namespace applied;
 using namespace arrow;
 using namespace cast;
 using namespace inner_type;
-using namespace instance;
 using namespace kleisli;
 using namespace outer_type;
 using namespace rebind;

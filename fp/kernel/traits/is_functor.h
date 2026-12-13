@@ -28,7 +28,7 @@ concept IsFunctor = requires(F<data::Unit> fa) {
 
 template <typename FA, typename Fn = decltype([](auto x) -> auto { return x; })>
 concept HasMap =
-  internal::meta::instance::is_instance<FA>
+  internal::meta::applied::is_applied<FA>
   && internal::meta::arrow::
     is_arrow<Fn, internal::meta::inner_type::inner_type<FA>>
   && requires(FA fa, Fn fn) {

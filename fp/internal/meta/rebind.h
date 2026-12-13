@@ -11,6 +11,7 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
+#include <fp/internal/meta/applied.h>
 #include <fp/internal/meta/inner_type.h>
 
 #include <type_traits>
@@ -42,12 +43,12 @@ namespace __internal {
 
 /// Transform F<A> into F<B>
 template <typename F, typename B>
-    requires(instance::is_unary_instance<F>)
+    requires(applied::is_unary_applied<F>)
 using rebind = __internal::__rebind_instance<std::decay_t<F>>::template type<B>;
 
 /// Transform F<A, B> into F<C, D>
 template <typename F, typename C, typename D>
-    requires(instance::is_binary_instance<F>)
+    requires(applied::is_binary_applied<F>)
 using rebind_binary =
   __internal::__rebind_instance<std::decay_t<F>>::template type<C, D>;
 
