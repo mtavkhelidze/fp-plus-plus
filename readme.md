@@ -206,10 +206,24 @@ No additional headers needed — `#include <fp/fp.h>` exposes everything.
 Building with CMake requires version 3.24 or later.
 
 ```bash
-cmake -S . -B build/tests
-cmake --build build/tests
-ctest --test-dir build/tests --output-on-failure
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
 ```
+
+All tests compile with debug symbols (`-g`). Use the same build directory
+for AddressSanitizer so both modes share one test executable and clean target.
+
+```bash
+cmake -S . -B build -DFP_ENABLE_ASAN=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+cmake --build build --target clean
+```
+
+Switch back with `cmake -S . -B build -DFP_ENABLE_ASAN=OFF`. The clean
+target removes the test executable and object files while retaining the
+configuration and installed dependencies.
 
 Tests are enabled by default. The first configuration initializes the pinned
 vcpkg submodule if needed and bootstraps the tool if it is missing. The
@@ -220,13 +234,13 @@ For a library-only build, use a separate build directory so CMake does not
 reuse a cached test toolchain. This configuration needs neither Git nor vcpkg.
 
 ```bash
-cmake -S . -B build/library -DBUILD_TESTING=OFF
+cmake -S . -B build/library -DFP_BUILD_TESTING=OFF
 ```
 
 To update the vcpkg checkout and refresh the test dependencies explicitly, run
 
 ```bash
-cmake --build build/tests --target vcpkg-update
+cmake --build build --target vcpkg-update
 ```
 
 Review the resulting submodule change and commit the new revision to share it

@@ -10,14 +10,14 @@ include(cppcheck)
 include(format)
 include(vcpkg)
 
-option(BUILD_TESTING "Build the fp++ tests" ON)
-if(DEFINED VCPKG_MANIFEST_MODE AND NOT VCPKG_MANIFEST_MODE AND BUILD_TESTING)
+option(FP_BUILD_TESTING "Build the fp++ tests" ON)
+if(DEFINED VCPKG_MANIFEST_MODE AND NOT VCPKG_MANIFEST_MODE AND FP_BUILD_TESTING)
     message(
         FATAL_ERROR
         "This build uses classic vcpkg. Configure in a fresh build directory."
     )
 endif()
-if(BUILD_TESTING)
+if(FP_BUILD_TESTING)
     setup_vcpkg("${CMAKE_CURRENT_SOURCE_DIR}/vcpkg")
     set(VCPKG_MANIFEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/test")
     set(CMAKE_TOOLCHAIN_FILE
@@ -60,7 +60,7 @@ file(
 enable_clang_tidy("${FP_CXX_SOURCES}")
 enable_format("${FP_CXX_SOURCES}")
 
-if(BUILD_TESTING)
+if(FP_BUILD_TESTING)
     enable_testing()
     add_subdirectory(test)
     enable_cppcheck("${FP_CXX_SOURCES}")

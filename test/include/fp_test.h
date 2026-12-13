@@ -57,8 +57,8 @@ constexpr auto triple = [](const int& x) -> int { return x * 3; };
 constexpr auto halve = [](const int& x) -> double { return (double)x / 2; };
 
 // curry: int → (String → Tuple<int, String>) — tag a string with an id
-constexpr auto withId = [](const int& id) -> auto {
-    return [&](const auto& s) -> Tuple<int, fp::cast<decltype(s)>> {
+constexpr auto withId = [](int id) -> auto {
+    return [id](const auto& s) -> Tuple<int, fp::cast<decltype(s)>> {
         return Tuple{id, s};
     };
 };
