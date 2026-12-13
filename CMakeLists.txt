@@ -4,8 +4,13 @@
 cmake_minimum_required(VERSION 3.21)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
+
+include(clang-tidy)
+include(cppcheck)
+include(format)
 include(submodules)
 include(vcpkg)
+
 update_submodules()
 vcpkg_enable()
 
@@ -16,8 +21,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-include(clang_tidy)
-enable_clang_tidy()
 
 message(STATUS "PROJECT_BINARY_DIR: ${PROJECT_BINARY_DIR}")
 
@@ -40,32 +43,10 @@ file(
     "${CMAKE_SOURCE_DIR}/test/*.cpp"
     "${CMAKE_SOURCE_DIR}/test/*.cc"
 )
-add_custom_target(
-    format
-    COMMAND clang-format -i ${FP_CXX_SOURCES}
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "Formatting C++ sources in fp/ and test/"
-    VERBATIM
-)
+
+enable_clang_tidy("${FP_CXX_SOURCES}")
+enable_format("${FP_CXX_SOURCES}")
+enable_cppcheck("${FP_CXX_SOURCES}")
 
 enable_testing()
 add_subdirectory(test)
-
-find_program(CPPCHECK_EXECUTABLE NAMES cppcheck)
-if(CPPCHECK_EXECUTABLE)
-    add_custom_target(
-        cppcheck
-        COMMAND "${CPPCHECK_EXECUTABLE}"
-            --quiet
-            --enable=warning
-            --language=c++
-            --std=c++${CMAKE_CXX_STANDARD}
-            "-I$<JOIN:$<TARGET_PROPERTY:${PROJECT_NAME}_test,INCLUDE_DIRECTORIES>,;-I>"
-            "-D$<JOIN:$<TARGET_PROPERTY:${PROJECT_NAME}_test,COMPILE_DEFINITIONS>,;-D>"
-            ${FP_CXX_SOURCES}
-        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-        COMMENT "Running Cppcheck on fp/ and test/"
-        COMMAND_EXPAND_LISTS
-        VERBATIM
-    )
-endif()
