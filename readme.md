@@ -211,19 +211,25 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-All tests compile with debug symbols (`-g`). Use the same build directory
-for AddressSanitizer so both modes share one test executable and clean target.
+All tests compile with debug symbols (`-g`). The default build and CTest run
+the ordinary test suite. To build and run an instrumented version on demand,
+choose one of these targets in the same build directory.
 
 ```bash
-cmake -S . -B build -DFP_ENABLE_ASAN=ON
-cmake --build build
-ctest --test-dir build --output-on-failure
-cmake --build build --target clean
+cmake --build build --target asan
+cmake --build build --target coverage
 ```
 
-Switch back with `cmake -S . -B build -DFP_ENABLE_ASAN=OFF`. The clean
-target removes the test executable and object files while retaining the
-configuration and installed dependencies.
+The `asan` target runs the suite with AddressSanitizer. To also use it for
+regular CTest runs, configure with `-DFP_ENABLE_ASAN=ON` (default `OFF`).
+
+The `coverage` target builds a separate Clang-instrumented executable, runs it
+with fresh profiles, and prints coverage for `fp/`. On macOS it uses Xcode's
+`llvm-profdata` and `llvm-cov`. Open `build/coverage/index.html` for annotated
+source. Coverage can omit uninstantiated templates.
+
+`cmake --build build --target clean` removes test executables, object files,
+profiles, and reports while retaining configuration and installed dependencies.
 
 Tests are enabled by default. The first configuration initializes the pinned
 vcpkg submodule if needed and bootstraps the tool if it is missing. The

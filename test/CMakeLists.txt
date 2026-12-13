@@ -44,33 +44,41 @@ set(TEST_SRC
 set(TEST_HEADERS)
 # find_untracked_files("${TEST_SRC}" src "*.cpp")
 # find_untracked_files("${TEST_HEADERS}" src "*.h")
-add_executable(${PROJECT_NAME}_test ${TEST_SRC} ${TEST_HEADERS})
-target_compile_definitions(${PROJECT_NAME}_test PRIVATE FP_PLUS_PLUS_TESTING)
-target_compile_options(
-    ${PROJECT_NAME}_test
-    PRIVATE -g -Wall -Werror -Wextra -Wpedantic
-)
-target_include_directories(
-    ${PROJECT_NAME}_test
-    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
-)
-target_link_libraries(
-    ${PROJECT_NAME}_test
-    ${PROJECT_NAME}
-    GTest::gtest_main
-    rapidcheck_gtest
-)
-add_test(NAME ${PROJECT_NAME} COMMAND ${PROJECT_NAME}_test)
+function(add_test_binary target)
+    add_executable(${target} ${ARGN})
+    target_compile_definitions(${target} PRIVATE FP_PLUS_PLUS_TESTING)
+    target_compile_options(
+        ${target}
+        PRIVATE -g -Wall -Werror -Wextra -Wpedantic
+    )
+    target_include_directories(
+        ${target}
+        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+    target_link_libraries(
+        ${target}
+        PRIVATE ${PROJECT_NAME} GTest::gtest_main rapidcheck_gtest
+    )
+endfunction()
 
-# target_compile_definitions(
-#     ${PROJECT_NAME}_test PRIVATE CMAKE_EXPORT_COMPILE_COMMANDS
-# )
+add_test_binary(${PROJECT_NAME}_test ${TEST_SRC} ${TEST_HEADERS})
+add_test(NAME ${PROJECT_NAME} COMMAND ${PROJECT_NAME}_test)
 
 option(FP_ENABLE_ASAN "Run fp++ tests with AddressSanitizer" OFF)
 if(FP_ENABLE_ASAN)
-    target_compile_options(
-        ${PROJECT_NAME}_test
-        PRIVATE -fsanitize=address -fno-omit-frame-pointer
-    )
-    target_link_options(${PROJECT_NAME}_test PRIVATE -fsanitize=address)
+    set(asan_target ${PROJECT_NAME}_test)
+else()
+    set(asan_target ${PROJECT_NAME}_asan)
+    add_test_binary(${asan_target} EXCLUDE_FROM_ALL ${TEST_SRC} ${TEST_HEADERS})
+endif()
+target_compile_options(
+    ${asan_target}
+    PRIVATE -fsanitize=address -fno-omit-frame-pointer
+)
+target_link_options(${asan_target} PRIVATE -fsanitize=address)
+add_custom_target(asan COMMAND ${asan_target} USES_TERMINAL)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    add_test_binary(${PROJECT_NAME}_coverage EXCLUDE_FROM_ALL ${TEST_SRC} ${TEST_HEADERS})
+    enable_coverage(${PROJECT_NAME}_coverage "${PROJECT_SOURCE_DIR}/fp")
 endif()
