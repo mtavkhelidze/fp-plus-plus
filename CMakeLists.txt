@@ -1,18 +1,29 @@
 # Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
 # SPDX-License-Identifier: MIT
 
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.24)
 
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 include(clang-tidy)
 include(cppcheck)
 include(format)
-include(submodules)
 include(vcpkg)
 
-update_submodules()
-vcpkg_enable()
+option(BUILD_TESTING "Build the fp++ tests" ON)
+if(DEFINED VCPKG_MANIFEST_MODE AND NOT VCPKG_MANIFEST_MODE AND BUILD_TESTING)
+    message(
+        FATAL_ERROR
+        "This build uses classic vcpkg. Configure in a fresh build directory."
+    )
+endif()
+if(BUILD_TESTING)
+    setup_vcpkg("${CMAKE_CURRENT_SOURCE_DIR}/vcpkg")
+    set(VCPKG_MANIFEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/test")
+    set(CMAKE_TOOLCHAIN_FILE
+        "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg/scripts/buildsystems/vcpkg.cmake"
+    )
+endif()
 
 project(fp++ VERSION 0.1.0 LANGUAGES CXX)
 
@@ -27,26 +38,30 @@ message(STATUS "PROJECT_BINARY_DIR: ${PROJECT_BINARY_DIR}")
 add_library(${PROJECT_NAME} INTERFACE)
 target_include_directories(
     ${PROJECT_NAME}
-    INTERFACE $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}>
-    $<INSTALL_INTERFACE:include>
+    INTERFACE
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+        $<INSTALL_INTERFACE:include>
 )
-install(DIRECTORY ${CMAKE_SOURCE_DIR}/fp DESTINATION include)
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/fp DESTINATION include)
 
 file(
-    GLOB_RECURSE FP_CXX_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_SOURCE_DIR}/fp/*.h"
-    "${CMAKE_SOURCE_DIR}/fp/*.hpp"
-    "${CMAKE_SOURCE_DIR}/fp/*.cpp"
-    "${CMAKE_SOURCE_DIR}/fp/*.cc"
-    "${CMAKE_SOURCE_DIR}/test/*.h"
-    "${CMAKE_SOURCE_DIR}/test/*.hpp"
-    "${CMAKE_SOURCE_DIR}/test/*.cpp"
-    "${CMAKE_SOURCE_DIR}/test/*.cc"
+    GLOB_RECURSE FP_CXX_SOURCES
+    CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/fp/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/fp/*.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/fp/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/fp/*.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test/*.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test/*.cc"
 )
 
 enable_clang_tidy("${FP_CXX_SOURCES}")
 enable_format("${FP_CXX_SOURCES}")
-enable_cppcheck("${FP_CXX_SOURCES}")
 
-enable_testing()
-add_subdirectory(test)
+if(BUILD_TESTING)
+    enable_testing()
+    add_subdirectory(test)
+    enable_cppcheck("${FP_CXX_SOURCES}")
+endif()

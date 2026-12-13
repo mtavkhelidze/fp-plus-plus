@@ -4,8 +4,7 @@
 function(enable_clang_tidy sources)
     add_custom_target(
         tidy
-        COMMAND
-            clang-tidy -p ${CMAKE_BINARY_DIR} -header-filter=.* ${sources}
+        COMMAND clang-tidy -p ${CMAKE_BINARY_DIR} -header-filter=.* ${sources}
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         DEPENDS fp++
         COMMENT "Running clang-tidy on fp/ and test/"

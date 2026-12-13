@@ -1,15 +1,11 @@
 # Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
 # SPDX-License-Identifier: MIT
 
-vcpkg_install(rapidcheck)
-vcpkg_install(gtest)
+add_vcpkg_update_target()
 
 find_package(GTest CONFIG REQUIRED)
 find_package(rapidcheck CONFIG REQUIRED)
-target_compile_options(
-    rapidcheck
-    INTERFACE -Wno-deprecated-declarations
-)
+target_compile_options(rapidcheck INTERFACE -Wno-deprecated-declarations)
 
 set(TEST_SRC
     src/core/applicative.cpp
@@ -43,36 +39,24 @@ set(TEST_SRC
     src/kernel/ops/product.cpp
     src/kernel/ops/pure.cpp
     src/syntax/operators.cpp
-#    src/kernel/ops/fish.cpp
+    #    src/kernel/ops/fish.cpp
 )
-set(TEST_HEADERS
-)
+set(TEST_HEADERS)
 # find_untracked_files("${TEST_SRC}" src "*.cpp")
 # find_untracked_files("${TEST_HEADERS}" src "*.h")
-add_executable(
-    ${PROJECT_NAME}_test
-    ${TEST_SRC} ${TEST_HEADERS}
-)
-target_compile_definitions(
-    ${PROJECT_NAME}_test
-    PRIVATE FP_PLUS_PLUS_TESTING)
+add_executable(${PROJECT_NAME}_test ${TEST_SRC} ${TEST_HEADERS})
+target_compile_definitions(${PROJECT_NAME}_test PRIVATE FP_PLUS_PLUS_TESTING)
 target_compile_definitions(
     ${PROJECT_NAME}_test
     PRIVATE FP_PLUS_PLUS_INCLUDED_FROM_FP_FP
 )
 target_compile_options(
     ${PROJECT_NAME}_test
-    PRIVATE
-    -g
-    -Wall
-    -Werror
-    -Wextra
-    -Wpedantic
+    PRIVATE -g -Wall -Werror -Wextra -Wpedantic
 )
 target_include_directories(
     ${PROJECT_NAME}_test
-    PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 target_link_libraries(
     ${PROJECT_NAME}_test

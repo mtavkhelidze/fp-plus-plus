@@ -6,10 +6,8 @@ function(enable_cppcheck sources)
     if(CPPCHECK_EXECUTABLE)
         add_custom_target(
             cppcheck
-            COMMAND "${CPPCHECK_EXECUTABLE}"
-                --quiet
-                --enable=warning
-                --language=c++
+            COMMAND
+                "${CPPCHECK_EXECUTABLE}" --quiet --enable=warning --language=c++
                 --std=c++${CMAKE_CXX_STANDARD}
                 "-I$<JOIN:$<TARGET_PROPERTY:${PROJECT_NAME}_test,INCLUDE_DIRECTORIES>,;-I>"
                 "-D$<JOIN:$<TARGET_PROPERTY:${PROJECT_NAME}_test,COMPILE_DEFINITIONS>,;-D>"
@@ -20,6 +18,9 @@ function(enable_cppcheck sources)
             VERBATIM
         )
     else()
-        message(STATUS "Cppcheck not found. Install Cppcheck and rerun CMake to enable the cppcheck target.")
+        message(
+            STATUS
+            "Cppcheck not found. Install Cppcheck and rerun CMake to enable the cppcheck target."
+        )
     endif()
 endfunction(enable_cppcheck)

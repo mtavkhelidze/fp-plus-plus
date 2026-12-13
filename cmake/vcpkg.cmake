@@ -1,36 +1,36 @@
 # Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
 # SPDX-License-Identifier: MIT
 
-function(vcpkg_install package)
-    execute_process(
-        COMMAND ./vcpkg install ${package}
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/vcpkg
-        OUTPUT_FILE /dev/null
-        RESULT_VARIABLE res
-    )
-    message(STATUS "vcpkg install: ${package}")
-endfunction(vcpkg_install)
-
-function(vcpkg_enable)
-    execute_process(
-        COMMAND ./bootstrap-vcpkg.sh -disableMetrics
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/vcpkg
-        OUTPUT_FILE /dev/null
-        RESULT_VARIABLE res
-    )
-    if(res)
-        message(FATAL_ERROR "Failed to bootstrap vcpkg")
+function(setup_vcpkg root)
+    if(NOT EXISTS "${root}/bootstrap-vcpkg.sh")
+        execute_process(
+            COMMAND git submodule update --init --recursive -- vcpkg
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            COMMAND_ERROR_IS_FATAL ANY
+        )
     endif()
 
-    set(VCPKG_ROOT
-        "${CMAKE_SOURCE_DIR}/vcpkg"
-        CACHE STRING "Path to vcpkg"
-    )
-    set(ENV{VCPKG_ROOT} "${VCPKG_ROOT}")
-    set(CMAKE_TOOLCHAIN_FILE
-        "${CMAKE_SOURCE_DIR}/vcpkg/scripts/buildsystems/vcpkg.cmake"
-        CACHE FILEPATH "Path to vcpkg toolchain file"
-    )
+    if(NOT EXISTS "${root}/vcpkg")
+        execute_process(
+            COMMAND ./bootstrap-vcpkg.sh -disableMetrics
+            WORKING_DIRECTORY "${root}"
+            COMMAND_ERROR_IS_FATAL ANY
+        )
+    endif()
+endfunction()
 
-    message(STATUS "Enable vcpkg: ${CMAKE_TOOLCHAIN_FILE}")
-endfunction(vcpkg_enable)
+function(add_vcpkg_update_target)
+    add_custom_target(
+        vcpkg-update
+        COMMAND git submodule update --remote --merge -- vcpkg
+        COMMAND ./vcpkg/bootstrap-vcpkg.sh -disableMetrics
+        COMMAND
+            "${CMAKE_COMMAND}" -S "${PROJECT_SOURCE_DIR}" -B
+            "${PROJECT_BINARY_DIR}"
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+        COMMENT
+            "Updating vcpkg and reinstalling test dependencies from the manifest"
+        USES_TERMINAL
+        VERBATIM
+    )
+endfunction()

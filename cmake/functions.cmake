@@ -4,7 +4,7 @@
 function(find_untracked_files src_list dir pattern)
     message(
         STATUS
-            "Checking for untracked ${pattern} files in ${CMAKE_CURRENT_LIST_DIR}/${dir}"
+        "Checking for untracked ${pattern} files in ${CMAKE_CURRENT_LIST_DIR}/${dir}"
     )
 
     file(GLOB_RECURSE src_found ${CMAKE_CURRENT_LIST_DIR}/${dir}/${pattern})
@@ -14,7 +14,7 @@ function(find_untracked_files src_list dir pattern)
         string(REPLACE ";" ", " src_found "${src_found}")
         message(
             FATAL_ERROR
-                "Found untracked files in ${CMAKE_CURRENT_LIST_DIR}/${dir}: ${src_found}"
+            "Found untracked files in ${CMAKE_CURRENT_LIST_DIR}/${dir}: ${src_found}"
         )
     endif()
     message(STATUS "Checking for untracked files - done")

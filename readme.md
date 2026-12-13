@@ -203,11 +203,35 @@ No additional headers needed — `#include <fp/fp.h>` exposes everything.
 
 #### Building and Testing
 
+Building with CMake requires version 3.24 or later.
+
 ```bash
-cmake -B build -S .
-cmake --build build
-ctest --test-dir build
+cmake -S . -B build/tests
+cmake --build build/tests
+ctest --test-dir build/tests --output-on-failure
 ```
+
+Tests are enabled by default. The first configuration initializes the pinned
+vcpkg submodule if needed and bootstraps the tool if it is missing. The
+[test manifest](test/vcpkg.json) lists GoogleTest and RapidCheck. Subsequent
+configurations reuse installed packages without fetching a newer vcpkg revision.
+
+For a library-only build, use a separate build directory so CMake does not
+reuse a cached test toolchain. This configuration needs neither Git nor vcpkg.
+
+```bash
+cmake -S . -B build/library -DBUILD_TESTING=OFF
+```
+
+To update the vcpkg checkout and refresh the test dependencies explicitly, run
+
+```bash
+cmake --build build/tests --target vcpkg-update
+```
+
+Review the resulting submodule change and commit the new revision to share it
+with other checkouts. Use a fresh build directory when migrating from classic
+vcpkg to manifest mode.
 
 ### License
 
