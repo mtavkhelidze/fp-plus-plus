@@ -26,22 +26,6 @@ namespace __internal {
     struct _applied_arity<F<Args...>>
         : std::integral_constant<std::size_t, sizeof...(Args)> {};
 
-    template <typename>
-    struct _type_class_unary_template;
-
-    template <template <typename> typename F, typename A>
-    struct _type_class_unary_template<F<A>> {
-        template <typename X>
-        using type = F<X>;
-    };
-
-    template <typename A>
-    struct unary_template_type {
-        template <typename X>
-        using type = typename _type_class_unary_template<
-          std::decay_t<A>>::template type<X>;
-    };
-
     template <typename T>
     struct _is_tuple : std::false_type {};
 
