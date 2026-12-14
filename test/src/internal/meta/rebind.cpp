@@ -8,10 +8,14 @@
 #include <gtest/gtest.h>
 
 #include <concepts>
+#include <memory>
+#include <type_traits>
 
 using namespace fp;
 using fp::internal::meta::is_same_F;
 using fp::internal::meta::rebind;
+using fp::internal::meta::applied::other_type;
+using fp::internal::meta::applied::value_type;
 using namespace fp::test;
 
 namespace {
@@ -106,4 +110,63 @@ TEST(Internal_Meta_Rebind, is_same_F_rejects_plain_types) {
     static_assert(!is_same_F<int, double>);
     static_assert(!is_same_F<int, StructA<int>>);
     static_assert(!is_same_F<StructA<int>, int>);
+}
+
+TEST(Internal_Meta_Rebind, law_unary_identity) {
+    using FA = StructFunctor<StructA<int>>;
+    static_assert(std::same_as<rebind<FA, value_type<FA>>, FA>);
+}
+
+TEST(Internal_Meta_Rebind, law_preserves_constructor) {
+    using FA = StructA<int>;
+    using FAB = Either<String, double>;
+    static_assert(is_same_F<FA, rebind<FA, StructB<bool>>>);
+    static_assert(is_same_F<FAB, rebind<FAB, int, bool>>);
+}
+
+TEST(Internal_Meta_Rebind, law_extracts_decayed_replacement) {
+    using B = const StructB<double>&;
+    using FB = rebind<StructA<int>, B>;
+    static_assert(std::same_as<value_type<FB>, std::decay_t<B>>);
+}
+
+TEST(Internal_Meta_Rebind, law_last_rebind_wins) {
+    using FA = StructA<int>;
+    using FAB = Either<int, bool>;
+    static_assert(
+      std::same_as<rebind<rebind<FA, String>, double>, rebind<FA, double>>
+    );
+    static_assert(std::same_as<
+                  rebind<rebind<FAB, String, int>, bool, double>,
+                  rebind<FAB, bool, double>>);
+}
+
+TEST(Internal_Meta_Rebind, law_extracts_both_decayed_replacements) {
+    using L = const String&;
+    using B = volatile double&&;
+    using Result = rebind<Either<int, bool>, L, B>;
+    static_assert(std::same_as<other_type<Result>, std::decay_t<L>>);
+    static_assert(std::same_as<value_type<Result>, std::decay_t<B>>);
+}
+
+TEST(Internal_Meta_Rebind, law_binary_round_trip) {
+    using FA = Either<String, StructA<int>>;
+    static_assert(std::same_as<rebind<FA, other_type<FA>, value_type<FA>>, FA>);
+}
+
+TEST(Internal_Meta_Rebind, law_preserves_unary_cast_result) {
+    // A second cast would turn the extracted pointer into String.
+    using B = std::shared_ptr<const char*>;
+    using Result = rebind<StructA<int>, cast<B>>;
+    static_assert(std::same_as<cast<B>, const char*>);
+    static_assert(std::same_as<value_type<Result>, cast<B>>);
+}
+
+TEST(Internal_Meta_Rebind, law_preserves_both_cast_results) {
+    using L = std::shared_ptr<const char*>;
+    using B = int[3];
+    using Result = rebind<Either<bool, double>, cast<L>, cast<B>>;
+    static_assert(std::same_as<other_type<Result>, cast<L>>);
+    static_assert(std::same_as<value_type<Result>, cast<B>>);
+    static_assert(std::same_as<Result, Either<const char*, Vector<int>>>);
 }
