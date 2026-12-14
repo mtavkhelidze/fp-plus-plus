@@ -34,16 +34,13 @@ namespace __internal {
     struct __is_same_f<F<A>, F<B>> : std::true_type {};
 }  // namespace __internal
 
-/// Transform F<A> into F<B>
-template <typename F, typename B>
-    requires(applied::is_unary_applied<F>)
-using rebind = __internal::__rebind_instance<std::decay_t<F>>::template type<B>;
-
-/// Transform F<A, B> into F<C, D>
-template <typename F, typename C, typename D>
-    requires(applied::is_binary_applied<F>)
-using rebind_binary =
-  __internal::__rebind_instance<std::decay_t<F>>::template type<C, D>;
+/// Replace all arguments of F<Args...> while preserving its arity.
+template <typename FA, typename... Args>
+    requires(applied::is_applied<FA>
+             && applied::applied_arity<FA>
+             == sizeof...(Args))
+using rebind =
+  __internal::__rebind_instance<std::decay_t<FA>>::template type<Args...>;
 
 template <typename FA, typename FB>
 concept is_same_f =

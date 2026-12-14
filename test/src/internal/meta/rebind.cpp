@@ -16,13 +16,13 @@ using namespace fp::test;
 
 namespace {
 template <typename A>
-struct gStructA {};
+struct StructA {};
 
 template <typename B>
 struct StructB {};
 
-template <typename FA>
-concept CanRebind = requires { typename rebind<FA, double>; };
+template <typename FA, typename... Args>
+concept CanRebind = requires { typename rebind<FA, Args...>; };
 }  // namespace
 
 TEST(Internal_Meta_Rebind, preserves_the_outer_constructor) {
@@ -47,12 +47,30 @@ TEST(Internal_Meta_Rebind, rebinds_a_single_element_tuple) {
     static_assert(std::same_as<rebind<Tuple<int>, double>, Tuple<double>>);
 }
 
-TEST(Internal_Meta_Rebind, requires_exactly_one_type_argument) {
-    static_assert(CanRebind<StructA<int>>);
+TEST(Internal_Meta_Rebind, replaces_both_arguments_in_order) {
+    using FA = Either<int, double>;
+    using Result = rebind<const FA&, const String&, volatile bool&&>;
+    static_assert(std::same_as<Result, Either<String, bool>>);
+}
+
+TEST(Internal_Meta_Rebind, replaces_all_arguments_of_a_tuple) {
+    using FA = Tuple<int, double, bool>;
+    using Result = rebind<FA, bool, StructA<int>, const double&>;
+    static_assert(std::same_as<Result, Tuple<bool, StructA<int>, double>>);
+}
+
+TEST(Internal_Meta_Rebind, requires_matching_nonzero_arity) {
     static_assert(!CanRebind<int>);
+    static_assert(!CanRebind<int, double>);
     static_assert(!CanRebind<Tuple<>>);
-    static_assert(!CanRebind<Either<int, double>>);
-    static_assert(!CanRebind<Tuple<int, double, bool>>);
+    static_assert(!CanRebind<Tuple<>, double>);
+    static_assert(!CanRebind<StructA<int>>);
+    static_assert(CanRebind<StructA<int>, double>);
+    static_assert(!CanRebind<StructA<int>, double, bool>);
+    static_assert(!CanRebind<Either<int, double>, bool>);
+    static_assert(CanRebind<Either<int, double>, bool, int>);
+    static_assert(!CanRebind<Either<int, double>, bool, int, double>);
+    static_assert(!CanRebind<Tuple<int, double, bool>, double>);
 }
 
 TEST(Internal_Meta_Rebind, is_same_f_generic_struct) {
