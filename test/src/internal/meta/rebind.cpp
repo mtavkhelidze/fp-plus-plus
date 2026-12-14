@@ -10,7 +10,7 @@
 #include <concepts>
 
 using namespace fp;
-using fp::internal::meta::is_same_f;
+using fp::internal::meta::is_same_F;
 using fp::internal::meta::rebind;
 using namespace fp::test;
 
@@ -73,13 +73,37 @@ TEST(Internal_Meta_Rebind, requires_matching_nonzero_arity) {
     static_assert(!CanRebind<Tuple<int, double, bool>, double>);
 }
 
-TEST(Internal_Meta_Rebind, is_same_f_generic_struct) {
-    static_assert(is_same_f<StructA<int>, StructA<String>>);
-    static_assert(!is_same_f<StructA<int>, StructB<int>>);
-    static_assert(is_same_f<StructA<int>, StructA<int>>);  // trivially same
+TEST(Internal_Meta_Rebind, is_same_F_generic_struct) {
+    static_assert(is_same_F<StructA<int>, StructA<String>>);
+    static_assert(!is_same_F<StructA<int>, StructB<int>>);
+    static_assert(is_same_F<StructA<int>, StructA<int>>);  // trivially same
 }
 
-TEST(Internal_Meta_Rebind, is_same_f_mixedin_struct) {
-    static_assert(is_same_f<StructWithPure<int>, StructWithPure<String>>);
-    static_assert(!is_same_f<StructWithPure<int>, StructFunctor<int>>);
+TEST(Internal_Meta_Rebind, is_same_F_mixedin_struct) {
+    static_assert(is_same_F<StructWithPure<int>, StructWithPure<String>>);
+    static_assert(!is_same_F<StructWithPure<int>, StructFunctor<int>>);
+}
+
+TEST(Internal_Meta_Rebind, is_same_F_ignores_both_arguments_of_either) {
+    using FA = Either<String, int>;
+    using FB = Either<double, int>;
+    static_assert(is_same_F<FA, FB>);
+    static_assert(is_same_F<FA, Either<double, bool>>);
+    static_assert(!is_same_F<FA, Tuple<String, int>>);
+    static_assert(!is_same_F<StructA<int>, FA>);
+}
+
+TEST(Internal_Meta_Rebind, is_same_F_compares_only_the_outer_constructor) {
+    using FA = StructA<StructB<int>>;
+    static_assert(is_same_F<const FA&, volatile StructA<double>&&>);
+    static_assert(!is_same_F<FA, StructB<int>>);
+    static_assert(is_same_F<Tuple<int>, Tuple<bool, int, double>>);
+    static_assert(is_same_F<Tuple<>, Tuple<int>>);
+}
+
+TEST(Internal_Meta_Rebind, is_same_F_rejects_plain_types) {
+    static_assert(!is_same_F<int, int>);
+    static_assert(!is_same_F<int, double>);
+    static_assert(!is_same_F<int, StructA<int>>);
+    static_assert(!is_same_F<StructA<int>, int>);
 }

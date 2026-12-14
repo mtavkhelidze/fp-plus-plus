@@ -28,10 +28,10 @@ namespace __internal {
     };
 
     template <typename FA, typename FB>
-    struct __is_same_f : std::false_type {};
+    struct __is_same_F : std::false_type {};
 
-    template <template <typename> typename F, typename A, typename B>
-    struct __is_same_f<F<A>, F<B>> : std::true_type {};
+    template <template <typename...> typename F, typename... As, typename... Bs>
+    struct __is_same_F<F<As...>, F<Bs...>> : std::true_type {};
 }  // namespace __internal
 
 /// Replace all arguments of F<Args...> while preserving its arity.
@@ -42,9 +42,10 @@ template <typename FA, typename... Args>
 using rebind =
   __internal::__rebind_instance<std::decay_t<FA>>::template type<Args...>;
 
+/// Compare the outer type constructors, ignoring their argument lists.
 template <typename FA, typename FB>
-concept is_same_f =
-  __internal::__is_same_f<std::decay_t<FA>, std::decay_t<FB>>::value;
+concept is_same_F =
+  __internal::__is_same_F<std::decay_t<FA>, std::decay_t<FB>>::value;
 }  // namespace fp::internal::meta
 
 #endif  // __FP_INTERNAL_META_REBIND_H
