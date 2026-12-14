@@ -28,7 +28,7 @@ Have a look at:
 ### Types
 
 `FP++` owns the types that appear **inside `F<A>`** — both the type constructor
-`F` and the inner type `A` are `FP++` types. Everything else is normal C++.
+`F` and the value type `A` are `FP++` types. Everything else is normal C++.
 
 In practice this means:
 

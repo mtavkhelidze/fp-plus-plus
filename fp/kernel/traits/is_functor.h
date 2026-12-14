@@ -30,13 +30,13 @@ template <typename FA, typename Fn = decltype([](auto x) -> auto { return x; })>
 concept HasMap =
   internal::meta::applied::is_applied<FA>
   && internal::meta::arrow::
-    is_arrow<Fn, internal::meta::inner_type::inner_type<FA>>
+    is_arrow<Fn, internal::meta::applied::value_type<FA>>
   && requires(FA fa, Fn fn) {
          {
              fa.map(fn)
-         } -> std::same_as<internal::meta::rebind::rebind<
-           FA, internal::meta::cast::cast<internal::meta::arrow::arrow_result<
-                 Fn, internal::meta::inner_type::inner_type<FA>>>>>;
+         } -> std::same_as<internal::meta::rebind<
+           FA, internal::meta::cast<internal::meta::arrow::arrow_result<
+                 Fn, internal::meta::applied::value_type<FA>>>>>;
      };
 }  // namespace fp::kernel::traits
 

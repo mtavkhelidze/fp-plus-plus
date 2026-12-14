@@ -37,7 +37,7 @@ struct Functor<test::OpaqueFunctor> {
                    requires internal::meta::arrow::is_arrow<Fn, A>
         {
             using B = internal::meta::arrow::arrow_result<Fn, A>;
-            using BC = internal::meta::cast::cast<B>;
+            using BC = internal::meta::cast<B>;
             return test::OpaqueFunctor<BC>{std::invoke(f, fa.payload)};
         };
     }

@@ -14,17 +14,26 @@
 #include <fp/data/types.h>
 
 #include <cstddef>
+#include <tuple>
 #include <type_traits>
 
 namespace fp::internal::meta::applied {
 
 namespace __internal {
     template <typename>
-    struct _applied_arity : std::integral_constant<std::size_t, 0> {};
+    struct _applied {
+        static constexpr std::size_t arity = 0;
+    };
 
     template <template <typename...> typename F, typename... Args>
-    struct _applied_arity<F<Args...>>
-        : std::integral_constant<std::size_t, sizeof...(Args)> {};
+    struct _applied<F<Args...>> {
+        static constexpr std::size_t arity = sizeof...(Args);
+        using arguments = std::tuple<Args...>;
+    };
+
+    template <typename FA, std::size_t I>
+    using argument = std::decay_t<
+      std::tuple_element_t<I, typename _applied<std::decay_t<FA>>::arguments>>;
 
     template <typename T>
     struct _is_tuple : std::false_type {};
@@ -36,7 +45,7 @@ namespace __internal {
 /// Count the outer type arguments of F<Args...>, including defaulted ones.
 template <typename FA>
 inline constexpr std::size_t applied_arity =
-  __internal::_applied_arity<std::decay_t<FA>>::value;
+  __internal::_applied<std::decay_t<FA>>::arity;
 
 template <typename FA>
 inline constexpr bool is_applied = applied_arity<FA> > 0;

@@ -23,7 +23,7 @@ TEST(Kernel_Ops_FlatMap, applies_kleisli_function) {
     EXPECT_EQ(extract(result), 42);
 }
 
-TEST(Kernel_Ops_FlatMap, chains_computations_and_changes_inner_type) {
+TEST(Kernel_Ops_FlatMap, chains_computations_and_changes_value_type) {
     auto value = pure<StructMonad>(41);
     auto increment = [](int x) -> StructMonad<int> {
         return pure<StructMonad>(x + 1);

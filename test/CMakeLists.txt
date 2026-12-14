@@ -16,7 +16,9 @@ set(TEST_SRC
     src/internal/meta/arrow.cpp
     src/internal/meta/cast.cpp
     src/internal/meta/kleisli.cpp
+    src/internal/meta/other_type.cpp
     src/internal/meta/rebind.cpp
+    src/internal/meta/value_type.cpp
     src/internal/storage/box_storage.cpp
     src/internal/storage/box.cpp
     src/internal/storage/stack_storage.cpp

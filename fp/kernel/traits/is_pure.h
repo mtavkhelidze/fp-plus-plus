@@ -24,17 +24,17 @@ template <typename FA>
 concept HasExtract = requires(FA fa) {
     {
         FA::extract(fa)
-    } -> std::same_as<const internal::meta::cast::cast<
-      internal::meta::inner_type::inner_type<FA>>&>;
+    } -> std::same_as<
+      const internal::meta::cast<internal::meta::applied::value_type<FA>>&>;
 };
 
 template <typename FA>
-concept HasPure = requires(internal::meta::inner_type::inner_type<FA> arg) {
+concept HasPure = requires(internal::meta::applied::value_type<FA> arg) {
     {
         FA::pure(arg)
-    } -> std::same_as<fp::internal::meta::rebind::rebind<
-      FA, fp::internal::meta::cast::cast<
-            fp::internal::meta::inner_type::inner_type<FA>>>>;
+    } -> std::same_as<fp::internal::meta::rebind<
+      FA,
+      fp::internal::meta::cast<fp::internal::meta::applied::value_type<FA>>>>;
 };
 }  // namespace fp::kernel::traits
 #endif  // __FP_KERNEL_TRAITS_IS_PURE_H

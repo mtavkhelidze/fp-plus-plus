@@ -14,8 +14,8 @@
 #include <fp/core/monad.h>
 #include <fp/data/types.h>
 #include <fp/internal/meta/applied.h>
-#include <fp/internal/meta/inner_type.h>
 #include <fp/internal/meta/kleisli.h>
+#include <fp/internal/meta/value_type.h>
 #include <fp/kernel/traits/is_applicative.h>
 
 #include <concepts>
@@ -28,7 +28,7 @@ namespace __internal {
 
     template <typename FA>
     struct flat_map_witness<FA, true> {
-        using A = internal::meta::inner_type::inner_type<FA>;
+        using A = internal::meta::applied::value_type<FA>;
 
         // @sig: operator() :: A -> FA
         auto operator()(const A&) const -> FA;

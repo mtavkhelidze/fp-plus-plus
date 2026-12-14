@@ -25,7 +25,7 @@ TEST(Kernel_Mixins_WithMonad, makes_a_monad_with_flat_map) {
     );
 }
 
-TEST(Kernel_Mixins_WithMonad_FlatMap, is_callable_and_changes_inner_type) {
+TEST(Kernel_Mixins_WithMonad_FlatMap, is_callable_and_changes_value_type) {
     auto value = pure<StructMonad>(41);
     auto to_string = [](int x) -> StructMonad<String> {
         return pure<StructMonad>(std::to_string(x));

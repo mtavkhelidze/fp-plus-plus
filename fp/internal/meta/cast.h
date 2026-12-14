@@ -19,7 +19,7 @@
 #include <cstddef>
 #include <type_traits>
 
-namespace fp::internal::meta::cast {
+namespace fp::internal::meta {
 
 // NOLINTBEGIN(hicpp-avoid-c-arrays)
 namespace __internal {
@@ -52,9 +52,9 @@ namespace __internal {
 }  // namespace __internal
 
 template <typename A>
-using cast = typename __internal::_cast<A>::type;
+using cast = __internal::_cast<A>::type;
 
 // NOLINTEND(hicpp-avoid-c-arrays)
-}  // namespace fp::internal::meta::cast
+}  // namespace fp::internal::meta
 
 #endif  // __FP_INTERNAL_META_CAST_H

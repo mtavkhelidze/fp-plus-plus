@@ -12,36 +12,26 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/internal/meta/cast.h>
-#include <fp/internal/meta/inner_type.h>
+#include <fp/internal/meta/value_type.h>
 
 #include <concepts>
 #include <type_traits>
 
 namespace fp::internal::meta::arrow {
 
-namespace __internal {
-    template <typename FA>
-    struct _arrow_type;
-
-    template <template <typename...> typename F, typename... Args>
-    struct _arrow_type<F<Args...>> {
-        using type = inner_type::mapped_type<Args...>;
-    };
-}  // namespace __internal
-
 /// If given F<Fn> or F<L, Fn>, access Fn
 template <typename FA>
-using arrow_type = typename __internal::_arrow_type<std::decay_t<FA>>::type;
+using arrow_type = applied::value_type<FA>;
 
 // Fn :: A -> B
 template <typename Fn, typename A>
-concept is_arrow = std::invocable<std::decay_t<Fn>, cast::cast<A>>
-                && !std::is_void_v<std::invoke_result_t<Fn, cast::cast<A>>>;
+concept is_arrow = std::invocable<std::decay_t<Fn>, cast<A>>
+                && !std::is_void_v<std::invoke_result_t<Fn, cast<A>>>;
 
 // Result of Fn :: A -> B
 template <typename Fn, typename A>
     requires is_arrow<Fn, A>
-using arrow_result = std::invoke_result_t<std::decay_t<Fn>, cast::cast<A>>;
+using arrow_result = std::invoke_result_t<std::decay_t<Fn>, cast<A>>;
 
 // Fn :: A -> B -> C
 template <typename Fn, typename A, typename B>

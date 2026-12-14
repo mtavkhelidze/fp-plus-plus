@@ -26,7 +26,7 @@ struct Applicative {
     static auto ap(const F<Fn>& ff) {
         return [ff]<typename A>(const F<A>& fa) -> decltype(auto) {
             using B = internal::meta::arrow::arrow_result<Fn, A>;
-            using BC = internal::meta::cast::cast<B>;
+            using BC = internal::meta::cast<B>;
             return Functor<F>::map([&f = F<Fn>::extract(ff)](const A& a) -> BC {
                 return std::invoke(f, a);
             })(fa);

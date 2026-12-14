@@ -27,10 +27,8 @@ constexpr auto fmap = []<typename Fn>(Fn&& f) -> auto {
              const F<Args...>& fa
            ) -> decltype(auto)
                requires(
-                 (internal::meta::applied::is_unary_applied<F<Args...>>
-                  || internal::meta::applied::is_binary_applied<F<Args...>>)
-                 && internal::meta::arrow::is_arrow<
-                   Fn, internal::meta::inner_type::mapped_type<Args...>>
+                 internal::meta::arrow::is_arrow<
+                   Fn, internal::meta::applied::value_type<F<Args...>>>
                  && kernel::traits::IsFunctor<F>
                )
     { return core::Functor<F>::map(f)(fa); };

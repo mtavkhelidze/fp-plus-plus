@@ -11,8 +11,8 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/meta/inner_type.h>
 #include <fp/internal/meta/rebind.h>
+#include <fp/internal/meta/value_type.h>
 #include <fp/internal/storage/box.h>
 
 namespace fp::internal::storage {
@@ -25,13 +25,11 @@ namespace fp::internal::storage {
  * - Always contains a valid boxed value; no empty state.
  */
 template <class Container>
-    requires(!std::is_fundamental_v<meta::inner_type::inner_type<Container>>)
+    requires meta::applied::is_unary_applied<Container>
+          && (!std::is_fundamental_v<meta::applied::value_type<Container>>)
 struct StorageBox {
   private:
-    using A = meta::inner_type::inner_type<Container>;
-
-    template <typename TC, typename T>
-    using rebind = meta::rebind::rebind<TC, T>;
+    using A = meta::applied::value_type<Container>;
 
     using Box = Box<A>;
     Box box;
@@ -62,7 +60,7 @@ struct StorageBox {
     static auto put(T&& value) {
         auto box = Box(std::forward<T>(value));
         using U = typename decltype(box)::kind;
-        using Derived = rebind<Container, U>;
+        using Derived = meta::rebind<Container, U>;
         return Derived{box};
     }
 

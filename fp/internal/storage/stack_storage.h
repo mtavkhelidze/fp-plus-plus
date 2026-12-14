@@ -12,8 +12,8 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/internal/meta/cast.h>
-#include <fp/internal/meta/inner_type.h>
 #include <fp/internal/meta/rebind.h>
+#include <fp/internal/meta/value_type.h>
 
 #include <type_traits>
 
@@ -26,10 +26,11 @@ namespace fp::internal::storage {
  * Construction requires a value; no empty state is possible.
  */
 template <class Container>
-    requires std::is_fundamental_v<meta::inner_type::inner_type<Container>>
+    requires meta::applied::is_unary_applied<Container>
+          && std::is_fundamental_v<meta::applied::value_type<Container>>
 struct StorageStack {
   private:
-    using A = meta::inner_type::inner_type<Container>;
+    using A = meta::applied::value_type<Container>;
     A value;
 
     constexpr StorageStack(const A& v) noexcept : value(v) {}  // NOLINT
@@ -60,8 +61,8 @@ struct StorageStack {
      */
     template <typename T>
     static auto put(T&& value) noexcept {
-        using U = meta::cast::cast<T>;
-        using Derived = meta::rebind::rebind<Container, U>;
+        using U = meta::cast<T>;
+        using Derived = meta::rebind<Container, U>;
         return Derived{std::forward<T>(value)};
     }
 

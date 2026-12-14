@@ -24,10 +24,9 @@
 namespace fp::kernel::mixins::pure {
 
 namespace __backend {
-    template <typename FA>
-    using itype = internal::meta::inner_type::inner_type<FA>;
-
-    template <typename FA, bool = std::is_fundamental_v<itype<FA>>>
+    template <
+      typename FA,
+      bool = std::is_fundamental_v<internal::meta::applied::value_type<FA>>>
     struct selector;
 
     template <typename FA>

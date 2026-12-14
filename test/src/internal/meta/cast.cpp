@@ -88,6 +88,6 @@ TEST(fp_cast, std_function) {
     );
 }
 
-TEST(fp_cast, shared_ptr_becomes_inner_type) {
+TEST(fp_cast, shared_ptr_becomes_value_type) {
     static_assert(std::is_same_v<fp::cast<std::shared_ptr<int>>, int>);
 }

@@ -8,7 +8,7 @@
 #include <gtest/gtest.h>
 
 using namespace fp;
-using namespace fp::internal::meta::rebind;
+using fp::internal::meta::is_same_f;
 using namespace fp::kernel::mixins;
 using namespace fp::test;
 

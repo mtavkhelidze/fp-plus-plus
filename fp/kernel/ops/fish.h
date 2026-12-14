@@ -27,7 +27,7 @@ constexpr auto fish(FFn&& ffn) {
                      requires(
                        internal::meta::arrow::is_arrow<FFn, A>
                        && internal::meta::arrow::is_arrow<
-                         FGn, internal::meta::inner_type::inner_type<
+                         FGn, internal::meta::applied::value_type<
                                 internal::meta::arrow::arrow_result<FFn, A>>>
 
                      )

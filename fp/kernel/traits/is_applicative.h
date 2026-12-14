@@ -29,9 +29,9 @@ concept IsApplicative =
 template <typename FA>
 concept HasAp =
   HasMap<FA>
-  && requires(
-    FA fa, internal::meta::rebind::rebind<FA, decltype(ops::identity)> ff
-  ) { fa.ap(ff); };
+  && requires(FA fa, internal::meta::rebind<FA, decltype(ops::identity)> ff) {
+         fa.ap(ff);
+     };
 
 }  // namespace fp::kernel::traits
 #endif  // __FP_KERNEL_TRAITS_IS_APPLICATIVE_H

@@ -97,16 +97,14 @@ namespace fp::kernel::ops {
 
 // @sig: left :: L -> Left<cast<L>, R>
 template <typename R = data::Nothing, typename L>
-inline auto left(L&& value) -> data::Left<internal::meta::cast::cast<L>, R> {
-    return data::Left<internal::meta::cast::cast<L>, R>::left(
-      std::forward<L>(value)
-    );
+inline auto left(L&& value) -> data::Left<internal::meta::cast<L>, R> {
+    return data::Left<internal::meta::cast<L>, R>::left(std::forward<L>(value));
 }
 
 // @sig: right :: R -> Right<L, cast<R>>
 template <typename L = data::Nothing, typename R>
-inline auto right(R&& value) -> data::Right<L, internal::meta::cast::cast<R>> {
-    return data::Right<L, internal::meta::cast::cast<R>>::right(
+inline auto right(R&& value) -> data::Right<L, internal::meta::cast<R>> {
+    return data::Right<L, internal::meta::cast<R>>::right(
       std::forward<R>(value)
     );
 }
@@ -136,7 +134,7 @@ struct Functor<data::Either> {
                  const data::Either<L, A>& either
                ) -> auto {
             using B = internal::meta::arrow::arrow_result<Fn, A>;
-            using BC = internal::meta::cast::cast<B>;
+            using BC = internal::meta::cast<B>;
             using Result = data::Either<L, BC>;
 
             if (either.is_left()) {
@@ -161,7 +159,7 @@ struct Applicative<data::Either> {
     static auto ap(const data::Either<L, Fn>& ff) {
         return [ff]<typename A>(const data::Either<L, A>& fa) -> auto {
             using B = internal::meta::arrow::arrow_result<Fn, A>;
-            using BC = internal::meta::cast::cast<B>;
+            using BC = internal::meta::cast<B>;
             using Result = data::Either<L, BC>;
 
             return ff.fold(

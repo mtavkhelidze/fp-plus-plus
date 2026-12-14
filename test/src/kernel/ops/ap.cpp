@@ -30,8 +30,8 @@ TEST(Kernel_Ops_Ap, wrapped_function_is_reusable) {
     ASSERT_EQ(extract(ap(f_double)(pure<StructWithPure>(21))), 42);
 }
 
-// type change — wrapped function changes inner type
-TEST(Kernel_Ops_Ap, changes_inner_type) {
+// type change — wrapped function changes value type
+TEST(Kernel_Ops_Ap, changes_value_type) {
     auto ff =
       pure<StructWithPure>([](int x) -> String { return std::to_string(x); });
     auto fa = pure<StructWithPure>(42);

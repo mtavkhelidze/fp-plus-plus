@@ -20,7 +20,7 @@ TEST(Kernel_Ops_Discard, replaces_value_with_whatever) {
 }
 
 // works over any F<A>
-TEST(Kernel_Ops_Discard, works_over_any_inner_type) {
+TEST(Kernel_Ops_Discard, works_over_any_value_type) {
     auto fa = pure<StructWithPure>(42);
     auto fb = pure<StructWithPure>(String("hello"));
     static_assert(std::same_as<decltype(discard(fa)), StructWithPure<Unit>>);

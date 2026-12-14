@@ -9,7 +9,7 @@ Internal storage layer for FP++. Not part of the public API.
 
 #### Overview
 
-Two backends, selected automatically based on the inner type of the container:
+Two backends, selected automatically based on the value type of the container:
 
 - **`StorageStack`** — for fundamental types (`int`, `double`, etc.).
   Stack-allocated, zero overhead.

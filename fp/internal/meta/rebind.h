@@ -12,11 +12,10 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/internal/meta/applied.h>
-#include <fp/internal/meta/inner_type.h>
 
 #include <type_traits>
 
-namespace fp::internal::meta::rebind {
+namespace fp::internal::meta {
 
 namespace __internal {
     template <typename F>
@@ -55,6 +54,6 @@ using rebind_binary =
 template <typename FA, typename FB>
 concept is_same_f =
   __internal::__is_same_f<std::decay_t<FA>, std::decay_t<FB>>::value;
-}  // namespace fp::internal::meta::rebind
+}  // namespace fp::internal::meta
 
 #endif  // __FP_INTERNAL_META_REBIND_H

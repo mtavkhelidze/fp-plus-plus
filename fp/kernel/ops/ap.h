@@ -28,15 +28,9 @@ constexpr auto ap(FFn&& ff) -> auto {
             )]<template <typename...> typename F, typename... Args>(
              const F<Args...>& fa
            ) -> decltype(auto)
-               requires requires {
-                   typename internal::meta::inner_type::mapped_type<Args...>;
-                   typename internal::meta::arrow::arrow_type<
-                     std::remove_cvref_t<FFn>>;
-               }
-                     && internal::meta::arrow::is_arrow<
-                          internal::meta::arrow::arrow_type<
-                            std::remove_cvref_t<FFn>>,
-                          internal::meta::inner_type::mapped_type<Args...>>
+               requires internal::meta::arrow::is_arrow<
+                          internal::meta::arrow::arrow_type<FFn>,
+                          internal::meta::applied::value_type<F<Args...>>>
                      && requires(
                           const std::remove_cvref_t<FFn>& ff_arg,
                           const F<Args...>& fa_arg

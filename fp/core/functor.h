@@ -31,7 +31,7 @@ struct Functor {
                  const F<A>& fa
                ) -> decltype(auto) {
             using B = internal::meta::arrow::arrow_result<Fn, A>;
-            using BC = internal::meta::cast::cast<B>;
+            using BC = internal::meta::cast<B>;
             return F<BC>::pure(std::invoke(f, F<A>::extract(fa)));
         };
     }

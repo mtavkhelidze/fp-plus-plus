@@ -11,7 +11,7 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  //  __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/meta/inner_type.h>
+#include <fp/internal/meta/value_type.h>
 
 namespace fp::internal::meta::outer_type {
 
@@ -27,8 +27,9 @@ namespace __internal {
 }  // namespace __internal
 
 template <typename FA>
+    requires applied::is_unary_applied<FA>
 using outer_type = __internal::__outer_type_struct<FA>::template f_alias<
-  inner_type::inner_type<FA>>;
+  applied::value_type<FA>>;
 
 }  // namespace fp::internal::meta::outer_type
 

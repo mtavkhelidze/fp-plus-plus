@@ -32,7 +32,7 @@ using namespace fp::data;
 using namespace fp::kernel::ops;
 
 // C++ type to FP++ type transformation tool
-using fp::internal::meta::cast::cast;
+using fp::internal::meta::cast;
 }  // namespace fp
 
 #endif  // __FP_FP_H

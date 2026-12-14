@@ -31,9 +31,9 @@ namespace fp::kernel::ops {
  */
 // @sig: pure :: WithPure F, A = fp::cast<T> => T -> F<A>
 template <template <typename> typename F, typename T>
-    requires traits::HasPure<F<internal::meta::cast::cast<T>>>
-inline auto pure(T&& value) -> F<internal::meta::cast::cast<T>> {
-    return F<internal::meta::cast::cast<T>>::pure(std::forward<T>(value));
+    requires traits::HasPure<F<internal::meta::cast<T>>>
+inline auto pure(T&& value) -> F<internal::meta::cast<T>> {
+    return F<internal::meta::cast<T>>::pure(std::forward<T>(value));
 }
 }  // namespace fp::kernel::ops
 
