@@ -21,16 +21,10 @@ namespace __internal {
     template <typename F>
     struct __rebind_instance {};
 
-    template <template <typename> typename F, typename A>
-    struct __rebind_instance<F<A>> {
-        template <typename B>
-        using type = F<std::decay_t<B>>;
-    };
-
-    template <template <typename, typename> typename F, typename A, typename B>
-    struct __rebind_instance<F<A, B>> {
-        template <typename C, typename D>
-        using type = F<std::decay_t<C>, std::decay_t<D>>;
+    template <template <typename...> typename F, typename... Args>
+    struct __rebind_instance<F<Args...>> {
+        template <typename... Replacements>
+        using type = F<std::decay_t<Replacements>...>;
     };
 
     template <typename FA, typename FB>
