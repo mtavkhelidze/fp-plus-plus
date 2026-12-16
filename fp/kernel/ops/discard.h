@@ -17,7 +17,7 @@
 namespace fp::kernel::ops {
 
 // @sig: discard :: Functor F => F<A> -> F<Unit>
-inline auto discard = as(data::whatever);
+inline auto discard = as(unit());
 
 }  // namespace fp::kernel::ops
 #endif  // __FP_KERNEL_OPS_DISCARD_H

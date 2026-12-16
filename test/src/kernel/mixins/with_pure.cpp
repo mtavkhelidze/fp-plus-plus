@@ -87,6 +87,6 @@ TEST(Kernel_Mixins_WithPure, copy_shares_data) {
 }
 
 TEST(Kernel_Mixins_WithPure, unit_value_uses_box) {
-    auto val = StructWithPure<fp::Unit>::pure(fp::whatever);
+    auto val = StructWithPure<fp::Unit>::pure(fp::unit());
     ASSERT_TRUE(val.is_box());
 }

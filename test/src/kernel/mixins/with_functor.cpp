@@ -74,7 +74,7 @@ TEST(Kernel_Mixins_WithFunctor, as_is_callable) {
 
 TEST(Kernel_Mixins_WithFunctor, discard_is_callable) {
     auto val = pure<StructFunctor>(42);
-    ASSERT_EQ(extract(val.discard()), whatever);
+    ASSERT_EQ(extract(val.discard()), unit());
 }
 
 TEST(Kernel_Mixins_WithFunctor, fproduct_is_callable) {

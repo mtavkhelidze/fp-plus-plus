@@ -28,7 +28,7 @@ TEST(Syntax_Operators_Pipe, usage) {
 // op |
 TEST(Syntax_Operators_Pipe, usage_with_dollar) {
     auto piped = square | triple | halve &= 42;
-    auto expected = pipe(always(42), square, triple, halve)(whatever);
+    auto expected = pipe(always(42), square, triple, halve)(unit());
     ASSERT_EQ(piped, expected);
 }
 // op *

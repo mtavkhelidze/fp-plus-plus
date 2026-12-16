@@ -40,6 +40,9 @@ using String = std::string;
 template <typename A>
 using Vector = std::vector<A>;
 
+template <typename A>
+using Matrix = Vector<Vector<A>>;
+
 template <typename A, std::size_t N>
 using Array = std::array<A, N>;
 
@@ -48,9 +51,7 @@ using Array = std::array<A, N>;
 namespace fp::kernel::ops {
 
 // @sig: unit :: () -> Unit
-[[nodiscard]] constexpr auto unit() noexcept -> data::Unit {
-    return {};
-}
+[[nodiscard]] constexpr auto unit() noexcept -> data::Unit { return {}; }
 
 }  // namespace fp::kernel::ops
 

@@ -36,10 +36,21 @@ TEST(Kernel_Ops_Pure, const_ref) {
     EXPECT_EQ(extract(b), 42);
 }
 
-TEST(Kernel_Ops_Pure, unit_whatever) {
-    auto b = pure<StructWithPure>(whatever);
+TEST(Kernel_Ops_Pure, accepts_an_explicit_snapshot) {
+    volatile int source = 42;
+    const int snapshot = source;
+    source = 0;
+    const auto value = pure<StructWithPure>(snapshot);
+    EXPECT_EQ(extract(value), 42);
+}
+
+TEST(Kernel_Ops_Pure, unit_value) {
+    static_assert(std::is_same_v<decltype(fp::unit()), Unit>);
+    static_assert(noexcept(fp::unit()));
+    static_assert(fp::unit() == Unit{});
+    auto b = pure<StructWithPure>(unit());
     static_assert(std::is_same_v<decltype(b), StructWithPure<Unit>>);
-    EXPECT_EQ(extract(b), whatever);
+    EXPECT_EQ(extract(b), unit());
 }
 
 TEST(Kernel_Ops_Pure, string_literal) {

@@ -54,10 +54,10 @@ TEST(Kernel_Ops_Lift, cast_type_change) {
 }
 
 TEST(Kernel_Ops_Lift, unit_result) {
-    auto toUnit = lift<StructWithPure>([](int) -> Unit { return whatever; });
+    auto toUnit = lift<StructWithPure>([](int) -> Unit { return unit(); });
     auto result = toUnit(42);
     static_assert(std::is_same_v<decltype(result), StructWithPure<Unit>>);
-    EXPECT_EQ(extract(result), whatever);
+    EXPECT_EQ(extract(result), unit());
 }
 
 TEST(Kernel_Ops_Lift, lift_is_reusable) {

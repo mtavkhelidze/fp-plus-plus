@@ -155,8 +155,8 @@ TEST(Internal_Meta_Rebind, law_binary_round_trip) {
 }
 
 TEST(Internal_Meta_Rebind, law_preserves_unary_cast_result) {
-    // A second cast would turn the extracted pointer into String.
-    using B = std::shared_ptr<const char*>;
+    // A second cast would turn the explicitly boxed pointer into String.
+    using B = fp::internal::storage::Box<const char*>&;
     using Result = rebind<StructA<int>, cast<B>>;
     static_assert(std::same_as<cast<B>, const char*>);
     static_assert(std::same_as<value_type<Result>, cast<B>>);
@@ -168,5 +168,5 @@ TEST(Internal_Meta_Rebind, law_preserves_both_cast_results) {
     using Result = rebind<Either<bool, double>, cast<L>, cast<B>>;
     static_assert(std::same_as<other_type<Result>, cast<L>>);
     static_assert(std::same_as<value_type<Result>, cast<B>>);
-    static_assert(std::same_as<Result, Either<const char*, Vector<int>>>);
+    static_assert(std::same_as<Result, Either<L, Vector<int>>>);
 }

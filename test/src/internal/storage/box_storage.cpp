@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <memory>
 #include <type_traits>
 
 using namespace fp;
@@ -105,8 +106,29 @@ TEST(Internal_Storage_BoxStorage, self_copy_assignment_is_safe) {
     EXPECT_EQ(a.value(), "safe");
 }
 
+TEST(Internal_Storage_BoxStorage, requires_an_initial_value) {
+    static_assert(!std::is_default_constructible_v<TestStruct<String>>);
+    const Box<String> input("hello");
+    const auto stored = TestStruct<String>::store(input);
+    EXPECT_EQ(&stored.value(), &input.get());
+}
+
+TEST(Internal_Storage_BoxStorage, stores_null_smart_pointers) {
+    using Shared = std::shared_ptr<String>;
+    using Unique = std::unique_ptr<String>;
+    const auto shared = TestStruct<Shared>::store(Shared{});
+    const auto unique = TestStruct<Unique>::store(Unique{});
+    EXPECT_EQ(shared.value(), nullptr);
+    EXPECT_EQ(unique.value(), nullptr);
+}
+
+TEST(Internal_Storage_BoxStorage, stores_null_c_string_as_empty_string) {
+    const char* missing = nullptr;
+    EXPECT_EQ(TestStruct<String>::store(missing).value(), "");
+}
+
 TEST(Internal_Storage_BoxStorage, stores_unit) {
-    auto box = TestStruct<Unit>::store(whatever);
+    EXPECT_EQ(TestStruct<Unit>::store(unit()).value(), unit());
 }
 
 TEST(Internal_Storage_BoxStorage, works_with_custom_struct) {
