@@ -31,7 +31,6 @@ using __internal::Nothing;
 using Null = std::nullopt_t;
 
 using Unit = std::monostate;
-const Unit whatever = Unit{};
 
 template <typename... Ts>
 using Tuple = std::tuple<Ts...>;
@@ -45,5 +44,14 @@ template <typename A, std::size_t N>
 using Array = std::array<A, N>;
 
 }  // namespace fp::data
+
+namespace fp::kernel::ops {
+
+// @sig: unit :: () -> Unit
+[[nodiscard]] constexpr auto unit() noexcept -> data::Unit {
+    return {};
+}
+
+}  // namespace fp::kernel::ops
 
 #endif  // __FP_DATA_TYPES_H
