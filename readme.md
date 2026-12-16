@@ -34,11 +34,11 @@ In practice this means:
 
 - `String` instead of `std::string`
 - `Vector<A>` instead of `std::vector<A>`
+- `Matrix<A>` for `Vector<Vector<A>>`
 - `Tuple<A, B>` instead of `std::tuple<A, B>`
-- `Unit` — the single-inhabitant type, carrying no information.
-  `()` in both Haskell and Scala. The singleton value is
-  `whatever` — a convenience alias for `Unit{}`. Any two
-  `Unit` values are always equal.
+- `Unit` has a single value, written `unit()` in FP++ and `()` in Haskell and
+  Scala. It carries no information. For example, `discard` replaces a
+  functor's contents with `unit()` and preserves its structure.
 
 Outside of
 `F<A>` — function signatures, local variables, interop boundaries — normal C++
@@ -52,30 +52,77 @@ arrays, and smart pointers are all handled transparently. Normalisation happens
 at the storage boundary: whatever you put in, an
 `FP++` type comes out.
 
-The complete transformation rules are:
+`cast<T>` uses the type that `Box` deduces for an input of type `T`.
+For `void`, it uses the empty box's `kind`, `Nothing`. The compiler determines
+the type without constructing a box.
 
-| Input type                         | Normalised to                                                      |
-| ---------------------------------- | ------------------------------------------------------------------ |
-| `const T`, `T&`, `T&&`             | `T`                                                                |
-| `const char*`, `char[N]`           | `String`                                                           |
-| `T[N]`                             | `Vector<T>`                                                        |
-| `std::initializer_list<T>`         | `Vector<T>`                                                        |
-| `std::tuple<Ts...>`, `Tuple{a, b}` | `Tuple<cast<Ts>...>` — each element normalised recursively         |
-| `Box(a, b)` varargs                | `Tuple<cast<A>, cast<B>>` — each argument normalised independently |
+| Input | Normalised to |
+| --- | --- |
+| `void`, `Box()` or `Box<void>()` | `Nothing` |
+| Ordinary values with top-level `const` or references | The underlying value type |
+| Volatile values, volatile pointers and pointers to volatile data | Rejected at compile time |
+| `char*`, `const char*`, `char[N]` and `const char[N]` | `String` |
+| Other raw pointers | The same pointer type, preserving pointee qualifiers |
+| Arrays and initializer lists of C strings | `Vector<String>` |
+| `char*[M][N]`, `const char*[M][N]` and `char[M][N][K]` | `Matrix<String>` |
+| `int[M][N]` and `Array<Array<const int, N>, M>` | `Matrix<int>` |
+| `int[M][N][K]` and `Array<Array<Array<int, K>, N>, M>` | `Matrix<Array<int, K>>` |
+| Other `T[N]`, `std::array<T, N>` and `std::initializer_list<T>` | `Vector<std::remove_const_t<T>>` |
+| `std::shared_ptr<T>` | `std::shared_ptr<T>` |
+| `std::unique_ptr<T>` rvalue | `std::unique_ptr<T>` |
+| `Box<T>` lvalue or rvalue | `T` |
+| `std::tuple<Ts...>` | `Tuple<cast<Ts>...>` |
+| `Box(a, b)` | `Tuple<cast<A>, cast<B>>` |
 
-The last two rows are particularly powerful — tuple elements are each normalised
-independently before the tuple is assembled:
+`Box()` deduces `Box<Nothing>`. Both `Box<Nothing>()` and `Box<void>()` are
+empty. `Box<int>()` is also empty and keeps its type `int`.
+`Box(unit())` holds a `Unit` value.
+
+Read volatile data into an ordinary value before passing it to FP++.
+For a pointer to volatile data, check that the pointer is valid before
+reading the pointee.
 
 ```cpp
-Box(Tuple{42, "hello", {1, 2, 3}})
+volatile int source = 42;
+const int snapshot = source;
+auto box = fp::internal::storage::Box(snapshot);
+```
+
+C string pointers need a terminating null. For a built-in character array,
+the first null or the array bound ends the string. This also applies to each
+row of `char[M][N]`. A `std::array<char, N>` becomes `Vector<char>`.
+
+FP++ normalises up to two dimensions of built-in arrays, `Array` and
+initializer lists. One dimension produces a `Vector`. Two produce a
+`Matrix`, whose rows can have different lengths. Further dimensions keep
+their fixed sizes. The box owns any remaining built-in arrays as `Array`
+values. Existing vectors keep their element types, so `Vector<Array<int, N>>`
+stays unchanged. An array of pointers such as `int*[M]` produces `Vector<int*>`.
+
+The box stores the smart pointer itself. A named `shared_ptr` shares ownership
+with the box. Pass a named `unique_ptr` with `std::move` to transfer ownership.
+Once boxed, constructing or assigning another box from `std::move(box)`
+shares the stored value and leaves the source box unchanged.
+For a null smart pointer, `box.empty()` is false and `box.get() == nullptr`.
+
+For a null `char*` or `const char*` pointer `p`, `Box(p)` holds an empty
+`String`. To preserve the null pointer itself, use `Box<char*>(p)` or
+`Box<const char*>(p)` explicitly. A bare `Box(nullptr)` holds `std::nullptr_t`.
+
+Tuples normalise their elements recursively.
+
+```cpp
+Box(Tuple{42, "hello", std::initializer_list{1, 2, 3}})
 // → Box<Tuple<int, String, Vector<int>>>
 //          int   ↑       ↑
 //        const char* → String
 //        initializer_list<int> → Vector<int>
 ```
 
-The complete transformation rules are documented as executable tests in
-`test/src/internal/storage/box.cpp` and `test/src/cast.cpp`.
+The `@cast` rules in [box.h](fp/internal/storage/box.h) have examples in two
+test suites. [cast.cpp](test/src/internal/meta/cast.cpp) checks the public
+`fp::cast` alias at compile time. [box.cpp](test/src/internal/storage/box.cpp)
+checks `Box` type deduction, stored values, empty boxes, ownership and lifetime.
 
 ### Architecture
 

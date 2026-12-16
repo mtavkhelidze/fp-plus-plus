@@ -15,6 +15,7 @@ set(TEST_SRC
     src/internal/meta/applied.cpp
     src/internal/meta/arrow.cpp
     src/internal/meta/cast.cpp
+    src/internal/meta/is_volatile.cpp
     src/internal/meta/kleisli.cpp
     src/internal/meta/other_type.cpp
     src/internal/meta/rebind.cpp
@@ -66,6 +67,11 @@ endfunction()
 
 add_test_binary(${PROJECT_NAME}_test ${TEST_SRC} ${TEST_HEADERS})
 add_test(NAME ${PROJECT_NAME} COMMAND ${PROJECT_NAME}_test)
+add_test(
+    NAME reject_volatile
+    COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/reject_volatile.sh" "${CMAKE_CXX_COMPILER}"
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+)
 
 option(FP_ENABLE_ASAN "Run fp++ tests with AddressSanitizer" OFF)
 if(FP_ENABLE_ASAN)

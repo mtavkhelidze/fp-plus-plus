@@ -17,7 +17,7 @@
 
 namespace fp::internal::storage {
 /**
- * StorageBox: Immutable boxed value storage for non-trivial typese.
+ * StorageBox: Immutable boxed value storage for non-trivial types.
  *
  * - No move operations allowed.
  * - Copy operations allowed.
@@ -52,6 +52,8 @@ struct StorageBox {
     /**
      * Boxes a raw value of type T, normalizing it to the FP type U (A),
      *        rebinds the container to U, and returns the derived container.
+     *
+     * Precondition: the input must normalise to a nonempty box.
      *
      * T - raw C++ type of the value to be boxed.
      * U (A) - normalized FP type stored inside the Box.

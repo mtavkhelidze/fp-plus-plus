@@ -18,6 +18,7 @@
 #include <fp/internal/meta/other_type.h>
 #include <fp/internal/meta/rebind.h>
 #include <fp/internal/meta/value_type.h>
+#include <fp/internal/meta/volitile.h>
 
 namespace fp::internal::meta {
 using namespace applied;

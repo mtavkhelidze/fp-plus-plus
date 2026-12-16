@@ -17,6 +17,7 @@
 #include <fp/data/types.h>
 #include <fp/internal/meta/arrow.h>
 #include <fp/internal/meta/cast.h>
+#include <fp/internal/meta/volitile.h>
 #include <fp/kernel/mixins/with_pure.h>
 
 #include <concepts>
@@ -24,7 +25,7 @@
 #include <variant>
 
 namespace fp::data {
-template <typename T>
+template <internal::meta::non_volatile T>
 struct EitherValue : kernel::mixins::pure::WithPure<EitherValue<T>> {};
 
 template <typename L, typename R>
@@ -47,14 +48,22 @@ struct Either {
 
   public:
     // @sig: left :: L -> Either<L, R>
-    static auto left(const L& value) -> Either {
-        auto stored = LV::pure(value);
+    template <typename A = L>
+        requires internal::meta::non_volatile<A>
+              && std::convertible_to<const A&, const L&>
+    static auto left(const A& value) -> Either {
+        const L& input = value;
+        auto stored = LV::pure(input);
         return Either{std::in_place_index<0>, stored};
     }
 
     // @sig: right :: R -> Either<L, R>
-    static auto right(const R& value) -> Either {
-        auto stored = RV::pure(value);
+    template <typename A = R>
+        requires internal::meta::non_volatile<A>
+              && std::convertible_to<const A&, const R&>
+    static auto right(const A& value) -> Either {
+        const R& input = value;
+        auto stored = RV::pure(input);
         return Either{std::in_place_index<1>, stored};
     }
 
