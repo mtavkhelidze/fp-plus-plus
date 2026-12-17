@@ -36,3 +36,8 @@ TEST(fp_cast, scalars_drop_top_level_const_and_references) {
     static_assert(std::same_as<fp::cast<bool>, bool>);
     static_assert(std::same_as<fp::cast<char>, char>);
 }
+
+// @cast decltype(nullptr) -> Null
+TEST(fp_cast, nullptr_deduces_null) {
+    static_assert(std::same_as<fp::cast<decltype(nullptr)>, fp::Null>);
+}

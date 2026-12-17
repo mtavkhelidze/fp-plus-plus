@@ -39,6 +39,7 @@ struct alignas(16) Box {
     // @cast T& -> T
     // @cast const T& -> T
     // @cast T&& -> T
+    // @cast decltype(nullptr) -> Null
     explicit Box(const T& value) : data(std::make_shared<const T>(value)) {}
 };
 
