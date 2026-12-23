@@ -1,0 +1,24 @@
+/**
+ * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
+ * SPDX-License-Identifier: MIT
+ */
+
+#ifndef __FP_INTERNAL_META_STRING_H
+#define __FP_INTERNAL_META_STRING_H
+#pragma once
+
+#ifndef __FP_INTERNAL_INCLUDES
+#error "Do not include this header directly. Use #include <fp/fp.h> instead."
+#endif  // __FP_INTERNAL_INCLUDES
+
+#include <concepts>
+#include <type_traits>
+
+namespace fp::internal::string {
+/// Both char pointers and built-in char arrays represent text.
+template <typename A>
+concept is_c_str = std::same_as<std::decay_t<A>, char*>
+                || std::same_as<std::decay_t<A>, const char*>;
+}  // namespace fp::internal::string
+
+#endif  // __FP_INTERNAL_META_STRING_H
