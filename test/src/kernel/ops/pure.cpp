@@ -18,6 +18,21 @@ TEST(Kernel_Ops_Pure, trivial_int) {
     EXPECT_EQ(extract(b), 42);
 }
 
+TEST(Kernel_Ops_Pure, raw_pointers_are_read_only_after_extraction) {
+    int value = 42;
+    auto b = pure<StructWithPure>(&value);
+    static_assert(std::is_same_v<decltype(b), StructWithPure<Ptr<int>>>);
+    static_assert(std::is_same_v<decltype(extract(b)), const int* const&>);
+    EXPECT_EQ(extract(b), &value);
+}
+
+TEST(Kernel_Ops_Pure, explicit_pointer_inputs_preserve_read_only_access) {
+    int value = 42;
+    auto b = StructWithPure<int*>::pure(&value);
+    static_assert(std::is_same_v<decltype(extract(b)), const int* const&>);
+    EXPECT_EQ(extract(b), &value);
+}
+
 TEST(Kernel_Ops_Pure, trivial_string) {
     String s = "hello";
     auto b = pure<StructWithPure>(s);

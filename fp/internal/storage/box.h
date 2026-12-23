@@ -12,12 +12,13 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/data/types.h>
-#include <fp/internal/meta/applied.h>
-#include <fp/internal/meta/array.h>
 #include <fp/internal/meta/string.h>
-#include <fp/internal/meta/volitile.h>
 
+#include <algorithm>
+#include <concepts>
+#include <cstddef>
 #include <memory>
+#include <type_traits>
 
 namespace fp::internal::storage {
 template <typename T>
@@ -40,12 +41,52 @@ struct alignas(16) Box {
     // @cast const T& -> T
     // @cast T&& -> T
     // @cast decltype(nullptr) -> Null
+    // @cast String -> String
+    // @cast String&& -> String
     explicit Box(const T& value) : data(std::make_shared<const T>(value)) {}
+
+    template <string::is_c_str A>
+        requires std::same_as<T, data::String> && std::is_pointer_v<A>
+    explicit Box(const A& text)
+        : data(std::make_shared<const T>(text ? text : "")) {}
+
+    template <std::size_t N>
+        requires std::same_as<T, data::String>
+    explicit Box(const char (&buf)[N])
+        : data(std::make_shared<const T>(buf, std::ranges::find(buf, '\0'))) {}
+
+    template <std::same_as<char[]> A>
+        requires std::same_as<T, data::String>
+    explicit Box(const A& text) : data(std::make_shared<const T>(text)) {}
 };
 
 // @cast void -> Nothing
 // @cast const void -> Nothing
 Box() -> Box<data::Nothing>;
+
+// @cast T * -> Ptr<T>
+// @cast const T * -> Ptr<T>
+// @cast T * const&& -> Ptr<T>
+// @cast void * -> Ptr<void>
+// @cast T ** -> Ptr<T *>
+template <typename T>
+    requires(!string::is_c_str<T*>)
+Box(T* const&) -> Box<data::Ptr<T>>;
+
+// --- Vector / Array ---
+
+// The pointer guide preserves the bound of the array it points to.
+// @cast T *(*)[N] -> Ptr<T *[N]>
+
+// --- Strings ---
+
+// @cast char * -> String
+// @cast const char * -> String
+// @cast char[N] -> String
+// @cast const char[N] -> String
+// @cast const char[] -> String
+template <string::is_c_str A>
+Box(const A&) -> Box<data::String>;
 }  // namespace fp::internal::storage
 
 #endif  // __FP_INTERNAL_STORAGE_BOX_H

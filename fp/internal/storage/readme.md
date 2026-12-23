@@ -20,15 +20,26 @@ Selection is done at compile time in `WithPure` — the user never sees it.
 
 #### Design
 
+- **Normalisation** — The deduction guides in [box.h](box.h) select the
+  stored type. `Box<T>::kind` is always `T`. An explicit template argument
+  bypasses deduction.
+- **Tuple inputs** — An empty box in a tuple or its nested tuples makes the
+  whole result empty. `Box` checks this before moving any elements. Populated
+  boxes contribute their stored values.
 - **Copying** — `StorageStack` copies fundamentals by value. `StorageBox` copies
   a `Box<T>` by sharing its `shared_ptr<const T>`. Both storage backends delete
   their move operations.
 - **Box rvalues** — constructing or assigning a `Box<T>` from `std::move(box)`
   uses the copy operations. The source stays unchanged and both boxes share the
   same storage.
-- **Empty boxes** — `Box()` deduces `Box<Nothing>`. `Box<void>` derives from
-  `Box<Nothing>` and inherits its `kind`. Both are empty by default. A
-  default-constructed `Box<int>` is empty and keeps `kind = int`.
+- **Empty boxes** — `Box()` deduces an empty `Box<Nothing>`. A default-constructed
+  `Box<int>` is empty and keeps `kind = int`. `Box(unit())` stores a `Unit` value.
+- **Null literal** — `Box(nullptr)` deduces `Box<Null>` and stores `nullptr`.
+  Its `empty()` returns `false`. A default-constructed `Box<Null>` is empty.
+- **Raw pointers** — Deduction applies `Ptr<T>` once. For `int**`, the
+  stored type is `Ptr<int*>`. Both `get()` and `*get()` are read-only,
+  while `**get()` can modify the integer. An explicit `Box<int*>` skips
+  deduction and returns `int* const&`. Character pointers deduce `String`.
 - **Unchecked access** — Check `empty()` before calling `get()` when a box may
   be empty.
 - **Volatile inputs** — `Box`, `cast`, `pure`, `left` and `right` reject
@@ -41,7 +52,7 @@ Selection is done at compile time in `WithPure` — the user never sees it.
   Callers of `put` must supply a value that normalises to a nonempty box.
   `Unit`, an empty string and an empty vector are all valid values.
 - **`put` is the only construction path** — value constructors are `private`.
-  Derived types construct via `put`, which normalises the type and returns the
-  correctly-rebound container.
-- **Immutable** — `get()` returns `const A&`. The stored value cannot be
-  modified after construction.
+  For a container with value type `A`, `StorageBox` uses `Box<cast<A>>`.
+  This protects the immediate pointee even for an explicitly typed container.
+- **Immutable** — `StorageBox::get()` preserves the read-only reference
+  returned by the box.

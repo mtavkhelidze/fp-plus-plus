@@ -33,9 +33,12 @@ Have a look at:
 In practice this means:
 
 - `String` instead of `std::string`
+- `Ptr<A>` for a read-only pointer to `A` (`const A*`)
+- `Array<A, N>` for a fixed-size `std::array<A, N>`
 - `Vector<A>` instead of `std::vector<A>`
 - `Matrix<A>` for `Vector<Vector<A>>`
 - `Tuple<A, B>` instead of `std::tuple<A, B>`
+- `Null` is the type of the literal `nullptr`, also known as `std::nullptr_t`.
 - `Unit` has a single value, written `unit()` in FP++ and `()` in Haskell and
   Scala. It carries no information. For example, `discard` replaces a
   functor's contents with `unit()` and preserves its structure.
@@ -52,31 +55,30 @@ arrays, and smart pointers are all handled transparently. Normalisation happens
 at the storage boundary: whatever you put in, an
 `FP++` type comes out.
 
-`cast<T>` uses the type that `Box` deduces for an input of type `T`.
-For `void`, it uses the empty box's `kind`, `Nothing`. The compiler determines
-the type without constructing a box.
+`cast<T>` gives the normalised type of `T` at compile time. A `void`
+expression supplies no value, so `cast<void>` is `Nothing`. The expression
+`unit()` supplies a value of type `Unit`.
 
 | Input | Normalised to |
 | --- | --- |
-| `void`, `Box()` or `Box<void>()` | `Nothing` |
+| `void` or `const void` | `Nothing` |
+| `Unit` | `Unit` |
+| `decltype(nullptr)` | `Null` |
 | Ordinary values with top-level `const` or references | The underlying value type |
 | Volatile values, volatile pointers and pointers to volatile data | Rejected at compile time |
-| `char*`, `const char*`, `char[N]` and `const char[N]` | `String` |
-| Other raw pointers | The same pointer type, preserving pointee qualifiers |
-| Arrays and initializer lists of C strings | `Vector<String>` |
-| `char*[M][N]`, `const char*[M][N]` and `char[M][N][K]` | `Matrix<String>` |
-| `int[M][N]` and `Array<Array<const int, N>, M>` | `Matrix<int>` |
-| `int[M][N][K]` and `Array<Array<Array<int, K>, N>, M>` | `Matrix<Array<int, K>>` |
-| Other `T[N]`, `std::array<T, N>` and `std::initializer_list<T>` | `Vector<std::remove_const_t<T>>` |
+| `String`, `char*`, `const char*`, `char[N]` and `const char[N]` | `String` |
+| Other raw data pointers `T*` and `const T*` | `Ptr<T>` |
+| `T**` | `Ptr<T*>` (`T* const*`) |
+| `T***` | `Ptr<T**>` (`T** const*`) |
+| `Array<T, N>` | `Array<T, N>` |
+| `Array<Array<T, N>, M>` | `Array<Array<T, N>, M>` |
+| Initializer lists of C strings | `Vector<String>` |
+| Other `std::initializer_list<T>` | `Vector<std::remove_const_t<T>>` |
 | `std::shared_ptr<T>` | `std::shared_ptr<T>` |
 | `std::unique_ptr<T>` rvalue | `std::unique_ptr<T>` |
 | `Box<T>` lvalue or rvalue | `T` |
 | `std::tuple<Ts...>` | `Tuple<cast<Ts>...>` |
 | `Box(a, b)` | `Tuple<cast<A>, cast<B>>` |
-
-`Box()` deduces `Box<Nothing>`. Both `Box<Nothing>()` and `Box<void>()` are
-empty. `Box<int>()` is also empty and keeps its type `int`.
-`Box(unit())` holds a `Unit` value.
 
 Read volatile data into an ordinary value before passing it to FP++.
 For a pointer to volatile data, check that the pointer is valid before
@@ -88,16 +90,53 @@ const int snapshot = source;
 auto box = fp::internal::storage::Box(snapshot);
 ```
 
-C string pointers need a terminating null. For a built-in character array,
-the first null or the array bound ends the string. This also applies to each
-row of `char[M][N]`. A `std::array<char, N>` becomes `Vector<char>`.
+#### Raw pointer access
 
-FP++ normalises up to two dimensions of built-in arrays, `Array` and
-initializer lists. One dimension produces a `Vector`. Two produce a
-`Matrix`, whose rows can have different lengths. Further dimensions keep
-their fixed sizes. The box owns any remaining built-in arrays as `Array`
-values. Existing vectors keep their element types, so `Vector<Array<int, N>>`
-stays unchanged. An array of pointers such as `int*[M]` produces `Vector<int*>`.
+**FP++ protects the stored pointer and its immediate pointee.** `get()`
+returns a const reference to the stored pointer. The deduction guide applies
+`Ptr<T>` once, even when `T` is itself a pointer. Further dereferences
+follow the original C++ type.
+
+```cpp
+int value = 1;
+int* p = &value;
+auto b = fp::internal::storage::Box(&p);  // Box<Ptr<int*>>
+
+// b.get() = nullptr;   // Cannot replace the stored address
+// *b.get() = nullptr;  // Cannot reassign p through b
+**b.get() = 42;         // Allowed. Changes value to 42.
+```
+
+For an `int*` input, `*b.get() = 42` would fail because the integer is the
+immediate pointee. For a `const int**` input, the original `const` still
+prevents assignment to `**b.get()`.
+
+FP++ copies the address. The owner must keep the pointee alive and can still
+modify it through other writable references. A null `int*` stays null and
+has type `Ptr<int>`.
+
+#### Character pointers and arrays
+
+For both `char*` and `const char*`, FP++ copies the text up to the first
+null character, just as `std::string` does. Non-null pointers and arrays of
+unknown bound require a terminator. FP++ treats a null character pointer as
+an empty `String`. A bare `nullptr` has type `Null`.
+
+For a built-in `char[N]`, the first null or the array bound ends the string.
+An `Array<char, N>` keeps all `N` characters.
+
+#### Collections
+
+`Array<T, N>` has a fixed size. `Vector<T>` can grow. Both provide random
+access. Nested arrays keep their dimensions, while `Matrix<T>` is a
+`Vector<Vector<T>>` whose rows can have different lengths.
+
+`fp::Collection<E>` selects a dynamic collection from the type of **one element**.
+For example,
+`Collection<int>` is `Vector<int>`, `Collection<Array<int, 3>>` is
+`Matrix<int>`, and `Collection<const char*>` is `Vector<String>`.
+
+#### Smart pointers and tuples
 
 The box stores the smart pointer itself. A named `shared_ptr` shares ownership
 with the box. Pass a named `unique_ptr` with `std::move` to transfer ownership.
@@ -105,11 +144,9 @@ Once boxed, constructing or assigning another box from `std::move(box)`
 shares the stored value and leaves the source box unchanged.
 For a null smart pointer, `box.empty()` is false and `box.get() == nullptr`.
 
-For a null `char*` or `const char*` pointer `p`, `Box(p)` holds an empty
-`String`. To preserve the null pointer itself, use `Box<char*>(p)` or
-`Box<const char*>(p)` explicitly. A bare `Box(nullptr)` holds `std::nullptr_t`.
-
-Tuples normalise their elements recursively.
+Tuples normalise their elements recursively. An empty box anywhere in the
+tuple makes the result empty. FP++ checks this before moving any elements.
+Arrays of tuples keep the tuple elements as supplied.
 
 ```cpp
 Box(Tuple{42, "hello", std::initializer_list{1, 2, 3}})
@@ -119,10 +156,13 @@ Box(Tuple{42, "hello", std::initializer_list{1, 2, 3}})
 //        initializer_list<int> → Vector<int>
 ```
 
-The `@cast` rules in [box.h](fp/internal/storage/box.h) have examples in two
-test suites. [cast.cpp](test/src/internal/meta/cast.cpp) checks the public
-`fp::cast` alias at compile time. [box.cpp](test/src/internal/storage/box.cpp)
-checks `Box` type deduction, stored values, empty boxes, ownership and lifetime.
+The C++20 deduction guides in [box.h](fp/internal/storage/box.h) choose the
+stored type. The constructor uses that type to convert the input.
+The [cast checklist](listcasts.md) tracks each distinct `@cast` mapping.
+[cast.cpp](test/src/internal/meta/cast.cpp) uses one test per deduction rule,
+with a separate `static_assert` for each input variation. For example, `void`
+and `const void` share a test. Checks specific to `Box` and runtime tests
+belong in [box.cpp](test/src/internal/storage/box.cpp).
 
 ### Architecture
 

@@ -11,9 +11,11 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/meta/rebind.h>
+#include <fp/internal/meta/cast.h>
 #include <fp/internal/meta/value_type.h>
 #include <fp/internal/storage/box.h>
+
+#include <utility>
 
 namespace fp::internal::storage {
 /**
@@ -31,10 +33,10 @@ struct StorageBox {
   private:
     using A = meta::applied::value_type<Container>;
 
-    using Box = Box<A>;
-    Box box;
+    using Stored = Box<meta::cast<A>>;
+    Stored box;
 
-    StorageBox(const Box& b) noexcept : box(b) {}  // NOLINT
+    StorageBox(const Stored& b) noexcept : box(b) {}  // NOLINT
 
   protected:
     StorageBox(const StorageBox& other) noexcept = default;
@@ -47,23 +49,12 @@ struct StorageBox {
     auto operator=(StorageBox&&) noexcept -> StorageBox& = delete;
 
   protected:
-    constexpr auto get() const noexcept -> const A& { return box.get(); }
+    constexpr auto get() const noexcept -> decltype(auto) { return box.get(); }
 
-    /**
-     * Boxes a raw value of type T, normalizing it to the FP type U (A),
-     *        rebinds the container to U, and returns the derived container.
-     *
-     * Precondition: the input must normalise to a nonempty box.
-     *
-     * T - raw C++ type of the value to be boxed.
-     * U (A) - normalized FP type stored inside the Box.
-     */
+    /// Apply the deduction rules even when the container type was explicit.
     template <typename T>
-    static auto put(T&& value) {
-        auto box = Box(std::forward<T>(value));
-        using U = typename decltype(box)::kind;
-        using Derived = meta::rebind<Container, U>;
-        return Derived{box};
+    static auto put(T&& value) -> Container {
+        return Container{Stored(std::forward<T>(value))};
     }
 
 #ifdef FP_PLUS_PLUS_TESTING

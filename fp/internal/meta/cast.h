@@ -13,9 +13,18 @@
 
 #include <fp/internal/storage/box.h>
 
+#include <type_traits>
+#include <utility>
+
 namespace fp::internal::meta {
 template <typename A>
-using cast = decltype(storage::deduce_box<A>())::kind;
+using cast = decltype([] {
+    if constexpr (std::is_void_v<A>) {
+        return storage::Box();
+    } else {
+        return decltype(storage::Box(std::declval<A>())){};
+    }
+}())::kind;
 }  // namespace fp::internal::meta
 
 #endif  // __FP_INTERNAL_META_CAST_H
