@@ -7,7 +7,9 @@
 #include <gtest/gtest.h>
 
 #include <concepts>
+#include <memory>
 #include <type_traits>
+#include <utility>
 
 using fp::internal::storage::Box;
 
@@ -57,6 +59,74 @@ TEST(Internal_Storage_Box, a_typed_null_pointer_is_a_stored_value) {
     const auto box = Box(p);
     ASSERT_FALSE(box.empty());
     EXPECT_EQ(box.get(), nullptr);
+}
+
+TEST(Internal_Storage_Box, fixed_arrays_own_their_elements) {
+    int input[] = {1, 2, 3};
+    const auto box = Box(input);
+    input[0] = 9;
+    EXPECT_EQ(box.get(), (fp::Array<int, 3>{1, 2, 3}));
+}
+
+TEST(Internal_Storage_Box, pointer_arrays_copy_addresses_and_preserve_nulls) {
+    int value = 1;
+    int* input[] = {&value, nullptr};
+    const auto box = Box(input);
+    input[0] = nullptr;
+    value = 2;
+    ASSERT_EQ(box.get()[0], &value);
+    EXPECT_EQ(*box.get()[0], 2);
+    EXPECT_EQ(box.get()[1], nullptr);
+}
+
+TEST(Internal_Storage_Box, a_matrix_preserves_row_order_and_owns_its_rows) {
+    int input[2][3] = {
+      {1, 2, 3},
+      {4, 5, 6}
+    };
+    const auto box = Box(input);
+    input[1][2] = 0;
+    const fp::Matrix<int, 2, 3> expected{
+      {{1, 2, 3}, {4, 5, 6}}
+    };
+    EXPECT_EQ(box.get(), expected);
+    EXPECT_EQ(box.get()[1][2], 6);
+}
+
+TEST(Internal_Storage_Box, zero_length_arrays_are_present_values) {
+    const auto box = Box(fp::Array<int, 0>{});
+    ASSERT_FALSE(box.empty());
+    EXPECT_TRUE(box.get().empty());
+}
+
+TEST(Internal_Storage_Box, moving_mixed_arrays_transfers_each_element) {
+    fp::Array<std::unique_ptr<int>[2], 1> input{};
+    input[0][1] = std::make_unique<int>(42);
+    const auto box = Box(std::move(input));
+    EXPECT_EQ(input[0][1], nullptr);
+    ASSERT_NE(box.get()[0][1], nullptr);
+    EXPECT_EQ(*box.get()[0][1], 42);
+}
+
+TEST(Internal_Storage_Box, fixed_character_rows_stop_at_their_own_bounds) {
+    char text[2][3] = {
+      {'a', 'b',  'c'},
+      {'d', '\0', 'e'}
+    };
+    const auto rows = Box(text);
+    text[0][0] = 'x';
+    EXPECT_EQ(rows.get(), (fp::Array<fp::String, 2>{"abc", "d"}));
+
+    const auto letters = Box(fp::Array<char, 3>{'d', '\0', 'e'});
+    EXPECT_EQ(letters.get()[2], 'e');
+}
+
+TEST(Internal_Storage_Box, fixed_arrays_copy_c_strings_and_handle_null) {
+    char text[] = "abc";
+    const char* words[] = {text, nullptr};
+    const auto box = Box(words);
+    text[0] = 'x';
+    EXPECT_EQ(box.get(), (fp::Array<fp::String, 2>{"abc", ""}));
 }
 
 TEST(Internal_Storage_Box, character_arrays_and_pointers_copy_text_until_null) {

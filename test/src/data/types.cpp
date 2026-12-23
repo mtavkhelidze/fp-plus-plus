@@ -7,7 +7,6 @@
 #include <gtest/gtest.h>
 
 #include <concepts>
-#include <initializer_list>
 
 using namespace fp::data;
 
@@ -18,29 +17,9 @@ TEST(Data_Types, ptr_protects_the_immediate_pointee) {
     static_assert(std::same_as<Ptr<const int*>, const int* const*>);
 }
 
-TEST(Data_Types, collection_of_values_or_c_strings_is_a_vector) {
-    static_assert(std::same_as<fp::Collection<int>, Vector<int>>);
-    static_assert(std::same_as<fp::Collection<int*>, Vector<Ptr<int>>>);
-    static_assert(std::same_as<fp::Collection<int**>, Vector<Ptr<int*>>>);
-    static_assert(std::same_as<fp::Collection<char*>, Vector<String>>);
-    static_assert(std::same_as<fp::Collection<const char*>, Vector<String>>);
-    static_assert(std::same_as<fp::Collection<char[3]>, Vector<String>>);
-}
-
-TEST(Data_Types, collection_of_rows_is_a_matrix) {
-    static_assert(std::same_as<fp::Collection<int* [3]>, Matrix<Ptr<int>>>);
-    static_assert(
-      std::same_as<fp::Collection<Array<const int, 2>>, Matrix<int>>
-    );
-    static_assert(std::same_as<fp::Collection<Array<char, 3>>, Matrix<char>>);
-    static_assert(std::same_as<fp::Collection<char* [3]>, Matrix<String>>);
-    static_assert(
-      std::same_as<fp::Collection<const char* [3]>, Matrix<String>>
-    );
-    static_assert(std::same_as<fp::Collection<char[2][3]>, Matrix<String>>);
-    using Row = std::initializer_list<int>;
-    static_assert(std::same_as<fp::Collection<Row>, Matrix<int>>);
-    static_assert(
-      std::same_as<fp::Collection<int[2][3]>, Matrix<Array<int, 3>>>
-    );
+TEST(Data_Types, matrix_has_a_fixed_number_of_rows_and_columns) {
+    static_assert(std::same_as<Matrix<int, 2, 3>, Array<Array<int, 3>, 2>>);
+    static_assert(Matrix<int, 0, 3>{}.empty());
+    static_assert(Matrix<int, 2, 0>{}.size() == 2);
+    static_assert(Matrix<int, 2, 0>{}[0].empty());
 }

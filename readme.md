@@ -36,7 +36,7 @@ In practice this means:
 - `Ptr<A>` for a read-only pointer to `A` (`const A*`)
 - `Array<A, N>` for a fixed-size `std::array<A, N>`
 - `Vector<A>` instead of `std::vector<A>`
-- `Matrix<A>` for `Vector<Vector<A>>`
+- `Matrix<A, Rows, Cols>` for `Array<Array<A, Cols>, Rows>`
 - `Tuple<A, B>` instead of `std::tuple<A, B>`
 - `Null` is the type of the literal `nullptr`, also known as `std::nullptr_t`.
 - `Unit` has a single value, written `unit()` in FP++ and `()` in Haskell and
@@ -70,8 +70,11 @@ expression supplies no value, so `cast<void>` is `Nothing`. The expression
 | Other raw data pointers `T*` and `const T*` | `Ptr<T>` |
 | `T**` | `Ptr<T*>` (`T* const*`) |
 | `T***` | `Ptr<T**>` (`T** const*`) |
-| `Array<T, N>` | `Array<T, N>` |
-| `Array<Array<T, N>, M>` | `Array<Array<T, N>, M>` |
+| `int[N]` or `Array<int, N>` | `Array<int, N>` |
+| `int[M][N]` or `Array<Array<int, N>, M>` | `Matrix<int, M, N>` |
+| `char[M][N]` or `const char *[M]` | `Array<String, M>` |
+| `Array<char, N>` | `Array<char, N>` |
+| `Vector<Array<int, N>>` | `Vector<Array<int, N>>` |
 | Initializer lists of C strings | `Vector<String>` |
 | Other `std::initializer_list<T>` | `Vector<std::remove_const_t<T>>` |
 | `std::shared_ptr<T>` | `std::shared_ptr<T>` |
@@ -128,13 +131,16 @@ An `Array<char, N>` keeps all `N` characters.
 #### Collections
 
 `Array<T, N>` has a fixed size. `Vector<T>` can grow. Both provide random
-access. Nested arrays keep their dimensions, while `Matrix<T>` is a
-`Vector<Vector<T>>` whose rows can have different lengths.
+access. FP++ preserves each fixed dimension when it copies an array into
+storage. A built-in character buffer counts as one string.
 
-`fp::Collection<E>` selects a dynamic collection from the type of **one element**.
-For example,
-`Collection<int>` is `Vector<int>`, `Collection<Array<int, 3>>` is
-`Matrix<int>`, and `Collection<const char*>` is `Vector<String>`.
+`Matrix<T, Rows, Cols>` is an array of rows. For example, `int[2][3]`
+becomes `Matrix<int, 2, 3>`, with the last element at `[1][2]`. Built-in
+arrays and `std::array` can be mixed at any depth.
+
+Use `Vector<Array<int, 3>>` for a variable number of three-element rows,
+`Array<Vector<int>, 2>` for two variable-length rows, and
+`Vector<Vector<int>>` when both sizes are dynamic.
 
 #### Smart pointers and tuples
 

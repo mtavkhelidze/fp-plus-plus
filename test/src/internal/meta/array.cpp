@@ -30,7 +30,8 @@ TEST(Internal_Meta_Array, recognises_bounded_arrays_and_initializer_lists) {
 
 TEST(Internal_Meta_Array, excludes_existing_vectors_and_other_ranges) {
     static_assert(!is_array_like<Vector<int>>);
-    static_assert(!is_array_like<const Matrix<int>&>);
+    static_assert(!is_array_like<const Vector<Vector<int>>&>);
+    static_assert(is_array_like<const Matrix<int, 2, 3>&>);
     static_assert(!is_array_like<String>);
     static_assert(!is_array_like<std::span<int, 3>>);
 }

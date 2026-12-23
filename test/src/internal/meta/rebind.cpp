@@ -168,5 +168,5 @@ TEST(Internal_Meta_Rebind, law_preserves_both_cast_results) {
     using Result = rebind<Either<bool, double>, cast<L>, cast<B>>;
     static_assert(std::same_as<other_type<Result>, cast<L>>);
     static_assert(std::same_as<value_type<Result>, cast<B>>);
-    static_assert(std::same_as<Result, Either<L, Vector<int>>>);
+    static_assert(std::same_as<Result, Either<L, Array<int, 3>>>);
 }

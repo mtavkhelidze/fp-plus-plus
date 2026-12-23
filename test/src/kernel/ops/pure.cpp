@@ -26,6 +26,19 @@ TEST(Kernel_Ops_Pure, raw_pointers_are_read_only_after_extraction) {
     EXPECT_EQ(extract(b), &value);
 }
 
+TEST(Kernel_Ops_Pure, fixed_matrix_survives_storage_and_extraction) {
+    int input[2][3] = {
+      {1, 2, 3},
+      {4, 5, 6}
+    };
+    auto b = pure<StructWithPure>(input);
+    static_assert(
+      std::is_same_v<decltype(b), StructWithPure<Matrix<int, 2, 3>>>
+    );
+    input[1][2] = 0;
+    EXPECT_EQ(extract(b)[1][2], 6);
+}
+
 TEST(Kernel_Ops_Pure, explicit_pointer_inputs_preserve_read_only_access) {
     int value = 42;
     auto b = StructWithPure<int*>::pure(&value);
