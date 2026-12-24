@@ -12,7 +12,9 @@ context.md
 fp++.cpp
 fp++.h
 history/
+ignore.*
 ignore/
+old_*
 scratch.cpp
 stash/
 third_party/
@@ -20,4 +22,3 @@ todo.md
 todo.org
 todo.org
 vcpkg_installed/
-old_*
