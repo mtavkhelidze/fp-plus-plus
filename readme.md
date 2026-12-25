@@ -50,33 +50,40 @@ types apply. There are no wrappers, no boxing, no conversion cost:
 `std::vector<A>`. The aliases exist for consistency and readability, not for
 abstraction.
 
-`FP++` also normalises C++ types automatically — references, const, pointers,
-arrays, and smart pointers are all handled transparently. Normalisation happens
-at the storage boundary: whatever you put in, an
-`FP++` type comes out.
+The free factory `pure<F>(x)` normalises the input type `T` when it chooses
+`F<cast<T>>`. For a non-character pointer `T*`, `pure<F>(p)` returns
+`F<Ptr<T>>`. An explicit `F<T*>::pure(p)` keeps `T*`, so the pointee stays
+writable through the extracted pointer if `T` is mutable. An explicitly
+declared `F<const char*>` likewise stores a borrowed pointer. For an owned
+string or vector, pass the character pointer or initializer list to `pure<F>`.
 
-`cast<T>` gives the normalised type of `T` at compile time. A `void`
-expression supplies no value, so `cast<void>` is `Nothing`. The expression
-`unit()` supplies a value of type `Unit`.
+`cast<T>` gives the normalised type of `T` at compile time. With no arguments,
+`cast<>` gives `Nothing`. A function returning `void` also supplies no value,
+so `cast<void>` gives `Nothing`. A `void*` is a pointer value and becomes
+`Ptr<void>`. The expression `unit()` supplies a value of type `Unit`.
+
+In the table, `T` denotes an ordinary value type. Specific rules for
+C strings and pointers also apply to elements of arrays and lists.
 
 | Input | Normalised to |
 | --- | --- |
-| `void` or `const void` | `Nothing` |
+| No arguments, `void` or `const void` | `Nothing` |
 | `Unit` | `Unit` |
 | `decltype(nullptr)` | `Null` |
 | Ordinary values with top-level `const` or references | The underlying value type |
-| Volatile values, volatile pointers and pointers to volatile data | Rejected at compile time |
 | `String`, `char*`, `const char*`, `char[N]` and `const char[N]` | `String` |
 | Other raw data pointers `T*` and `const T*` | `Ptr<T>` |
 | `T**` | `Ptr<T*>` (`T* const*`) |
 | `T***` | `Ptr<T**>` (`T** const*`) |
-| `int[N]` or `Array<int, N>` | `Array<int, N>` |
-| `int[M][N]` or `Array<Array<int, N>, M>` | `Matrix<int, M, N>` |
+| `T[N]` or `Array<T, N>` | `Array<T, N>` |
+| `T[M][N]` or `Array<Array<T, N>, M>` | `Matrix<T, M, N>` |
 | `char[M][N]` or `const char *[M]` | `Array<String, M>` |
 | `Array<char, N>` | `Array<char, N>` |
-| `Vector<Array<int, N>>` | `Vector<Array<int, N>>` |
-| Initializer lists of C strings | `Vector<String>` |
-| Other `std::initializer_list<T>` | `Vector<std::remove_const_t<T>>` |
+| `Vector<Array<T, N>>` | `Vector<Array<T, N>>` |
+| `std::initializer_list<T>` | `Vector<T>` |
+| `std::initializer_list<const char*>` | `Vector<String>` |
+| `std::initializer_list<Array<T, N>>` | `Vector<Array<T, N>>` |
+| `std::initializer_list<std::initializer_list<T>>` | `Vector<Vector<T>>` |
 | `std::shared_ptr<T>` | `std::shared_ptr<T>` |
 | `std::unique_ptr<T>` rvalue | `std::unique_ptr<T>` |
 | `Box<T>` lvalue or rvalue | `T` |
@@ -88,9 +95,11 @@ For a pointer to volatile data, check that the pointer is valid before
 reading the pointee.
 
 ```cpp
-volatile int source = 42;
-const int snapshot = source;
-auto box = fp::internal::storage::Box(snapshot);
+template <typename T>
+auto snapshot(const volatile T& source) {
+    const T value = source;
+    return fp::internal::storage::Box(value);
+}
 ```
 
 #### Raw pointer access
@@ -101,26 +110,28 @@ returns a const reference to the stored pointer. The deduction guide applies
 follow the original C++ type.
 
 ```cpp
-int value = 1;
-int* p = &value;
-auto b = fp::internal::storage::Box(&p);  // Box<Ptr<int*>>
+template <typename T>
+void update(T& value, const T& replacement) {
+    T* p = &value;
+    auto b = fp::internal::storage::Box(&p);  // Box<Ptr<T*>>
 
-// b.get() = nullptr;   // Cannot replace the stored address
-// *b.get() = nullptr;  // Cannot reassign p through b
-**b.get() = 42;         // Allowed. Changes value to 42.
+    // b.get() = nullptr;   // Cannot replace the stored address
+    // *b.get() = nullptr;  // Cannot reassign p through b
+    **b.get() = replacement;
+}
 ```
 
-For an `int*` input, `*b.get() = 42` would fail because the integer is the
-immediate pointee. For a `const int**` input, the original `const` still
-prevents assignment to `**b.get()`.
+For a non-character pointer `T*`, the immediate pointee is read-only
+through `get()`. With `const T**`, the original `const` also prevents
+assignment to `**b.get()`.
 
 FP++ copies the address. The owner must keep the pointee alive and can still
-modify it through other writable references. A null `int*` stays null and
-has type `Ptr<int>`.
+modify it through other writable references. A null non-character pointer
+`T*` stays null and has type `Ptr<T>`.
 
 #### Character pointers and arrays
 
-For both `char*` and `const char*`, FP++ copies the text up to the first
+For both `char*` and `const char*`, `pure<F>` copies the text up to the first
 null character, just as `std::string` does. Non-null pointers and arrays of
 unknown bound require a terminator. FP++ treats a null character pointer as
 an empty `String`. A bare `nullptr` has type `Null`.
@@ -130,17 +141,39 @@ An `Array<char, N>` keeps all `N` characters.
 
 #### Collections
 
+`fp::toArray(xs)` converts a built-in array or `std::array` into an owned
+`Array`. `fp::toVector(xs)` copies a `std::initializer_list` into a `Vector`.
+Both [operations](fp/kernel/ops/arrays.h) apply the same element conversions
+as storage, including C strings and read-only pointers.
+
+```cpp
+template <typename T, std::size_t N>
+auto fixed(const T (&xs)[N]) {
+    return fp::toArray(xs);
+}
+
+auto words = fp::toVector({"first", "second"});  // Vector<String>
+```
+
+Calling `toArray` explicitly on a `char[N]` buffer keeps all `N` characters.
+Passing the buffer directly to storage uses the C string rule above.
+
 `Array<T, N>` has a fixed size. `Vector<T>` can grow. Both provide random
 access. FP++ preserves each fixed dimension when it copies an array into
 storage. A built-in character buffer counts as one string.
 
-`Matrix<T, Rows, Cols>` is an array of rows. For example, `int[2][3]`
-becomes `Matrix<int, 2, 3>`, with the last element at `[1][2]`. Built-in
-arrays and `std::array` can be mixed at any depth.
+`Matrix<T, M, N>` stores `M` rows of `N` elements each. The input
+`T[M][N]` keeps its indexing order. Built-in arrays and `std::array`
+can be mixed at any depth.
 
-Use `Vector<Array<int, 3>>` for a variable number of three-element rows,
-`Array<Vector<int>, 2>` for two variable-length rows, and
-`Vector<Vector<int>>` when both sizes are dynamic.
+Use `Vector<Array<T, N>>` for a variable number of fixed-width rows,
+`Array<Vector<T>, M>` for a fixed number of variable-length rows, and
+`Vector<Vector<T>>` when both sizes are dynamic.
+
+The type `std::initializer_list<T>` carries no length.
+FP++ copies the elements into an owned `Vector`. Each nested list
+gets its own vector, so empty rows and rows of different lengths survive.
+Each element follows `cast<E>`. Fixed-size rows keep their bounds.
 
 #### Smart pointers and tuples
 
@@ -152,15 +185,10 @@ For a null smart pointer, `box.empty()` is false and `box.get() == nullptr`.
 
 Tuples normalise their elements recursively. An empty box anywhere in the
 tuple makes the result empty. FP++ checks this before moving any elements.
-Arrays of tuples keep the tuple elements as supplied.
 
-```cpp
-Box(Tuple{42, "hello", std::initializer_list{1, 2, 3}})
-// → Box<Tuple<int, String, Vector<int>>>
-//          int   ↑       ↑
-//        const char* → String
-//        initializer_list<int> → Vector<int>
-```
+For ordinary value types `A` and `B`, the tuple rule maps
+`Tuple<A, const char*, std::initializer_list<B>>` to
+`Tuple<A, String, Vector<B>>`.
 
 The C++20 deduction guides in [box.h](fp/internal/storage/box.h) choose the
 stored type. The constructor uses that type to convert the input.
@@ -241,10 +269,10 @@ whether
 
 Each typeclass exposes two concept levels:
 
-- `Is<TC><F>` — type constructor level: `IsFunctor<Option>`,
+- `IsTC<F>` — type constructor level: `IsFunctor<Option>`,
   `IsApplicative<Either>`
-- `Has<Method><FA>` — instance level: `HasMap<Option<int>>`,
-  `HasAp<Either<int>>`
+- `Has<Method><FA>` — instance level: `HasMap<Option<A>>`,
+  `HasAp<Either<L, R>>`
 
 Derived instance methods (`as`, `discard`,
 `fproduct`, ...) have no concept — their presence is guaranteed by

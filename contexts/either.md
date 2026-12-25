@@ -18,12 +18,11 @@
 - Static `Either<L, R>::left/right` construct explicitly typed Either values.
 - Free lowercase factories `fp::kernel::ops::left/right` infer the branch type
   and default the other side to `Nothing`. The free factories and predicates
-  `is_left`/`is_right` are defined in `fp/data/either.h`:
-  - `left(10)` has type `Left<int, Nothing>` (`Either<int, Nothing>`).
-  - `right("misha")` has type `Right<Nothing, String>`
-    (`Either<Nothing, String>`).
-- An explicit opposite-side type gives a full Either, e.g.
-  `left<String>(10)` is `Either<int, String>`.
+  `is_left`/`is_right` are defined in `fp/data/either.h`.
+  For inputs `x` and `y` with normalised types `L` and `R`,
+  `left(x)` returns `Left<L, Nothing>` and `right(y)` returns `Right<Nothing, R>`.
+- Specifying the opposite branch type makes both `left<R>(x)` and
+  `right<L>(y)` return `Either<L, R>`.
 - `test/src/data/either.cpp` statically checks factory return types and tests
   default and explicit opposite-side type construction. Those factory tests
   exercise both free predicates for each branch; use the free ops rather than

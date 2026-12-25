@@ -19,12 +19,23 @@
 
 ### Concepts / Traits
 
-* `Is*<F>` — takes type constructor, checks structural property: `IsFunctor<F>`,
- `IsApplicative<F>`, `IsMonad<F>`
-* `Has*<FA>` — takes instantiated type, checks method surface:  `HasMap<FA>`,
- `HasAp<FA>`, `HasFlatMap<FA>`
-* `With*<FA>` — mixin name, CRTP base providing method implementations:
- `WithPure<FA>`, `WithFunctor<FA>`, `WithApplicative<FA>`
+* Every `IsSomething` concept must use the matching `inline constexpr bool`
+  trait `is_something`. Define the check once in the trait.
+
+```cpp
+template <typename A>
+inline constexpr bool is_array_like = is_fixed_array<A> || is_init_list<A>;
+
+template <typename A>
+concept IsArrayLike = is_array_like<A>;
+```
+
+* Type constructor concepts include `IsFunctor<F>`,
+  `IsApplicative<F>` and `IsMonad<F>`.
+* Instance concepts describe available methods, as in `HasMap<FA>`,
+  `HasAp<FA>` and `HasFlatMap<FA>`.
+* Mixins use the `With` prefix, as in `WithPure<FA>`, `WithFunctor<FA>`
+  and `WithApplicative<FA>`.
 
 ### Free Functions
 
@@ -70,12 +81,30 @@
 
 ## Constraints
 
+* Only operations in `fp/kernel/ops` combine `cast` with `is_*` traits and
+  `Is*` concepts.
+* Static typeclass methods in `fp/core` assume their type arguments are
+  already valid and use them as supplied.
 * Concept constraints on free function templates go into `requires` clause, not
   into template parameter list
 * Constraints on lambda bodies go in trailing `requires` on the inner lambda, not
   on the outer
 * Check constraints on **unwrapped** functions, not wrapped containers — as early
   as possible
+
+## Arrows
+
+* For `A -> B`, use `A` directly when it is in scope. Otherwise, use
+  `type_arg<FA>` for unary types and an explicit one-based position for
+  multiple arguments. For example, `type_arg<Either<L, A>, 2>` selects `A`.
+  The factory `pure<F>(x)` normalises its input when choosing the container
+  type. `type_arg` preserves each argument exactly.
+* `IsArrow<Fn, A>` and `arrow_result<Fn, A>` both model invocation of
+  `std::decay_t<Fn>` with `const A&`. Reject `void` and preserve the exact
+  result type, including references. Normalise a result when storing it.
+* `IsSparrow<Fn, A, B>` checks `A -> B -> C` one arrow at a time.
+* `dollar`, `pipe` and `compose` forward arguments directly. Check the
+  invocation with the value category actually passed to each function.
 
 ## Comments
 
@@ -92,6 +121,6 @@
 * Laws use free functions (`kernel::ops::`), not `core::` structs directly
 * No redundant `Has*` traits for derivatives — if `HasAp<FA>` is satisfied,
   `WithApplicative` guarantees the rest
-* `is_sparrow` (A -> B -> C) is enforced transitively: `is_arrow` in the outer
-  call + `is_arrow` in `fmap` compose without needing `B` in scope
+* `IsSparrow` (A -> B -> C) is enforced transitively: `IsArrow` in the outer
+  call + `IsArrow` in `fmap` compose without needing `B` in scope
 * Uncurried functions are not idiomatic — use `curry` to adapt them
