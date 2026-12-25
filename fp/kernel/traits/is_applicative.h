@@ -16,6 +16,8 @@
 #include <fp/kernel/ops/identity.h>
 #include <fp/kernel/traits/is_functor.h>
 
+#include <type_traits>
+
 namespace fp::kernel::traits {
 
 template <template <typename> typename F>
@@ -32,9 +34,10 @@ concept IsApplicative = is_applicative<F>;
 template <typename FA>
 concept HasAp =
   HasMap<FA>
-  && requires(FA fa, internal::meta::rebind<FA, decltype(ops::identity)> ff) {
-         fa.ap(ff);
-     };
+  && requires(
+    FA fa,
+    internal::meta::rebind<FA, std::remove_const_t<decltype(ops::identity)>> ff
+  ) { fa.ap(ff); };
 
 }  // namespace fp::kernel::traits
 #endif  // __FP_KERNEL_TRAITS_IS_APPLICATIVE_H

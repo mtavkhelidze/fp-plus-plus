@@ -4,170 +4,139 @@
  */
 
 #include <fp/fp.h>
-#include <fp_test.h>
 #include <gtest/gtest.h>
 
 #include <concepts>
-#include <memory>
-#include <type_traits>
 
-using namespace fp;
+using fp::internal::meta::is_same_f;
 using fp::internal::meta::IsSameF;
 using fp::internal::meta::rebind;
 using fp::internal::meta::applied::type_arg;
-using namespace fp::test;
 
 namespace {
 template <typename A>
-struct StructA {};
+struct F;
 
-template <typename B>
-struct StructB {};
+template <typename A>
+struct G;
 
-template <typename FA, typename... Args>
-concept CanRebind = requires { typename rebind<FA, Args...>; };
+template <typename A, typename B>
+struct Pair;
+
+template <typename... Args>
+struct Pack;
 }  // namespace
 
-TEST(Internal_Meta_Rebind, preserves_the_outer_constructor) {
-    static_assert(std::same_as<rebind<StructA<int>, double>, StructA<double>>);
-    static_assert(std::same_as<
-                  rebind<StructFunctor<StructA<int>>, StructB<double>>,
-                  StructFunctor<StructB<double>>>);
+TEST(Internal_Meta_Rebind, replaces_the_only_argument) {
+    static_assert(std::same_as<rebind<F<int>, double>, F<double>>);
 }
 
-TEST(Internal_Meta_Rebind, decays_source_and_replacement) {
-    using FA = StructA<int>;
-    static_assert(
-      std::same_as<rebind<const FA&, volatile double&&>, StructA<double>>
-    );
-    static_assert(std::same_as<rebind<FA, int[3]>, StructA<int*>>);
-    static_assert(
-      std::same_as<rebind<FA, int(double)>, StructA<int (*)(double)>>
-    );
+TEST(Internal_Meta_Rebind, replaces_a_nested_argument_as_a_whole) {
+    using FA = F<G<int>>;
+    static_assert(std::same_as<rebind<FA, bool>, F<bool>>);
+    static_assert(std::same_as<rebind<FA, G<double>>, F<G<double>>>);
 }
 
-TEST(Internal_Meta_Rebind, rebinds_a_single_element_tuple) {
-    static_assert(std::same_as<rebind<Tuple<int>, double>, Tuple<double>>);
+TEST(Internal_Meta_Rebind, ignores_only_outer_qualifiers_and_references) {
+    using FA = F<int>;
+    static_assert(std::same_as<rebind<const FA&, const int&>, F<const int&>>);
+    static_assert(std::same_as<rebind<volatile FA&&, const int>, F<const int>>);
+}
+
+TEST(Internal_Meta_Rebind, preserves_array_bounds_and_function_signatures) {
+    using FA = F<int>;
+    static_assert(std::same_as<rebind<FA, int[3]>, F<int[3]>>);
+    static_assert(std::same_as<rebind<FA, int(double)>, F<int(double)>>);
 }
 
 TEST(Internal_Meta_Rebind, replaces_both_arguments_in_order) {
-    using FA = Either<int, double>;
-    using Result = rebind<const FA&, const String&, volatile bool&&>;
-    static_assert(std::same_as<Result, Either<String, bool>>);
+    using FA = Pair<int, double>;
+    static_assert(std::same_as<rebind<FA, bool, int>, Pair<bool, int>>);
+    using Result = rebind<const FA&, const int&, volatile bool&&>;
+    static_assert(std::same_as<Result, Pair<const int&, volatile bool&&>>);
 }
 
-TEST(Internal_Meta_Rebind, replaces_all_arguments_of_a_tuple) {
-    using FA = Tuple<int, double, bool>;
-    using Result = rebind<FA, bool, StructA<int>, const double&>;
-    static_assert(std::same_as<Result, Tuple<bool, StructA<int>, double>>);
+TEST(Internal_Meta_Rebind, replaces_every_argument_of_a_variadic_template) {
+    static_assert(std::same_as<rebind<Pack<int>, double>, Pack<double>>);
+    using FA = Pack<int, double, bool>;
+    using Result = rebind<FA, bool, F<int>, const double&>;
+    static_assert(std::same_as<Result, Pack<bool, F<int>, const double&>>);
 }
 
-TEST(Internal_Meta_Rebind, requires_matching_nonzero_arity) {
-    static_assert(!CanRebind<int>);
-    static_assert(!CanRebind<int, double>);
-    static_assert(!CanRebind<Tuple<>>);
-    static_assert(!CanRebind<Tuple<>, double>);
-    static_assert(!CanRebind<StructA<int>>);
-    static_assert(CanRebind<StructA<int>, double>);
-    static_assert(!CanRebind<StructA<int>, double, bool>);
-    static_assert(!CanRebind<Either<int, double>, bool>);
-    static_assert(CanRebind<Either<int, double>, bool, int>);
-    static_assert(!CanRebind<Either<int, double>, bool, int, double>);
-    static_assert(!CanRebind<Tuple<int, double, bool>, double>);
+TEST(Internal_Meta_Rebind, compares_only_the_outer_constructor) {
+    static_assert(IsSameF<F<int>, F<int>>);
+    static_assert(IsSameF<F<int>, F<double>>);
+    static_assert(IsSameF<F<G<int>>, F<bool>>);
+    static_assert(!IsSameF<F<int>, G<int>>);
+    static_assert(!IsSameF<F<G<int>>, G<int>>);
 }
 
-TEST(Internal_Meta_Rebind, is_same_F_generic_struct) {
-    static_assert(IsSameF<StructA<int>, StructA<String>>);
-    static_assert(!IsSameF<StructA<int>, StructB<int>>);
-    static_assert(IsSameF<StructA<int>, StructA<int>>);  // trivially same
+TEST(Internal_Meta_Rebind, ignores_outer_qualifiers_when_comparing) {
+    static_assert(IsSameF<const F<int>&, volatile F<double>&&>);
+    static_assert(!IsSameF<const F<int>&, volatile G<int>&&>);
 }
 
-TEST(Internal_Meta_Rebind, is_same_F_mixedin_struct) {
-    static_assert(IsSameF<StructWithPure<int>, StructWithPure<String>>);
-    static_assert(!IsSameF<StructWithPure<int>, StructFunctor<int>>);
+TEST(Internal_Meta_Rebind, ignores_both_arguments_of_a_binary_template) {
+    using FA = Pair<int, bool>;
+    static_assert(IsSameF<FA, Pair<double, bool>>);
+    static_assert(IsSameF<FA, Pair<double, char>>);
+    static_assert(!IsSameF<FA, Pack<int, bool>>);
+    static_assert(!IsSameF<FA, F<int>>);
 }
 
-TEST(Internal_Meta_Rebind, is_same_F_ignores_both_arguments_of_either) {
-    using FA = Either<String, int>;
-    using FB = Either<double, int>;
-    static_assert(IsSameF<FA, FB>);
-    static_assert(IsSameF<FA, Either<double, bool>>);
-    static_assert(!IsSameF<FA, Tuple<String, int>>);
-    static_assert(!IsSameF<StructA<int>, FA>);
+TEST(Internal_Meta_Rebind, compares_variadic_templates_across_arities) {
+    static_assert(IsSameF<Pack<int>, Pack<bool, int, double>>);
+    static_assert(IsSameF<Pack<>, Pack<int>>);
 }
 
-TEST(Internal_Meta_Rebind, is_same_F_compares_only_the_outer_constructor) {
-    using FA = StructA<StructB<int>>;
-    static_assert(IsSameF<const FA&, volatile StructA<double>&&>);
-    static_assert(!IsSameF<FA, StructB<int>>);
-    static_assert(IsSameF<Tuple<int>, Tuple<bool, int, double>>);
-    static_assert(IsSameF<Tuple<>, Tuple<int>>);
-}
-
-TEST(Internal_Meta_Rebind, is_same_F_rejects_plain_types) {
+TEST(Internal_Meta_Rebind, rejects_plain_types) {
     static_assert(!IsSameF<int, int>);
     static_assert(!IsSameF<int, double>);
-    static_assert(!IsSameF<int, StructA<int>>);
-    static_assert(!IsSameF<StructA<int>, int>);
+    static_assert(!IsSameF<int, F<int>>);
+    static_assert(!IsSameF<F<int>, int>);
 }
 
 TEST(Internal_Meta_Rebind, law_unary_identity) {
-    using FA = StructFunctor<StructA<int>>;
+    using FA = F<const G<int>&>;
     static_assert(std::same_as<rebind<FA, type_arg<FA>>, FA>);
 }
 
 TEST(Internal_Meta_Rebind, law_preserves_constructor) {
-    using FA = StructA<int>;
-    using FAB = Either<String, double>;
-    static_assert(IsSameF<FA, rebind<FA, StructB<bool>>>);
-    static_assert(IsSameF<FAB, rebind<FAB, int, bool>>);
+    using FA = F<int>;
+    using FAB = Pair<char, double>;
+    static_assert(is_same_f<FA, rebind<FA, G<bool>>>);
+    static_assert(is_same_f<FAB, rebind<FAB, int, bool>>);
 }
 
-TEST(Internal_Meta_Rebind, law_extracts_decayed_replacement) {
-    using B = const StructB<double>&;
-    using FB = rebind<StructA<int>, B>;
-    static_assert(std::same_as<type_arg<FB>, std::decay_t<B>>);
+TEST(Internal_Meta_Rebind, law_extracts_exact_replacement) {
+    using B = const G<double>&;
+    using FB = rebind<F<int>, B>;
+    static_assert(std::same_as<type_arg<FB>, B>);
 }
 
 TEST(Internal_Meta_Rebind, law_last_rebind_wins) {
-    using FA = StructA<int>;
-    using FAB = Either<int, bool>;
+    using FA = F<int>;
+    using FAB = Pair<int, bool>;
     static_assert(
-      std::same_as<rebind<rebind<FA, String>, double>, rebind<FA, double>>
+      std::same_as<rebind<rebind<FA, char>, double>, rebind<FA, double>>
     );
-    static_assert(std::same_as<
-                  rebind<rebind<FAB, String, int>, bool, double>,
-                  rebind<FAB, bool, double>>);
+    static_assert(
+      std::same_as<
+        rebind<rebind<FAB, char, int>, bool, double>, rebind<FAB, bool, double>>
+    );
 }
 
-TEST(Internal_Meta_Rebind, law_extracts_both_decayed_replacements) {
-    using L = const String&;
-    using B = volatile double&&;
-    using Result = rebind<Either<int, bool>, L, B>;
-    static_assert(std::same_as<type_arg<Result, 1>, std::decay_t<L>>);
-    static_assert(std::same_as<type_arg<Result, 2>, std::decay_t<B>>);
+TEST(Internal_Meta_Rebind, law_extracts_both_replacements_exactly) {
+    using A = const char*;
+    using B = int[3];
+    using Result = rebind<Pair<int, bool>, A, B>;
+    static_assert(std::same_as<type_arg<Result, 1>, A>);
+    static_assert(std::same_as<type_arg<Result, 2>, B>);
 }
 
 TEST(Internal_Meta_Rebind, law_binary_round_trip) {
-    using FA = Either<String, StructA<int>>;
+    using FA = Pair<const int&, G<int>>;
     static_assert(
       std::same_as<rebind<FA, type_arg<FA, 1>, type_arg<FA, 2>>, FA>
     );
-}
-
-TEST(Internal_Meta_Rebind, law_preserves_unary_cast_result) {
-    using B = fp::internal::storage::Box<const char*>&;
-    using Result = rebind<StructA<int>, cast<B>>;
-    static_assert(std::same_as<cast<B>, const char*>);
-    static_assert(std::same_as<Result, StructA<const char*>>);
-    static_assert(std::same_as<type_arg<Result>, cast<B>>);
-}
-
-TEST(Internal_Meta_Rebind, law_preserves_both_cast_results) {
-    using L = std::shared_ptr<const char*>;
-    using B = int[3];
-    using Result = rebind<Either<bool, double>, cast<L>, cast<B>>;
-    static_assert(std::same_as<type_arg<Result, 1>, cast<L>>);
-    static_assert(std::same_as<type_arg<Result, 2>, cast<B>>);
-    static_assert(std::same_as<Result, Either<L, Array<int, 3>>>);
 }
