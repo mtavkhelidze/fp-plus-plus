@@ -8,6 +8,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(clang-tidy)
 include(coverage)
 include(cppcheck)
+include(failure)
 include(format)
 include(vcpkg)
 
@@ -58,8 +59,16 @@ file(
     "${CMAKE_CURRENT_SOURCE_DIR}/test/*.cc"
 )
 
-enable_clang_tidy("${FP_CXX_SOURCES}")
 enable_format("${FP_CXX_SOURCES}")
+
+# Intentionally invalid sources belong only to the compile-failure suite.
+file(
+    GLOB_RECURSE FAILURE_SRC
+    CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/test/failure/*.cpp"
+)
+list(REMOVE_ITEM FP_CXX_SOURCES ${FAILURE_SRC})
+enable_clang_tidy("${FP_CXX_SOURCES}")
 
 if(FP_BUILD_TESTING)
     enable_testing()

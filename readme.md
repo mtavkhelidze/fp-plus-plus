@@ -329,11 +329,43 @@ Building with CMake requires version 3.24 or later.
 ```bash
 cmake -S . -B build
 cmake --build build
-ctest --test-dir build --output-on-failure
 ```
 
-All tests compile with debug symbols (`-g`). The default build and CTest run
-the ordinary test suite. To build and run an instrumented version on demand,
+The default build compiles the GoogleTest binary with debug symbols (`-g`).
+CTest runs that binary and the compile-failure tests. CMake collects the
+intentionally invalid files in `FAILURE_SRC` and keeps them out of the test
+binaries, clang-tidy and Cppcheck.
+
+Run CTest from the project root.
+
+```bash
+# Run all tests, including compile-failure cases
+ctest --test-dir build --output-on-failure
+
+# Run only the GoogleTest binary
+ctest --test-dir build -LE failure
+
+# Run only compile-failure tests
+ctest --test-dir build -L failure --output-on-failure
+
+# List compile-failure tests without running them
+ctest --test-dir build -L failure -N
+```
+
+You can also run the compile-failure suite with `cmake --build build --target failure`.
+Each case must produce one error matching the [`@fail` annotation](meta-test.md#compile-failure-suite).
+
+The [standalone runner](test/failure/fail.sh) also works without configuring
+CMake. It uses `CXX` (default `c++`) and accepts a directory or file relative
+to `test/failure/`.
+
+```bash
+test/failure/fail.sh
+test/failure/fail.sh internal/meta/applied
+CXX=clang++ test/failure/fail.sh internal/meta/applied/zero_position.cpp
+```
+
+To build and run an instrumented version of the GoogleTest suite on demand,
 choose one of these targets in the same build directory.
 
 ```bash

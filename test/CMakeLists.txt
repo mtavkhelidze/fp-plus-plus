@@ -69,6 +69,8 @@ endfunction()
 add_test_binary(${PROJECT_NAME}_test ${TEST_SRC} ${TEST_HEADERS})
 add_test(NAME ${PROJECT_NAME} COMMAND ${PROJECT_NAME}_test)
 
+enable_failure("${FAILURE_SRC}")
+
 option(FP_ENABLE_ASAN "Run fp++ tests with AddressSanitizer" OFF)
 if(FP_ENABLE_ASAN)
     set(asan_target ${PROJECT_NAME}_test)
