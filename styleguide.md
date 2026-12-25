@@ -19,15 +19,25 @@
 
 ### Concepts / Traits
 
-* Every `IsSomething` concept must use the matching `inline constexpr bool`
-  trait `is_something`. Define the check once in the trait.
+* **One predicate, one concept.** Define the check once in an
+  `inline constexpr bool` trait. Its matching concept uses that trait directly.
+* **Combined predicates, combined concepts.** When a trait combines predicates
+  with `&&` or `||`, combine their concepts with the same operators and
+  grouping. This preserves constraint subsumption so overload resolution can
+  select the more specific overload.
 
 ```cpp
+template <typename A>
+concept IsFixedArray = is_fixed_array<A>;
+
+template <typename A>
+concept IsInitList = is_init_list<A>;
+
 template <typename A>
 inline constexpr bool is_array_like = is_fixed_array<A> || is_init_list<A>;
 
 template <typename A>
-concept IsArrayLike = is_array_like<A>;
+concept IsArrayLike = IsFixedArray<A> || IsInitList<A>;
 ```
 
 * Type constructor concepts include `IsFunctor<F>`,
