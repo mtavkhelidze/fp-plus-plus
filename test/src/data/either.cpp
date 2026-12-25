@@ -12,6 +12,13 @@
 using namespace fp::data;
 using namespace fp::kernel::ops;
 
+TEST(Data_Either, fold_preserves_explicit_branch_types) {
+    auto size = [](const char* s) { return String::traits_type::length(s); };
+    using Text = Either<const char*, const char*>;
+    EXPECT_EQ(Text::left("left").fold(size, size), 4u);
+    EXPECT_EQ(Text::right("right").fold(size, size), 5u);
+}
+
 TEST(Data_Either_Functor, maps_right_value_and_changes_type) {
     auto either = Either<String, int>::right(42);
     auto map = fmap([](int value) -> String { return std::to_string(value); });

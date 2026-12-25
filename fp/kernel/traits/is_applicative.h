@@ -19,12 +19,15 @@
 namespace fp::kernel::traits {
 
 template <template <typename> typename F>
-concept IsApplicative =
+inline constexpr bool is_applicative =
   IsFunctor<F>
   && IsWithPure<F>
   && requires(
     F<data::Unit> fa, F<decltype([](data::Unit a) -> auto { return a; })> ff
   ) { core::Applicative<F>::ap(ff)(fa); };
+
+template <template <typename> typename F>
+concept IsApplicative = is_applicative<F>;
 
 template <typename FA>
 concept HasAp =

@@ -34,7 +34,7 @@ struct Functor<test::OpaqueFunctor> {
         return [f = std::forward<Fn>(f)]<typename A>(
                  const test::OpaqueFunctor<A>& fa
                ) -> auto
-                   requires internal::meta::arrow::is_arrow<Fn, A>
+                   requires internal::meta::arrow::IsArrow<Fn, A>
         {
             using B = internal::meta::arrow::arrow_result<Fn, A>;
             using BC = internal::meta::cast<B>;

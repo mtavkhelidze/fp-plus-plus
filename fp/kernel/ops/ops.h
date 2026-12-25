@@ -14,6 +14,7 @@
 #include <fp/kernel/ops/always.h>
 #include <fp/kernel/ops/andThen.h>
 #include <fp/kernel/ops/ap.h>
+#include <fp/kernel/ops/arrays.h>
 #include <fp/kernel/ops/as.h>
 #include <fp/kernel/ops/compose.h>
 #include <fp/kernel/ops/discard.h>

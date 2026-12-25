@@ -20,23 +20,24 @@
 
 namespace fp::kernel::traits {
 template <template <typename...> typename F>
-concept IsFunctor = requires(F<data::Unit> fa) {
+inline constexpr bool is_functor = requires(F<data::Unit> fa) {
     core::Functor<F>::map([](auto x) -> auto { return x; })(fa);
 } || requires(F<data::Unit, data::Unit> fa) {
     core::Functor<F>::map([](auto x) -> auto { return x; })(fa);
 };
 
+template <template <typename...> typename F>
+concept IsFunctor = is_functor<F>;
+
 template <typename FA, typename Fn = decltype([](auto x) -> auto { return x; })>
 concept HasMap =
-  internal::meta::applied::is_applied<FA>
-  && internal::meta::arrow::
-    is_arrow<Fn, internal::meta::applied::value_type<FA>>
+  internal::meta::arrow::IsArrow<Fn, internal::meta::applied::type_arg<FA>>
   && requires(FA fa, Fn fn) {
          {
              fa.map(fn)
          } -> std::same_as<internal::meta::rebind<
            FA, internal::meta::cast<internal::meta::arrow::arrow_result<
-                 Fn, internal::meta::applied::value_type<FA>>>>>;
+                 Fn, internal::meta::applied::type_arg<FA>>>>>;
      };
 }  // namespace fp::kernel::traits
 

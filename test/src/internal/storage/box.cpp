@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <concepts>
+#include <initializer_list>
 #include <memory>
 #include <type_traits>
 #include <utility>
@@ -66,6 +67,25 @@ TEST(Internal_Storage_Box, fixed_arrays_own_their_elements) {
     const auto box = Box(input);
     input[0] = 9;
     EXPECT_EQ(box.get(), (fp::Array<int, 3>{1, 2, 3}));
+}
+
+TEST(Internal_Storage_Box, unchanged_arrays_go_directly_into_storage) {
+    struct Item {
+        int copies = 0;
+        int moves = 0;
+
+        Item() = default;
+        Item(const Item& x) : copies(x.copies + 1), moves(x.moves) {}
+        Item(Item&& x) noexcept : copies(x.copies), moves(x.moves + 1) {}
+    };
+
+    fp::Array<Item, 1> xs{};
+    const auto copied = Box(xs);
+    const auto moved = Box(std::move(xs));
+    EXPECT_EQ(copied.get()[0].copies, 1);
+    EXPECT_EQ(copied.get()[0].moves, 0);
+    EXPECT_EQ(moved.get()[0].copies, 0);
+    EXPECT_EQ(moved.get()[0].moves, 1);
 }
 
 TEST(Internal_Storage_Box, pointer_arrays_copy_addresses_and_preserve_nulls) {
@@ -129,6 +149,55 @@ TEST(Internal_Storage_Box, fixed_arrays_copy_c_strings_and_handle_null) {
     EXPECT_EQ(box.get(), (fp::Array<fp::String, 2>{"abc", ""}));
 }
 
+TEST(Internal_Storage_Box, empty_initializer_lists_store_empty_vectors) {
+    const auto box = Box(std::initializer_list<int>{});
+    ASSERT_FALSE(box.empty());
+    EXPECT_TRUE(box.get().empty());
+}
+
+TEST(Internal_Storage_Box, vector_elements_outlive_the_initializer_list) {
+    const auto box = [] {
+        const std::initializer_list<fp::String> words{"one", "two"};
+        return Box(words);
+    }();
+    EXPECT_EQ(box.get(), (fp::Vector<fp::String>{"one", "two"}));
+}
+
+TEST(Internal_Storage_Box, initializer_lists_copy_text_and_handle_nulls) {
+    char text[] = "one";
+    const auto box = Box(std::initializer_list<const char*>{text, nullptr});
+    text[0] = 'x';
+    EXPECT_EQ(box.get(), (fp::Vector<fp::String>{"one", ""}));
+}
+
+TEST(Internal_Storage_Box, initializer_lists_keep_fixed_rows_in_order) {
+    using Row = fp::Array<int, 3>;
+    const auto box = Box(
+      std::initializer_list{
+        Row{1, 2, 3},
+        Row{4, 5, 6}
+    }
+    );
+    ASSERT_EQ(box.get().size(), 2u);
+    EXPECT_EQ(box.get()[0], (Row{1, 2, 3}));
+    EXPECT_EQ(box.get()[1], (Row{4, 5, 6}));
+}
+
+TEST(Internal_Storage_Box, ragged_rows_outlive_their_initializer_lists) {
+    using Row = std::initializer_list<int>;
+    const auto box = Box(
+      std::initializer_list{
+        Row{1, 2},
+        Row{},
+        Row{3}
+    }
+    );
+    ASSERT_EQ(box.get().size(), 3u);
+    EXPECT_EQ(box.get()[0], (fp::Vector{1, 2}));
+    EXPECT_TRUE(box.get()[1].empty());
+    EXPECT_EQ(box.get()[2], fp::Vector{3});
+}
+
 TEST(Internal_Storage_Box, character_arrays_and_pointers_copy_text_until_null) {
     char text[] = "abc\0xyz";
     char* p = text;
@@ -168,4 +237,35 @@ TEST(Internal_Storage_Box, null_character_pointers_store_empty_strings) {
     EXPECT_TRUE(from_pointer.get().empty());
     ASSERT_FALSE(from_const_pointer.empty());
     EXPECT_TRUE(from_const_pointer.get().empty());
+}
+
+TEST(Internal_Storage_Box, reboxing_preserves_the_type_and_shares_storage) {
+    using B = Box<int>;
+    static_assert(std::same_as<fp::cast<B&>, int>);
+    static_assert(std::same_as<fp::cast<const B&>, int>);
+    static_assert(std::same_as<fp::cast<B&&>, int>);
+
+    auto original = Box(42);
+    auto copy = Box(Box(original));
+    static_assert(std::same_as<decltype(copy), B>);
+    EXPECT_EQ(&copy.get(), &original.get());
+}
+
+TEST(Internal_Storage_Box, moving_a_box_leaves_the_source_intact) {
+    auto source = Box(42);
+    auto constructed = Box(std::move(source));
+    ASSERT_FALSE(source.empty());
+    EXPECT_EQ(&constructed.get(), &source.get());
+
+    Box<int> assigned;
+    assigned = std::move(source);
+    ASSERT_FALSE(source.empty());
+    EXPECT_EQ(&assigned.get(), &source.get());
+}
+
+TEST(Internal_Storage_Box, reboxing_an_empty_box_preserves_its_type) {
+    const Box<int> empty;
+    auto copy = Box(Box(empty));
+    static_assert(std::same_as<decltype(copy), Box<int>>);
+    EXPECT_TRUE(copy.empty());
 }

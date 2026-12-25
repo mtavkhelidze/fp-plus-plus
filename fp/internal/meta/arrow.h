@@ -11,31 +11,34 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/meta/cast.h>
-#include <fp/internal/meta/value_type.h>
-
 #include <concepts>
 #include <type_traits>
 
 namespace fp::internal::meta::arrow {
 
-/// If given F<Fn> or F<L, Fn>, access Fn
-template <typename FA>
-using arrow_type = applied::value_type<FA>;
-
 // Fn :: A -> B
+// The caller supplies the normalised value type A.
 template <typename Fn, typename A>
-concept is_arrow = std::invocable<std::decay_t<Fn>, cast<A>>
-                && !std::is_void_v<std::invoke_result_t<Fn, cast<A>>>;
+inline constexpr bool is_arrow = requires {
+    requires std::invocable<std::decay_t<Fn>, const A&>;
+    requires !std::is_void_v<std::invoke_result_t<std::decay_t<Fn>, const A&>>;
+};
 
-// Result of Fn :: A -> B
 template <typename Fn, typename A>
-    requires is_arrow<Fn, A>
-using arrow_result = std::invoke_result_t<std::decay_t<Fn>, cast<A>>;
+concept IsArrow = is_arrow<Fn, A>;
+
+// Preserve the exact result, including references.
+template <typename Fn, typename A>
+    requires IsArrow<Fn, A>
+using arrow_result = std::invoke_result_t<std::decay_t<Fn>, const A&>;
 
 // Fn :: A -> B -> C
 template <typename Fn, typename A, typename B>
-concept is_sparrow = is_arrow<Fn, A> && is_arrow<arrow_result<Fn, A>, B>;
+inline constexpr bool is_sparrow =
+  requires { requires IsArrow<Fn, A> && IsArrow<arrow_result<Fn, A>, B>; };
+
+template <typename Fn, typename A, typename B>
+concept IsSparrow = is_sparrow<Fn, A, B>;
 
 }  // namespace fp::internal::meta::arrow
 

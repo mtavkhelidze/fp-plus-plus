@@ -11,8 +11,7 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/meta/cast.h>
-#include <fp/internal/meta/value_type.h>
+#include <fp/internal/meta/applied.h>
 #include <fp/internal/storage/box.h>
 
 #include <utility>
@@ -28,15 +27,13 @@ namespace fp::internal::storage {
  */
 template <class Container>
     requires meta::applied::is_unary_applied<Container>
-          && (!std::is_fundamental_v<meta::applied::value_type<Container>>)
+          && (!std::is_fundamental_v<meta::applied::type_arg<Container>>)
 struct StorageBox {
   private:
-    using A = meta::applied::value_type<Container>;
+    using A = meta::applied::type_arg<Container>;
+    Box<A> box;
 
-    using Stored = Box<meta::cast<A>>;
-    Stored box;
-
-    StorageBox(const Stored& b) noexcept : box(b) {}  // NOLINT
+    StorageBox(const Box<A>& b) noexcept : box(b) {}  // NOLINT
 
   protected:
     StorageBox(const StorageBox& other) noexcept = default;
@@ -51,10 +48,9 @@ struct StorageBox {
   protected:
     constexpr auto get() const noexcept -> decltype(auto) { return box.get(); }
 
-    /// Apply the deduction rules even when the container type was explicit.
     template <typename T>
     static auto put(T&& value) -> Container {
-        return Container{Stored(std::forward<T>(value))};
+        return Container{Box<A>(std::forward<T>(value))};
     }
 
 #ifdef FP_PLUS_PLUS_TESTING

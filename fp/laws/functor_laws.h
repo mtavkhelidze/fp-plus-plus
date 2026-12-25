@@ -31,8 +31,8 @@ struct FunctorLaws {
     template <typename A>
     static auto composition(const F<A>& fa, auto& f, auto& g)
         requires(
-          internal::meta::arrow::is_arrow<decltype(f), A>
-          && internal::meta::arrow::is_arrow<
+          internal::meta::arrow::IsArrow<decltype(f), A>
+          && internal::meta::arrow::IsArrow<
             decltype(g),
             internal::meta::arrow::arrow_result<decltype(f), A>>
         )

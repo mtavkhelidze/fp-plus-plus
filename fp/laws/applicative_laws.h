@@ -29,7 +29,7 @@ struct ApplicativeLaws {
 
     // Law 2: Homomorphism — ap(pure(f), pure(a)) == pure(f(a))
     template <typename Fn, typename A>
-        requires internal::meta::arrow::is_arrow<Fn, A>
+        requires internal::meta::arrow::IsArrow<Fn, A>
     static auto homomorphism(Fn&& f, const A& a) -> bool {
         auto ff = kernel::ops::pure<F>(f);
         auto fa = kernel::ops::pure<F>(a);
@@ -39,7 +39,7 @@ struct ApplicativeLaws {
 
     // Law 3: Interchange — ap(ff, pure(a)) == ap(pure(f => f(a)), ff)
     template <typename Fn, typename A>
-        requires internal::meta::arrow::is_arrow<Fn, A>
+        requires internal::meta::arrow::IsArrow<Fn, A>
     static auto interchange(const F<Fn>& ff, const A& a) -> bool {
         auto fa = kernel::ops::pure<F>(a);
         auto lhs = kernel::ops::extract(kernel::ops::ap(ff)(fa));
@@ -53,9 +53,9 @@ struct ApplicativeLaws {
     // Law 4: Composition — ap(ap(ap(pure(compose), ff), fg), fa) == ap(ff,
     // ap(fg, fa))
     template <typename Fn, typename Gn, typename A>
-        requires internal::meta::arrow::is_arrow<Gn, A>
+        requires internal::meta::arrow::IsArrow<Gn, A>
               && internal::meta::arrow::
-                   is_arrow<Fn, internal::meta::arrow::arrow_result<Gn, A>>
+                   IsArrow<Fn, internal::meta::arrow::arrow_result<Gn, A>>
     static auto composition(const F<Fn>& ff, const F<Gn>& fg, const F<A>& fa)
       -> bool {
         auto composeFn = [](const Fn& f) {

@@ -15,9 +15,7 @@
 #include <fp/core/applicative.h>
 #include <fp/core/functor.h>
 #include <fp/data/types.h>
-#include <fp/internal/meta/arrow.h>
-#include <fp/internal/meta/cast.h>
-#include <fp/internal/meta/volitile.h>
+#include <fp/internal/meta/meta.h>
 #include <fp/kernel/mixins/with_pure.h>
 
 #include <concepts>
@@ -25,7 +23,7 @@
 #include <variant>
 
 namespace fp::data {
-template <internal::meta::non_volatile T>
+template <typename T>
 struct EitherValue : kernel::mixins::pure::WithPure<EitherValue<T>> {};
 
 template <typename L, typename R>
@@ -49,8 +47,7 @@ struct Either {
   public:
     // @sig: left :: L -> Either<L, R>
     template <typename A = L>
-        requires internal::meta::non_volatile<A>
-              && std::convertible_to<const A&, const L&>
+        requires std::convertible_to<const A&, const L&>
     static auto left(const A& value) -> Either {
         const L& input = value;
         auto stored = LV::pure(input);
@@ -59,8 +56,7 @@ struct Either {
 
     // @sig: right :: R -> Either<L, R>
     template <typename A = R>
-        requires internal::meta::non_volatile<A>
-              && std::convertible_to<const A&, const R&>
+        requires std::convertible_to<const A&, const R&>
     static auto right(const A& value) -> Either {
         const R& input = value;
         auto stored = RV::pure(input);
@@ -74,8 +70,8 @@ struct Either {
     [[nodiscard]] auto is_right() const -> bool { return value.index() == 1; }
 
     template <typename FnL, typename FnR>
-        requires internal::meta::arrow::is_arrow<FnL, L>
-              && internal::meta::arrow::is_arrow<FnR, R>
+        requires internal::meta::arrow::IsArrow<FnL, L>
+              && internal::meta::arrow::IsArrow<FnR, R>
               && std::same_as<
                    internal::meta::arrow::arrow_result<FnL, L>,
                    internal::meta::arrow::arrow_result<FnR, R>>

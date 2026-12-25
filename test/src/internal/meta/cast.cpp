@@ -7,7 +7,13 @@
 #include <gtest/gtest.h>
 
 #include <concepts>
+#include <initializer_list>
 #include <memory>
+
+// @cast cast<> -> Nothing
+TEST(fp_cast, no_arguments_deduce_nothing) {
+    static_assert(std::same_as<fp::cast<>, fp::Nothing>);
+}
 
 // @cast void -> Nothing
 // @cast const void -> Nothing
@@ -74,8 +80,8 @@ TEST(fp_cast, nested_pointers_add_const_only_to_the_immediate_pointee) {
 
 // --- Vector / Array ---
 
-// @cast int[N] -> Array<int, N>
-// @cast const U[N] -> Array<U, N>
+// @cast T[N] -> Array<T, N>
+// @cast const T[N] -> Array<T, N>
 TEST(fp_cast, native_arrays_keep_their_length) {
     static_assert(std::same_as<fp::cast<int[3]>, fp::Array<int, 3>>);
     static_assert(std::same_as<fp::cast<int (&)[3]>, fp::Array<int, 3>>);
@@ -96,7 +102,7 @@ TEST(fp_cast, standard_arrays_keep_their_length_and_individual_characters) {
     );
 }
 
-// @cast Vector<Array<int, N>> -> Vector<Array<int, N>>
+// @cast Vector<Array<T, N>> -> Vector<Array<T, N>>
 TEST(fp_cast, fixed_and_dynamic_dimensions_are_independent) {
     using FixedWidth = fp::Vector<fp::Array<int, 3>>;
     using FixedHeight = fp::Array<fp::Vector<int>, 2>;
@@ -123,7 +129,7 @@ TEST(fp_cast, arrays_of_text_keep_one_string_per_element) {
 }
 
 // @cast Array<std::shared_ptr<T>, N> -> Array<std::shared_ptr<T>, N>
-// @cast Array<std::unique_ptr<A>, N>&& -> Array<std::unique_ptr<A>, N>
+// @cast Array<std::unique_ptr<T>, N>&& -> Array<std::unique_ptr<T>, N>
 TEST(fp_cast, arrays_of_smart_pointers_keep_the_pointer_type) {
     using Shared = fp::Array<std::shared_ptr<const int>, 2>;
     using Unique = fp::Array<std::unique_ptr<int>, 2>;
@@ -131,17 +137,17 @@ TEST(fp_cast, arrays_of_smart_pointers_keep_the_pointer_type) {
     static_assert(std::same_as<fp::cast<Unique&&>, Unique>);
 }
 
-// @cast Tuple<Ts...>[N] -> Array<Tuple<Ts...>, N>
-// @cast Array<Tuple<Ts...>, N> -> Array<Tuple<Ts...>, N>
-TEST(fp_cast, arrays_keep_tuple_elements_intact) {
+// @cast Tuple<Ts...>[N] -> Array<cast<Tuple<Ts...>>, N>
+// @cast Array<Tuple<Ts...>, N> -> Array<cast<Tuple<Ts...>>, N>
+TEST(fp_cast, arrays_apply_cast_to_tuple_elements) {
     using Entry = fp::Tuple<const char*, int>;
-    using Entries = fp::Array<Entry, 2>;
+    using Entries = fp::Array<fp::cast<Entry>, 2>;
     static_assert(std::same_as<fp::cast<Entry[2]>, Entries>);
-    static_assert(std::same_as<fp::cast<Entries>, Entries>);
+    static_assert(std::same_as<fp::cast<fp::Array<Entry, 2>>, Entries>);
 }
 
-// @cast int[M][N] -> Matrix<int, M, N>
-// @cast const double[M][N] -> Matrix<double, M, N>
+// @cast T[M][N] -> Matrix<T, M, N>
+// @cast const T[M][N] -> Matrix<T, M, N>
 TEST(fp_cast, native_matrices_keep_rows_then_columns) {
     using Grid = fp::Matrix<int, 2, 3>;
     static_assert(std::same_as<fp::cast<int[2][3]>, Grid>);
@@ -153,8 +159,8 @@ TEST(fp_cast, native_matrices_keep_rows_then_columns) {
     static_assert(std::same_as<fp::cast<fp::cast<int[2][3]>>, Grid>);
 }
 
-// @cast Array<Array<int, N>, M> -> Matrix<int, M, N>
-// @cast Array<Array<const int, N>, M> -> Matrix<int, M, N>
+// @cast Array<Array<T, N>, M> -> Matrix<T, M, N>
+// @cast Array<Array<const T, N>, M> -> Matrix<T, M, N>
 // @cast Array<Array<char, N>, M> -> Matrix<char, M, N>
 TEST(fp_cast, standard_array_rows_keep_both_dimensions) {
     using Grid = fp::Array<fp::Array<int, 3>, 2>;
@@ -165,8 +171,8 @@ TEST(fp_cast, standard_array_rows_keep_both_dimensions) {
     static_assert(std::same_as<fp::cast<Letters>, fp::Matrix<char, 2, 3>>);
 }
 
-// @cast Array<int, N>[M] -> Matrix<int, M, N>
-// @cast Array<int[N], M> -> Matrix<int, M, N>
+// @cast Array<T, N>[M] -> Matrix<T, M, N>
+// @cast Array<T[N], M> -> Matrix<T, M, N>
 TEST(fp_cast, mixed_native_and_standard_arrays_keep_both_dimensions) {
     using Grid = fp::Matrix<int, 2, 3>;
     static_assert(std::same_as<fp::cast<fp::Array<int, 3>[2]>, Grid>);
@@ -190,7 +196,7 @@ TEST(fp_cast, matrices_of_text_keep_one_string_per_cell) {
     static_assert(std::same_as<fp::cast<fp::Matrix<const char*, 2, 3>>, Grid>);
 }
 
-// @cast std::unique_ptr<A>[M][N] -> Matrix<std::unique_ptr<A>, M, N>
+// @cast std::unique_ptr<T>[M][N] -> Matrix<std::unique_ptr<T>, M, N>
 TEST(fp_cast, matrices_of_move_only_elements_keep_both_dimensions) {
     using Unique = std::unique_ptr<int>;
     using Grid = fp::Matrix<Unique, 2, 3>;
@@ -199,10 +205,10 @@ TEST(fp_cast, matrices_of_move_only_elements_keep_both_dimensions) {
     static_assert(std::same_as<fp::cast<Grid&&>, Grid>);
 }
 
-// @cast int[M][N][K] -> Array<Matrix<int, N, K>, M>
-// @cast Array<Array<Array<int, K>, N>, M> -> Array<Matrix<int, N, K>, M>
-// @cast int[M][N][K][L] -> Array<Array<Matrix<int, K, L>, N>, M>
-// @cast Unique[1][1][1][1] -> Array<Array<Matrix<Unique, 1, 1>, 1>, 1>
+// @cast T[M][N][K] -> Array<Matrix<T, N, K>, M>
+// @cast Array<Array<Array<T, K>, N>, M> -> Array<Matrix<T, N, K>, M>
+// @cast T[M][N][K][L] -> Array<Array<Matrix<T, K, L>, N>, M>
+// @cast Unique[M][N][K][L] -> Array<Array<Matrix<Unique, K, L>, N>, M>
 TEST(fp_cast, arrays_keep_dimensions_beyond_two) {
     using Cube = fp::Array<fp::Matrix<int, 3, 4>, 2>;
     using Unique = std::unique_ptr<int>;
@@ -220,6 +226,49 @@ TEST(fp_cast, pointers_to_arrays_preserve_the_array_bound) {
     using UnboundedRow = int*[];
     static_assert(std::same_as<fp::cast<Row*>, fp::Ptr<Row>>);
     static_assert(std::same_as<fp::cast<UnboundedRow*>, fp::Ptr<UnboundedRow>>);
+}
+
+// --- Initializer lists ---
+
+// @cast std::initializer_list<T> -> Vector<T>
+TEST(fp_cast, initializer_lists_become_vectors) {
+    using Numbers = std::initializer_list<int>;
+    static_assert(std::same_as<fp::cast<Numbers>, fp::Vector<int>>);
+    static_assert(std::same_as<fp::cast<const Numbers&>, fp::Vector<int>>);
+    static_assert(std::same_as<fp::cast<Numbers&&>, fp::Vector<int>>);
+    static_assert(std::same_as<fp::cast<fp::cast<Numbers>>, fp::Vector<int>>);
+}
+
+// @cast std::initializer_list<const char *> -> Vector<String>
+TEST(fp_cast, initializer_lists_of_c_strings_become_vectors_of_strings) {
+    using Words = fp::Vector<fp::String>;
+    static_assert(
+      std::same_as<fp::cast<std::initializer_list<const char*>>, Words>
+    );
+    static_assert(std::same_as<fp::cast<std::initializer_list<char*>>, Words>);
+}
+
+// @cast std::initializer_list<Tuple<Ts...>> -> Vector<cast<Tuple<Ts...>>>
+TEST(fp_cast, initializer_lists_apply_cast_to_tuple_elements) {
+    using Entry = fp::Tuple<const char*, int>;
+    using Entries = std::initializer_list<Entry>;
+    static_assert(
+      std::same_as<fp::cast<const Entries&>, fp::Vector<fp::cast<Entry>>>
+    );
+}
+
+// @cast std::initializer_list<Array<T, N>> -> Vector<Array<T, N>>
+TEST(fp_cast, initializer_lists_keep_fixed_row_widths) {
+    using Row = fp::Array<int, 3>;
+    static_assert(
+      std::same_as<fp::cast<std::initializer_list<Row>>, fp::Vector<Row>>
+    );
+}
+
+// @cast std::initializer_list<std::initializer_list<T>> -> Vector<Vector<T>>
+TEST(fp_cast, nested_initializer_lists_become_nested_vectors) {
+    using Rows = std::initializer_list<std::initializer_list<int>>;
+    static_assert(std::same_as<fp::cast<Rows>, fp::Vector<fp::Vector<int>>>);
 }
 
 // --- Strings ---

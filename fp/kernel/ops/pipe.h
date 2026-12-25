@@ -11,23 +11,22 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  //  __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/meta/meta.h>
+#include <fp/kernel/ops/dollar.h>
 
+#include <type_traits>
 #include <utility>
 
 namespace fp::kernel::ops {
-// pipe :: (A -> B) -> (B -> C) -> A -> C
+// @sig: pipe :: (A -> B) -> (B -> C) -> A -> C
 template <typename F, typename G>
 constexpr auto pipe(F&& lhs, G&& rhs) -> decltype(auto) {
     return [lhs = std::forward<F>(lhs), rhs = std::forward<G>(rhs)]<typename A>(
              A&& a
            ) constexpr -> decltype(auto)
-               requires(
-                 internal::meta::arrow::is_arrow<F, A>
-                 && internal::meta::arrow::is_arrow<
-                   G, internal::meta::arrow::arrow_result<F, A>>
-               )
-    { return rhs(lhs(std::forward<A>(a))); };
+               requires requires(
+                 const std::decay_t<F>& f, const std::decay_t<G>& g
+               ) { ops::dollar(g, ops::dollar(f, std::forward<A>(a))); }
+    { return ops::dollar(rhs, ops::dollar(lhs, std::forward<A>(a))); };
 }
 // pipe :: (A -> B) -> (A -> B)
 template <typename F>

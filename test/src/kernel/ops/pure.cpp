@@ -7,6 +7,7 @@
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
+#include <initializer_list>
 #include <type_traits>
 
 using namespace fp;
@@ -39,10 +40,17 @@ TEST(Kernel_Ops_Pure, fixed_matrix_survives_storage_and_extraction) {
     EXPECT_EQ(extract(b)[1][2], 6);
 }
 
-TEST(Kernel_Ops_Pure, explicit_pointer_inputs_preserve_read_only_access) {
+TEST(Kernel_Ops_Pure, initializer_lists_survive_storage_as_vectors) {
+    auto b = pure<StructWithPure>(std::initializer_list{1, 2, 3});
+    static_assert(std::is_same_v<decltype(b), StructWithPure<Vector<int>>>);
+    EXPECT_EQ(extract(b), (Vector<int>{1, 2, 3}));
+}
+
+TEST(Kernel_Ops_Pure, explicit_pointer_type_preserves_the_declared_pointee) {
     int value = 42;
     auto b = StructWithPure<int*>::pure(&value);
-    static_assert(std::is_same_v<decltype(extract(b)), const int* const&>);
+    static_assert(std::is_same_v<decltype(b), StructWithPure<int*>>);
+    static_assert(std::is_same_v<decltype(extract(b)), int* const&>);
     EXPECT_EQ(extract(b), &value);
 }
 

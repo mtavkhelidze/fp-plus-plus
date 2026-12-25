@@ -27,7 +27,7 @@ constexpr auto flatMap = []<typename Fn>(Fn&& f) -> auto {
       ) -> decltype(auto)
           requires(
             kernel::traits::IsApplicative<F>
-            && internal::meta::kleisli::is_kleisli_arrow<F, Fn, A>
+            && internal::meta::kleisli::IsKleisliArrow<F, Fn, A>
           )
     { return core::Monad<F>::flatMap(f)(fa); };
 };

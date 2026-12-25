@@ -18,23 +18,25 @@
 
 namespace fp::kernel::traits {
 template <template <typename> typename F>
-concept IsWithPure = requires(data::Unit a) { F<data::Unit>::pure(a); };
+inline constexpr bool is_with_pure =
+  requires(data::Unit a) { F<data::Unit>::pure(a); };
+
+template <template <typename> typename F>
+concept IsWithPure = is_with_pure<F>;
 
 template <typename FA>
 concept HasExtract = requires(FA fa) {
     {
         FA::extract(fa)
     } -> std::same_as<
-      const internal::meta::cast<internal::meta::applied::value_type<FA>>&>;
+      const internal::meta::type_arg<FA, internal::meta::applied_arity<FA>>&>;
 };
 
 template <typename FA>
-concept HasPure = requires(internal::meta::applied::value_type<FA> arg) {
-    {
-        FA::pure(arg)
-    } -> std::same_as<fp::internal::meta::rebind<
-      FA,
-      fp::internal::meta::cast<fp::internal::meta::applied::value_type<FA>>>>;
+concept HasPure = requires(
+  internal::meta::type_arg<FA, internal::meta::applied_arity<FA>> arg
+) {
+    { FA::pure(arg) } -> std::same_as<FA>;
 };
 }  // namespace fp::kernel::traits
 #endif  // __FP_KERNEL_TRAITS_IS_PURE_H

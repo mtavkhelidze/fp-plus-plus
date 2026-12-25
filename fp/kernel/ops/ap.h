@@ -23,14 +23,16 @@ namespace fp::kernel::ops {
 // @sig: ap :: Applicative F => F<A -> B> -> F<A> -> F<B>
 template <typename FFn>
 constexpr auto ap(FFn&& ff) -> auto {
+    namespace meta = internal::meta;
+
     return [ff = std::forward<FFn>(
               ff
             )]<template <typename...> typename F, typename... Args>(
              const F<Args...>& fa
            ) -> decltype(auto)
-               requires internal::meta::arrow::is_arrow<
-                          internal::meta::arrow::arrow_type<FFn>,
-                          internal::meta::applied::value_type<F<Args...>>>
+               requires meta::IsArrow<
+                          meta::type_arg<FFn, meta::applied_arity<FFn>>,
+                          meta::type_arg<F<Args...>, sizeof...(Args)>>
                      && requires(
                           const std::remove_cvref_t<FFn>& ff_arg,
                           const F<Args...>& fa_arg

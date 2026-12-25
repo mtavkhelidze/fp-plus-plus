@@ -20,20 +20,18 @@ namespace fp::kernel::ops {
 // @sig: fish :: (A -> F<B>) -> (B -> F<C>) -> A -> F<C>
 template <typename FFn>
 constexpr auto fish(FFn&& ffn) {
-    return
-      [ffn =
-         std::forward<FFn>(ffn)]<typename FGn>(FGn&& fgn) -> decltype(auto) {
-          return [ffn, fgn]<typename A>(const A& a) -> decltype(auto)
-                     requires(
-                       internal::meta::arrow::is_arrow<FFn, A>
-                       && internal::meta::arrow::is_arrow<
-                         FGn, internal::meta::applied::value_type<
-                                internal::meta::arrow::arrow_result<FFn, A>>>
+    namespace meta = internal::meta;
 
-                     )
-
-          { return fgn(extract(ffn(a))); };
-      };
+    return [ffn = std::forward<FFn>(ffn)]<typename FGn>(
+             FGn&& fgn
+           ) -> decltype(auto) {
+        return [ffn, fgn]<typename A, typename FB = meta::arrow_result<FFn, A>>(
+                 const A& a
+               ) -> decltype(auto)
+                   requires meta::IsArrow<
+                     FGn, meta::type_arg<FB, meta::applied_arity<FB>>>
+        { return fgn(extract(ffn(a))); };
+    };
 };
 }  // namespace fp::kernel::ops
 #endif  // __FP_KERNEL_OPS_FISH_H

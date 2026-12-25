@@ -17,15 +17,13 @@
 
 namespace fp::kernel::ops {
 /**
- * Lifts a function `f` into the context of`F`.
+ * Lifts a function `f` into the context of `F`.
  *
  * Given a function `fn: A -> B`, `lift<F>(fn)` returns a function
  * `A -> F<B>` by composing `fn` with `pure<F>`.
  *
- * Example:
- *   aut    o lifted = lift<Id>([](int x) { return x + 1; });
- *   auto result = lifted(5); // result is Id<int> containing
- * Lift
+ *   auto lifted = lift<Id>(fn);
+ *   auto result = lifted(x);  // Id<cast<B>> for x of type A
  */
 // @sig: lift :: WithPure F => (A -> B) -> A -> F<B>
 template <template <typename> typename F, typename Fn>

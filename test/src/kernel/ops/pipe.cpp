@@ -8,11 +8,26 @@
 #include <gtest/gtest.h>
 #include <rapidcheck/gtest.h>
 
+#include <concepts>
 #include <string>
 
 using namespace fp;
 using namespace fp::laws;
 using namespace fp::test;
+
+TEST(Kernel_Ops_Pipe, forwards_the_input_and_intermediate_result) {
+    auto first = [](int&& x) { return x + 1; };
+    auto second = [](int&& x) { return x * 2; };
+    auto program = pipe(first, second);
+    static_assert(!std::invocable<decltype(program), int&>);
+    EXPECT_EQ(dollar(program, 20), 42);
+}
+
+TEST(Kernel_Ops_Pipe, rejects_void_at_either_stage) {
+    auto discard_result = [](int) {};
+    static_assert(!std::invocable<decltype(pipe(discard_result, square)), int>);
+    static_assert(!std::invocable<decltype(pipe(square, discard_result)), int>);
+}
 
 TEST(Kernel_Ops_Pipe_Laws, usage) {
     auto liftedSquare = lift<StructFunctor>(square);

@@ -7,6 +7,7 @@
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
+#include <concepts>
 #include <functional>
 #include <string>
 #include <type_traits>
@@ -32,6 +33,32 @@ TEST(Kernel_Ops_Fmap, int_to_string) {
 }
 
 // cast normalisation
+TEST(Kernel_Ops_Fmap, checks_the_declared_pointer_type) {
+    struct Read {
+        auto operator()(int*) const -> int = delete;
+        auto operator()(const int* p) const -> int { return *p; }
+    };
+    int value = 42;
+    auto pointer = pure<StructFunctor>(&value);
+    static_assert(kernel::traits::HasMap<decltype(pointer), Read>);
+    static_assert(!kernel::traits::HasMap<StructFunctor<int*>, Read>);
+    EXPECT_EQ(extract(fmap(Read{})(pointer)), 42);
+}
+
+TEST(Kernel_Ops_Fmap, selects_the_overload_for_the_stored_value) {
+    struct Size {
+        auto operator()(const String& s) const { return s.size(); }
+        auto operator()(String&&) const -> void = delete;
+    };
+
+    auto text = pure<StructWithPure>("hello");
+    auto result = fmap(Size{})(text);
+    static_assert(
+      std::same_as<decltype(result), StructWithPure<String::size_type>>
+    );
+    EXPECT_EQ(extract(result), 5u);
+}
+
 TEST(Kernel_Ops_Fmap, cstring_normalised_to_string) {
     auto fa = pure<StructWithPure>(42);
     auto result = fmap([](int) -> const char* { return "hello"; })(fa);

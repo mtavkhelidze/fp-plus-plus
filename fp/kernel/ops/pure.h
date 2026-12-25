@@ -26,8 +26,7 @@ namespace fp::kernel::ops {
  *   - `T` is the original C++ type of the value.
  *   - `A` is the FP-normalized type used inside the type constructor `F`.
  *
- * Example:
- *   auto idValue = pure<Id>(42); // Id<int> containing 42
+ *   auto idValue = pure<Id>(x);  // Id<cast<T>> for x of type T
  */
 // @sig: pure :: WithPure F, A = fp::cast<T> => T -> F<A>
 template <template <typename> typename F, typename T>

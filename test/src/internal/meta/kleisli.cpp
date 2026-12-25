@@ -17,12 +17,12 @@ TEST(
     auto f = [](int) -> StructFunctor<String> {
         return {pure<StructFunctor>("test")};
     };
-    static_assert(is_kleisli_arrow<StructFunctor, decltype(f), int>);
+    static_assert(IsKleisliArrow<StructFunctor, decltype(f), int>);
 }
 
 TEST(Internal_Meta_Kleisli, rejects_arrow_with_different_type_constructor) {
     auto f = [](int) -> StructApplicative<String> {
         return {pure<StructApplicative>("test")};
     };
-    static_assert(!is_kleisli_arrow<StructFunctor, decltype(f), int>);
+    static_assert(!IsKleisliArrow<StructFunctor, decltype(f), int>);
 }

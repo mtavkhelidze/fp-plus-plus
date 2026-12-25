@@ -11,23 +11,15 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  //  __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/meta/meta.h>
+#include <fp/kernel/ops/pipe.h>
 
 #include <utility>
 
 namespace fp::kernel::ops {
-// compose :: (B -> C) -> (A -> B) -> A -> C
+// @sig: compose :: (B -> C) -> (A -> B) -> A -> C
 template <typename F, typename G>
 constexpr auto compose(F&& lhs, G&& rhs) -> decltype(auto) {
-    return [lhs = std::forward<F>(lhs), rhs = std::forward<G>(rhs)]<typename A>(
-             A&& a
-           ) constexpr -> decltype(auto)
-               requires(
-                 internal::meta::arrow::is_arrow<G, A>
-                 && internal::meta::arrow::is_arrow<
-                   F, internal::meta::arrow::arrow_result<G, A>>
-               )
-    { return lhs(rhs(std::forward<A>(a))); };
+    return ops::pipe(std::forward<G>(rhs), std::forward<F>(lhs));
 }
 
 // compose :: (A -> B) -> (A -> B)

@@ -26,7 +26,7 @@ namespace fp::kernel::mixins::pure {
 namespace __backend {
     template <
       typename FA,
-      bool = std::is_fundamental_v<internal::meta::applied::value_type<FA>>>
+      bool = std::is_fundamental_v<internal::meta::applied::type_arg<FA>>>
     struct selector;
 
     template <typename FA>
@@ -57,8 +57,7 @@ struct WithPure : private __backend::Backend<FA>::type {
      * Constructs an instance of F from a raw C++ value of type A using the
      * backend storage returning F<A>.
      *
-     * Example:
-     *   auto val = F::pure(42);  // Constructs F<int> from int 42
+     *   auto val = F<A>::pure(x);  // F<A> for x of type A
      */
     template <typename A>
     static constexpr auto pure(A&& value) -> FA {

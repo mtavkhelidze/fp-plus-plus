@@ -11,18 +11,20 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  //  __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/meta/meta.h>
-
+#include <concepts>
+#include <functional>
+#include <type_traits>
 #include <utility>
 
 namespace fp::kernel::ops {
 
-// $ :: (A -> B) -> A -> B
-// i.e. dollar(f, a) => f(a)
+// @sig: dollar :: (A -> B) -> A -> B
+// Direct application forwards the argument in its original value category.
 template <typename Fn, typename A>
-    requires internal::meta::arrow::is_arrow<Fn, A>
+    requires std::invocable<Fn, A>
+          && (!std::is_void_v<std::invoke_result_t<Fn, A>>)
 constexpr auto dollar(Fn&& f, A&& a) -> decltype(auto) {
-    return std::forward<Fn>(f)(std::forward<A>(a));
+    return std::invoke(std::forward<Fn>(f), std::forward<A>(a));
 }
 
 }  // namespace fp::kernel::ops

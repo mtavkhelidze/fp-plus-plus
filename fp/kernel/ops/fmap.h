@@ -27,8 +27,8 @@ constexpr auto fmap = []<typename Fn>(Fn&& f) -> auto {
              const F<Args...>& fa
            ) -> decltype(auto)
                requires(
-                 internal::meta::arrow::is_arrow<
-                   Fn, internal::meta::applied::value_type<F<Args...>>>
+                 internal::meta::arrow::IsArrow<
+                   Fn, internal::meta::type_arg<F<Args...>, sizeof...(Args)>>
                  && kernel::traits::IsFunctor<F>
                )
     { return core::Functor<F>::map(f)(fa); };

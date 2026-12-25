@@ -13,9 +13,7 @@
 
 #include <fp/core/monad.h>
 #include <fp/data/types.h>
-#include <fp/internal/meta/applied.h>
-#include <fp/internal/meta/kleisli.h>
-#include <fp/internal/meta/value_type.h>
+#include <fp/internal/meta/meta.h>
 #include <fp/kernel/traits/is_applicative.h>
 
 #include <concepts>
@@ -28,7 +26,7 @@ namespace __internal {
 
     template <typename FA>
     struct flat_map_witness<FA, true> {
-        using A = internal::meta::applied::value_type<FA>;
+        using A = internal::meta::applied::type_arg<FA>;
 
         // @sig: operator() :: A -> FA
         auto operator()(const A&) const -> FA;
@@ -42,13 +40,16 @@ namespace __internal {
 }  // namespace __internal
 
 template <template <typename> typename F>
-concept IsMonad =
+inline constexpr bool is_monad =
   IsApplicative<F>
   && internal::meta::kleisli::
-    is_kleisli_arrow<F, __internal::unit_to_string<F>, data::Unit>
+    IsKleisliArrow<F, __internal::unit_to_string<F>, data::Unit>
   && requires(F<data::Unit> fa, __internal::unit_to_string<F> f) {
          { core::Monad<F>::flatMap(f)(fa) } -> std::same_as<F<data::String>>;
      };
+
+template <template <typename> typename F>
+concept IsMonad = is_monad<F>;
 
 template <typename FA>
 concept HasFlatMap = internal::meta::applied::is_unary_applied<FA>

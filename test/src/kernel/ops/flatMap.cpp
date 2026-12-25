@@ -13,6 +13,12 @@
 using namespace fp;
 using namespace fp::test;
 
+TEST(Kernel_Ops_FlatMap, passes_the_stored_string_to_the_binder) {
+    auto text = pure<StructMonad>("hello");
+    auto size = [](const auto& s) { return pure<StructMonad>(s.size()); };
+    EXPECT_EQ(extract(flatMap(size)(text)), 5u);
+}
+
 TEST(Kernel_Ops_FlatMap, applies_kleisli_function) {
     auto value = pure<StructMonad>(41);
     auto increment = [](int x) -> StructMonad<int> {

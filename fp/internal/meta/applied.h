@@ -28,12 +28,8 @@ namespace __internal {
     template <template <typename...> typename F, typename... Args>
     struct _applied<F<Args...>> {
         static constexpr std::size_t arity = sizeof...(Args);
-        using arguments = std::tuple<Args...>;
+        using args = std::tuple<Args...>;
     };
-
-    template <typename FA, std::size_t I>
-    using argument = std::decay_t<
-      std::tuple_element_t<I, typename _applied<std::decay_t<FA>>::arguments>>;
 
     template <typename T>
     struct _is_tuple : std::false_type {};
@@ -45,7 +41,7 @@ namespace __internal {
 /// Count the outer type arguments of F<Args...>, including defaulted ones.
 template <typename FA>
 inline constexpr std::size_t applied_arity =
-  __internal::_applied<std::decay_t<FA>>::arity;
+  __internal::_applied<std::remove_cvref_t<FA>>::arity;
 
 template <typename FA>
 inline constexpr bool is_applied = applied_arity<FA> > 0;
@@ -55,6 +51,13 @@ inline constexpr bool is_unary_applied = applied_arity<FA> == 1;
 
 template <typename FA>
 inline constexpr bool is_binary_applied = applied_arity<FA> == 2;
+
+/// Select the exact Nth argument, starting at 1. Only unary types may omit N.
+template <typename FA, std::size_t N = is_unary_applied<FA> ? 1 : 0>
+    requires(N > 0 && N <= applied_arity<FA>)
+using type_arg = std::tuple_element_t<
+  N - 1,
+  typename __internal::_applied<std::remove_cvref_t<FA>>::args>;
 
 template <typename T>
 inline constexpr bool is_tuple = __internal::_is_tuple<std::decay_t<T>>::value;

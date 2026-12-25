@@ -17,8 +17,11 @@
 namespace fp::internal::string {
 /// Both char pointers and built-in char arrays represent text.
 template <typename A>
-concept is_c_str = std::same_as<std::decay_t<A>, char*>
-                || std::same_as<std::decay_t<A>, const char*>;
+inline constexpr bool is_c_str = std::same_as<std::decay_t<A>, char*>
+                              || std::same_as<std::decay_t<A>, const char*>;
+
+template <typename A>
+concept IsCStr = is_c_str<A>;
 }  // namespace fp::internal::string
 
 #endif  // __FP_INTERNAL_META_STRING_H

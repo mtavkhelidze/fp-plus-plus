@@ -33,6 +33,14 @@ static_assert(
 static_assert(HasPure<PureOnly<int>>);
 static_assert(!HasExtract<PureOnly<int>>);
 
+TEST(Kernel_Mixins_WithPure, preserves_an_explicit_const_value_type) {
+    using FA = StructWithPure<const int>;
+    static_assert(HasPure<FA>);
+    auto fa = FA::pure(42);
+    static_assert(std::same_as<decltype(fa), FA>);
+    ASSERT_EQ(extract(fa), 42);
+}
+
 TEST(Kernel_Mixins_WithPure, uses_stack_for_trivial_type_const_int) {
     const int x = 42;
     auto val = StructWithPure<int>::pure(x);

@@ -44,8 +44,11 @@ using rebind =
 
 /// Compare the outer type constructors, ignoring their argument lists.
 template <typename FA, typename FB>
-concept is_same_F =
+inline constexpr bool is_same_f =
   __internal::__is_same_F<std::decay_t<FA>, std::decay_t<FB>>::value;
+
+template <typename FA, typename FB>
+concept IsSameF = is_same_f<FA, FB>;
 }  // namespace fp::internal::meta
 
 #endif  // __FP_INTERNAL_META_REBIND_H

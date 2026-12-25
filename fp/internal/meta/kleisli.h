@@ -17,8 +17,12 @@
 namespace fp::internal::meta::kleisli {
 
 template <template <typename> typename F, typename Fn, typename A>
-concept is_kleisli_arrow =
-  arrow::is_arrow<Fn, A> && is_same_F<arrow::arrow_result<Fn, A>, F<A>>;
+inline constexpr bool is_kleisli_arrow = requires {
+    requires arrow::IsArrow<Fn, A> && IsSameF<arrow::arrow_result<Fn, A>, F<A>>;
+};
+
+template <template <typename> typename F, typename Fn, typename A>
+concept IsKleisliArrow = is_kleisli_arrow<F, Fn, A>;
 
 }  // namespace fp::internal::meta::kleisli
 

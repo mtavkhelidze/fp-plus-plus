@@ -13,6 +13,12 @@
 using namespace fp;
 using namespace fp::test;
 
+TEST(Kernel_Ops_Ap, passes_the_stored_string_to_the_callable) {
+    auto text = pure<StructWithPure>("hello");
+    auto size = pure<StructWithPure>([](const auto& s) { return s.size(); });
+    EXPECT_EQ(extract(ap(size)(text)), 5u);
+}
+
 // core behaviour — apply wrapped function to wrapped value
 TEST(Kernel_Ops_Ap, applies_wrapped_function_to_wrapped_value) {
     auto f = [](int x) -> int { return x * 2; };
