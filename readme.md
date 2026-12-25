@@ -43,12 +43,16 @@ In practice this means:
   Scala. It carries no information. For example, `discard` replaces a
   functor's contents with `unit()` and preserves its structure.
 
-Outside of
-`F<A>` — function signatures, local variables, interop boundaries — normal C++
-types apply. There are no wrappers, no boxing, no conversion cost:
-`String` is `std::string`, `Vector<A>` is
-`std::vector<A>`. The aliases exist for consistency and readability, not for
-abstraction.
+`String`, `Vector<A>` and `Array<A, N>` are aliases for `std::string`,
+`std::vector<A>` and `std::array<A, N>`. They pass directly to code using the
+corresponding standard types. The [`Alloc<A>` alias](fp/data/types.h)
+sets the allocator for both `String` and `Vector`.
+
+The [meta layer](fp/internal/meta/applied.h) treats `String` as an atomic
+value with arity zero. `Vector<A>` and `Array<A, N>` each expose one type
+argument, `A`. [Rebinding](fp/internal/meta/rebind.h) an `Array<int, 3>` to
+`double` gives `Array<double, 3>`. The same rules apply when you spell these
+types with their standard names.
 
 The free factory `pure<F>(x)` normalises the input type `T` when it chooses
 `F<cast<T>>`. For a non-character pointer `T*`, `pure<F>(p)` returns

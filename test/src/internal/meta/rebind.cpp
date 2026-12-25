@@ -8,6 +8,9 @@
 
 #include <concepts>
 
+using fp::data::Array;
+using fp::data::String;
+using fp::data::Vector;
 using fp::internal::meta::is_same_f;
 using fp::internal::meta::IsSameF;
 using fp::internal::meta::rebind;
@@ -63,6 +66,21 @@ TEST(Internal_Meta_Rebind, replaces_every_argument_of_a_variadic_template) {
     static_assert(std::same_as<Result, Pack<bool, F<int>, const double&>>);
 }
 
+TEST(Internal_Meta_Rebind, replaces_only_the_vector_element) {
+    using Result = rebind<const Vector<int>&, String>;
+    static_assert(std::same_as<Result, Vector<String>>);
+    static_assert(IsSameF<Vector<int>, Result>);
+}
+
+TEST(Internal_Meta_Rebind, preserves_the_array_extent) {
+    using FA = Array<int, 3>;
+    static_assert(std::same_as<rebind<FA, double>, Array<double, 3>>);
+    static_assert(std::same_as<rebind<Array<int, 0>, bool>, Array<bool, 0>>);
+    static_assert(IsSameF<FA, Array<double, 3>>);
+    static_assert(!IsSameF<FA, Array<int, 4>>);
+    static_assert(!IsSameF<FA, Vector<int>>);
+}
+
 TEST(Internal_Meta_Rebind, compares_only_the_outer_constructor) {
     static_assert(IsSameF<F<int>, F<int>>);
     static_assert(IsSameF<F<int>, F<double>>);
@@ -91,6 +109,7 @@ TEST(Internal_Meta_Rebind, compares_variadic_templates_across_arities) {
 
 TEST(Internal_Meta_Rebind, rejects_plain_types) {
     static_assert(!IsSameF<int, int>);
+    static_assert(!IsSameF<String, String>);
     static_assert(!IsSameF<int, double>);
     static_assert(!IsSameF<int, F<int>>);
     static_assert(!IsSameF<F<int>, int>);

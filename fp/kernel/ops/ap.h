@@ -32,7 +32,8 @@ constexpr auto ap(FFn&& ff) -> auto {
            ) -> decltype(auto)
                requires meta::IsArrow<
                           meta::type_arg<FFn, meta::applied_arity<FFn>>,
-                          meta::type_arg<F<Args...>, sizeof...(Args)>>
+                          meta::type_arg<
+                            F<Args...>, meta::applied_arity<F<Args...>>>>
                      && requires(
                           const std::remove_cvref_t<FFn>& ff_arg,
                           const F<Args...>& fa_arg

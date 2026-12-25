@@ -13,12 +13,22 @@
 
 #include <array>
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <tuple>
 #include <variant>
 #include <vector>
 
 namespace fp::data {
+
+template <typename A>
+using Alloc = std::allocator<A>;
+
+template <typename A, std::size_t N>
+using Array = std::array<A, N>;
+
+template <typename A, std::size_t Rows, std::size_t Cols>
+using Matrix = Array<Array<A, Cols>, Rows>;
 
 namespace __internal {
     struct Nothing final {
@@ -32,21 +42,15 @@ using Null = std::nullptr_t;
 template <typename A>
 using Ptr = const A*;
 
-using Unit = std::monostate;
+using String = std::basic_string<char, std::char_traits<char>, Alloc<char>>;
 
 template <typename... Ts>
 using Tuple = std::tuple<Ts...>;
 
-using String = std::string;
+using Unit = std::monostate;
 
 template <typename A>
-using Vector = std::vector<A>;
-
-template <typename A, std::size_t N>
-using Array = std::array<A, N>;
-
-template <typename A, std::size_t Rows, std::size_t Cols>
-using Matrix = Array<Array<A, Cols>, Rows>;
+using Vector = std::vector<A, Alloc<A>>;
 
 }  // namespace fp::data
 

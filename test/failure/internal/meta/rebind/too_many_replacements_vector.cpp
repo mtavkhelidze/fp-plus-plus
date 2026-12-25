@@ -1,0 +1,10 @@
+/**
+ * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
+ * SPDX-License-Identifier: MIT
+ */
+
+#include <fp/fp.h>
+
+using fp::internal::meta::rebind;
+
+using A = rebind<fp::Vector<int>, bool, double>;  // @fail constraint

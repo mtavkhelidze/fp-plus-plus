@@ -11,6 +11,8 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
+#include <fp/data/types.h>
+
 #include <cstddef>
 #include <tuple>
 #include <type_traits>
@@ -28,9 +30,27 @@ namespace __internal {
         static constexpr std::size_t arity = sizeof...(Args);
         using args = std::tuple<Args...>;
     };
+
+    // String is an atomic value, just like int.
+    template <>
+    struct __applied<data::String> {
+        static constexpr std::size_t arity = 0;
+    };
+
+    template <typename A>
+    struct __applied<data::Vector<A>> {
+        static constexpr std::size_t arity = 1;
+        using args = std::tuple<A>;
+    };
+
+    template <typename A, std::size_t N>
+    struct __applied<data::Array<A, N>> {
+        static constexpr std::size_t arity = 1;
+        using args = std::tuple<A>;
+    };
 }  // namespace __internal
 
-/// Count the outer type arguments of F<Args...>, including defaulted ones.
+/// Count the outer FP++ type arguments. Generic templates include defaults.
 template <typename FA>
 inline constexpr std::size_t applied_arity =
   __internal::__applied<std::remove_cvref_t<FA>>::arity;

@@ -19,11 +19,14 @@
 #include <concepts>
 
 namespace fp::kernel::traits {
+// Stop after a unary match. A defaulted second parameter may reject Unit.
 template <template <typename...> typename F>
-inline constexpr bool is_functor = requires(F<data::Unit> fa) {
-    core::Functor<F>::map([](auto x) -> auto { return x; })(fa);
-} || requires(F<data::Unit, data::Unit> fa) {
-    core::Functor<F>::map([](auto x) -> auto { return x; })(fa);
+inline constexpr bool is_functor = requires {
+    requires requires(F<data::Unit> fa) {
+        core::Functor<F>::map([](auto x) -> auto { return x; })(fa);
+    } || requires(F<data::Unit, data::Unit> fa) {
+        core::Functor<F>::map([](auto x) -> auto { return x; })(fa);
+    };
 };
 
 template <template <typename...> typename F>

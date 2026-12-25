@@ -9,6 +9,7 @@
 #include <concepts>
 #include <initializer_list>
 
+using namespace fp::data;
 using namespace fp::internal::meta::applied;
 
 namespace {
@@ -52,6 +53,32 @@ TEST(Internal_Meta_Applied, counts_defaulted_arguments) {
     static_assert(applied_arity<WithDefault<int>> == 2);
     static_assert(is_binary_applied<WithDefault<int>>);
     static_assert(!is_unary_applied<WithDefault<int>>);
+}
+
+TEST(Internal_Meta_Applied, treats_string_as_an_atomic_type) {
+    static_assert(applied_arity<String> == 0);
+    static_assert(!is_applied<const String&>);
+    static_assert(std::same_as<type_arg<F<String>>, String>);
+}
+
+TEST(Internal_Meta_Applied, vector_exposes_only_its_element_type) {
+    static_assert(applied_arity<Vector<int>> == 1);
+    static_assert(is_unary_applied<const Vector<int>&>);
+    static_assert(std::same_as<type_arg<Vector<int>>, int>);
+    static_assert(std::same_as<type_arg<Vector<String>, 1>, String>);
+}
+
+TEST(Internal_Meta_Applied, array_exposes_its_element_type_at_any_extent) {
+    static_assert(applied_arity<Array<int, 3>> == 1);
+    static_assert(is_unary_applied<Array<int, 0>>);
+    static_assert(std::same_as<type_arg<const Array<int, 3>&>, int>);
+    static_assert(std::same_as<type_arg<Array<const int, 0>>, const int>);
+}
+
+TEST(Internal_Meta_Applied, the_element_of_a_matrix_is_a_row) {
+    using Rows = Matrix<int, 2, 3>;
+    static_assert(std::same_as<type_arg<Rows>, Array<int, 3>>);
+    static_assert(std::same_as<type_arg<type_arg<Rows>>, int>);
 }
 
 TEST(Internal_Meta_Applied, counts_variadic_arguments) {
