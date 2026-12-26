@@ -42,10 +42,16 @@ using Null = std::nullptr_t;
 template <typename A>
 using Ptr = const A*;
 
+template <typename A>
+using Shared = std::shared_ptr<A>;
+
 using String = std::basic_string<char, std::char_traits<char>, Alloc<char>>;
 
 template <typename... Ts>
 using Tuple = std::tuple<Ts...>;
+
+template <typename A>
+using Unique = std::unique_ptr<A>;
 
 using Unit = std::monostate;
 

@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <concepts>
+#include <memory>
 
 using namespace fp::data;
 
@@ -15,6 +16,17 @@ TEST(Data_Types, ptr_protects_the_immediate_pointee) {
     static_assert(std::same_as<Ptr<void>, const void*>);
     static_assert(std::same_as<Ptr<int*>, int* const*>);
     static_assert(std::same_as<Ptr<const int*>, const int* const*>);
+}
+
+TEST(Data_Types, smart_pointer_aliases_preserve_the_pointee_type) {
+    static_assert(std::same_as<fp::Shared<Unit>, std::shared_ptr<Unit>>);
+    static_assert(
+      std::same_as<fp::Shared<const Unit>, std::shared_ptr<const Unit>>
+    );
+    static_assert(std::same_as<fp::Unique<Unit>, std::unique_ptr<Unit>>);
+    static_assert(
+      std::same_as<fp::Unique<const Unit>, std::unique_ptr<const Unit>>
+    );
 }
 
 TEST(Data_Types, matrix_has_a_fixed_number_of_rows_and_columns) {

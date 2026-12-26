@@ -87,8 +87,10 @@ the `fp::` prefix.
 | `Nothing`               | Class with a deleted default constructor                       | Marks an absent type, such as the unspecified branch of `right(42)` |
 | `Null`                  | `std::nullptr_t`                                               | Type of the literal `nullptr`                                       |
 | `Ptr<A>`                | `const A*`                                                     | Borrowed address with read-only access to the immediate pointee     |
+| `Shared<A>`             | `std::shared_ptr<A>`                                           | Shared ownership                                                    |
 | `String`                | `std::basic_string<char, std::char_traits<char>, Alloc<char>>` | Owned text                                                          |
 | `Tuple<Ts...>`          | `std::tuple<Ts...>`                                            | Values of possibly different types                                  |
+| `Unique<A>`             | `std::unique_ptr<A>`                                           | Exclusive ownership with the default deleter                        |
 | `Unit`                  | `std::monostate`                                               | A single information-free value, written `unit()`                   |
 | `Vector<A>`             | `std::vector<A, Alloc<A>>`                                     | Variable number of elements                                         |
 
@@ -96,6 +98,14 @@ the `fp::` prefix.
 current definitions give exactly `std::string` and `std::vector<A>`.
 You can pass them directly to ordinary C++ interfaces. `Array` keeps its
 elements inline and takes no allocator parameter.
+
+A mango in a `Box` is still a mango. We don't peel it to reach its core.
+Likewise, `cast` treats `Shared<A>` and `Unique<A>` as whole values.
+For example, `cast<Shared<const char*>>` stays `Shared<const char*>`.
+
+Use `Shared<const A>` or `Unique<const A>` for read-only access to the
+pointee. Passing a raw pointer to `Box` never transfers ownership of the
+pointee.
 
 FP++ counts the **outer type arguments** exposed by a type. The default
 rule for a template of types includes defaulted arguments. Explicit
@@ -251,26 +261,25 @@ valid, terminated C string or construct the desired `String` explicitly.
 [`toArray`](../fp/kernel/ops/arrays.h) preserves fixed dimensions. It
 converts elements recursively when it encounters a nested array or
 initializer list. A built-in character buffer counts as one string when
-it is an element. `M`, `N`, `K` and `L` are extents. `Unique` stands for
-`std::unique_ptr<T>` in these rows.
+it is an element. `M`, `N`, `K` and `L` are extents.
 
 | Input to `cast`                                                    | Result                                     |
 | ------------------------------------------------------------------ | ------------------------------------------ |
 | `T[N]`, `const T[N]`                                               | `Array<T, N>`                              |
 | `String[N]`, `char*[N]`, `const char*[N]`, `Array<const char*, N>` | `Array<String, N>`                         |
 | `char[M][N]`                                                       | `Array<String, M>`                         |
-| `Array<std::shared_ptr<T>, N>`                                     | `Array<std::shared_ptr<T>, N>`             |
-| `Array<Unique, N>&&`                                               | `Array<Unique, N>`                         |
+| `Array<Shared<T>, N>`                                              | `Array<Shared<T>, N>`                      |
+| `Array<Unique<T>, N>&&`                                            | `Array<Unique<T>, N>`                      |
 | `Tuple<Ts...>[N]`, `Array<Tuple<Ts...>, N>`                        | `Array<cast<Tuple<Ts...>>, N>`             |
 | `T[M][N]`, `const T[M][N]`                                         | `Matrix<T, M, N>`                          |
 | `Array<Array<T, N>, M>`, `Array<Array<const T, N>, M>`             | `Matrix<T, M, N>`                          |
 | `Array<Array<char, N>, M>`                                         | `Matrix<char, M, N>`                       |
 | `Array<T, N>[M]`, `Array<T[N], M>`                                 | `Matrix<T, M, N>`                          |
 | `char*[M][N]`, `const char*[M][N]`, `char[M][N][K]`                | `Matrix<String, M, N>`                     |
-| `Unique[M][N]`                                                     | `Matrix<Unique, M, N>`                     |
+| `Unique<T>[M][N]`                                                  | `Matrix<Unique<T>, M, N>`                  |
 | `T[M][N][K]`, `Array<Array<Array<T, K>, N>, M>`                    | `Array<Matrix<T, N, K>, M>`                |
 | `T[M][N][K][L]`                                                    | `Array<Array<Matrix<T, K, L>, N>, M>`      |
-| `Unique[M][N][K][L]`                                               | `Array<Array<Matrix<Unique, K, L>, N>, M>` |
+| `Unique<T>[M][N][K][L]`                                            | `Array<Array<Matrix<Unique<T>, K, L>, N>, M>` |
 
 A native array can pass directly to `pure`. For a factory like `right`,
 the input also has to be implicitly convertible to the chosen branch type.
