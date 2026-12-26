@@ -102,12 +102,12 @@ TEST(Internal_Storage_Box, pointer_arrays_copy_addresses_and_preserve_nulls) {
 TEST(Internal_Storage_Box, a_matrix_preserves_row_order_and_owns_its_rows) {
     int input[2][3] = {
       {1, 2, 3},
-      {4, 5, 6}
+      {4, 5, 6},
     };
     const auto box = Box(input);
     input[1][2] = 0;
     const fp::Matrix<int, 2, 3> expected{
-      {{1, 2, 3}, {4, 5, 6}}
+      {{1, 2, 3}, {4, 5, 6}},
     };
     EXPECT_EQ(box.get(), expected);
     EXPECT_EQ(box.get()[1][2], 6);
@@ -131,7 +131,7 @@ TEST(Internal_Storage_Box, moving_mixed_arrays_transfers_each_element) {
 TEST(Internal_Storage_Box, fixed_character_rows_stop_at_their_own_bounds) {
     char text[2][3] = {
       {'a', 'b',  'c'},
-      {'d', '\0', 'e'}
+      {'d', '\0', 'e'},
     };
     const auto rows = Box(text);
     text[0][0] = 'x';
@@ -175,10 +175,10 @@ TEST(Internal_Storage_Box, initializer_lists_keep_fixed_rows_in_order) {
     const auto box = Box(
       std::initializer_list{
         Row{1, 2, 3},
-        Row{4, 5, 6}
+        Row{4, 5, 6},
     }
     );
-    ASSERT_EQ(box.get().size(), 2u);
+    ASSERT_EQ(box.get().size(), 2U);
     EXPECT_EQ(box.get()[0], (Row{1, 2, 3}));
     EXPECT_EQ(box.get()[1], (Row{4, 5, 6}));
 }
@@ -189,10 +189,10 @@ TEST(Internal_Storage_Box, ragged_rows_outlive_their_initializer_lists) {
       std::initializer_list{
         Row{1, 2},
         Row{},
-        Row{3}
+        Row{3},
     }
     );
-    ASSERT_EQ(box.get().size(), 3u);
+    ASSERT_EQ(box.get().size(), 3U);
     EXPECT_EQ(box.get()[0], (fp::Vector{1, 2}));
     EXPECT_TRUE(box.get()[1].empty());
     EXPECT_EQ(box.get()[2], fp::Vector{3});
@@ -253,12 +253,12 @@ TEST(Internal_Storage_Box, reboxing_preserves_the_type_and_shares_storage) {
 
 TEST(Internal_Storage_Box, moving_a_box_leaves_the_source_intact) {
     auto source = Box(42);
-    auto constructed = Box(std::move(source));
+    auto constructed = Box(std::move(source));  // NOLINT
     ASSERT_FALSE(source.empty());
     EXPECT_EQ(&constructed.get(), &source.get());
 
     Box<int> assigned;
-    assigned = std::move(source);
+    assigned = std::move(source);  // NOLINT
     ASSERT_FALSE(source.empty());
     EXPECT_EQ(&assigned.get(), &source.get());
 }
@@ -268,4 +268,20 @@ TEST(Internal_Storage_Box, reboxing_an_empty_box_preserves_its_type) {
     auto copy = Box(Box(empty));
     static_assert(std::same_as<decltype(copy), Box<int>>);
     EXPECT_TRUE(copy.empty());
+}
+
+static auto increment(int x) noexcept -> int { return x + 1; }
+
+TEST(Internal_Storage_Box, stores_a_function_by_address) {
+    const auto box = Box(increment);
+    EXPECT_EQ(box.get(), &increment);
+    EXPECT_EQ(box.get()(41), 42);
+}
+
+TEST(Internal_Storage_Box, preserves_captures_and_generic_calls) {
+    auto add = [offset = 2](auto x) { return x + offset; };
+    const auto box = Box(add);
+    static_assert(std::same_as<decltype(box)::kind, decltype(add)>);
+    EXPECT_EQ(box.get()(40), 42);
+    EXPECT_EQ(box.get()(0.5), 2.5);
 }

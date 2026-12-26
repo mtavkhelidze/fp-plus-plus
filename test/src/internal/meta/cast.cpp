@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <concepts>
+#include <functional>
 #include <initializer_list>
 #include <memory>
 
@@ -305,4 +306,53 @@ TEST(fp_cast, strings_preserve_their_type) {
     static_assert(std::same_as<fp::cast<fp::String>, fp::String>);
     static_assert(std::same_as<fp::cast<const fp::String&>, fp::String>);
     static_assert(std::same_as<fp::cast<fp::String&&>, fp::String>);
+}
+
+// @cast R(Args...) -> R (*)(Args...)
+TEST(fp_cast, functions_and_function_references_decay_to_pointers) {
+    using fp::Unit;
+    using Fn = Unit(Unit);
+    using NoThrow = Unit(Unit) noexcept;
+
+    static_assert(std::same_as<fp::cast<Fn>, Fn*>);
+    static_assert(std::same_as<fp::cast<Fn&>, Fn*>);
+    static_assert(std::same_as<fp::cast<NoThrow&>, NoThrow*>);
+}
+
+TEST(fp_cast, function_pointers_preserve_their_type) {
+    using fp::Unit;
+    using Fn = Unit (*)(Unit);
+    using NoThrow = Unit (*)(Unit) noexcept;
+
+    static_assert(std::same_as<fp::cast<Fn>, Fn>);
+    static_assert(std::same_as<fp::cast<Fn&>, Fn>);
+    static_assert(std::same_as<fp::cast<Fn const&>, Fn>);
+    static_assert(std::same_as<fp::cast<NoThrow>, NoThrow>);
+}
+
+// @cast const U& -> std::decay_t<U>
+TEST(fp_cast, ordinary_classes_preserve_their_type) {
+    struct Value {};
+    struct MoveOnly {
+        std::unique_ptr<fp::Unit> value;
+    };
+    using Nested = fp::Vector<fp::Vector<Value>>;
+    using Result = fp::Either<fp::Unit, Value>;
+    static_assert(std::same_as<fp::cast<const Value&>, Value>);
+    static_assert(std::same_as<fp::cast<MoveOnly&&>, MoveOnly>);
+    static_assert(std::same_as<fp::cast<Nested>, Nested>);
+    static_assert(std::same_as<fp::cast<Result>, Result>);
+}
+
+// @cast Lambda& -> Lambda
+TEST(fp_cast, callable_objects_preserve_their_type) {
+    using Lambda = decltype([](int x) { return x; });
+    static_assert(std::same_as<fp::cast<Lambda&>, Lambda>);
+    static_assert(std::same_as<fp::cast<const std::plus<>&>, std::plus<>>);
+}
+
+// @cast std::function<R(Args...)> -> std::function<R(Args...)>
+TEST(fp_cast, std_function_preserves_its_type) {
+    using Fn = std::function<int(int)>;
+    static_assert(std::same_as<fp::cast<const Fn&>, Fn>);
 }

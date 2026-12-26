@@ -79,18 +79,18 @@ The [type definitions](../fp/data/types.h) live in `fp::data`. Including
 `<fp/fp.h>` makes these names available through `fp`. The tables omit
 the `fp::` prefix.
 
-| Name | Definition | Meaning |
-| --- | --- | --- |
-| `Alloc<A>` | `std::allocator<A>` | Common allocator selected by the library |
-| `Array<A, N>` | `std::array<A, N>` | Fixed number of elements |
-| `Matrix<A, Rows, Cols>` | `Array<Array<A, Cols>, Rows>` | Fixed rows and columns, in indexing order |
-| `Nothing` | Class with a deleted default constructor | Marks an absent type, such as the unspecified branch of `right(42)` |
-| `Null` | `std::nullptr_t` | Type of the literal `nullptr` |
-| `Ptr<A>` | `const A*` | Borrowed address with read-only access to the immediate pointee |
-| `String` | `std::basic_string<char, std::char_traits<char>, Alloc<char>>` | Owned text |
-| `Tuple<Ts...>` | `std::tuple<Ts...>` | Values of possibly different types |
-| `Unit` | `std::monostate` | A single information-free value, written `unit()` |
-| `Vector<A>` | `std::vector<A, Alloc<A>>` | Variable number of elements |
+| Name                    | Definition                                                     | Meaning                                                             |
+| ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `Alloc<A>`              | `std::allocator<A>`                                            | Common allocator selected by the library                            |
+| `Array<A, N>`           | `std::array<A, N>`                                             | Fixed number of elements                                            |
+| `Matrix<A, Rows, Cols>` | `Array<Array<A, Cols>, Rows>`                                  | Fixed rows and columns, in indexing order                           |
+| `Nothing`               | Class with a deleted default constructor                       | Marks an absent type, such as the unspecified branch of `right(42)` |
+| `Null`                  | `std::nullptr_t`                                               | Type of the literal `nullptr`                                       |
+| `Ptr<A>`                | `const A*`                                                     | Borrowed address with read-only access to the immediate pointee     |
+| `String`                | `std::basic_string<char, std::char_traits<char>, Alloc<char>>` | Owned text                                                          |
+| `Tuple<Ts...>`          | `std::tuple<Ts...>`                                            | Values of possibly different types                                  |
+| `Unit`                  | `std::monostate`                                               | A single information-free value, written `unit()`                   |
+| `Vector<A>`             | `std::vector<A, Alloc<A>>`                                     | Variable number of elements                                         |
 
 `Alloc` fixes the allocator for both `String` and `Vector<A>`. The
 current definitions give exactly `std::string` and `std::vector<A>`.
@@ -141,14 +141,14 @@ conversion. Apply the more specific text and pointer rules where relevant.
 
 ### Values and absence
 
-| Input to `cast` | Result |
-| --- | --- |
-| No arguments (`cast<>`), `void`, `const void` | `Nothing` |
-| `Unit` | `Unit` |
-| `decltype(nullptr)` | `Null` |
-| `T`, `T&`, `const T&`, `T&&` | `T` |
-| `String`, `String&&` | `String` |
-| `Vector<Array<T, N>>` | `Vector<Array<T, N>>` |
+| Input to `cast`                               | Result                |
+| --------------------------------------------- | --------------------- |
+| No arguments (`cast<>`), `void`, `const void` | `Nothing`             |
+| `Unit`                                        | `Unit`                |
+| `decltype(nullptr)`                           | `Null`                |
+| `T`, `T&`, `const T&`, `T&&`                  | `T`                   |
+| `String`, `String&&`                          | `String`              |
+| `Vector<Array<T, N>>`                         | `Vector<Array<T, N>>` |
 
 `void` supplies no value. `unit()` supplies a value you can put in a
 context, as `discard` does. `nullptr` supplies a value of yet another type.
@@ -165,14 +165,40 @@ source = 0;
 assert(fp::extract(sample) == 42);
 ```
 
+### Functions and callable objects
+
+For a function `Fn`, passing its name and passing its address give the
+same stored type. The pointer preserves the signature, including `noexcept`.
+Callable objects follow the ordinary class rule. A generic lambda keeps
+its closure type, so the caller can still use it with different arguments.
+
+| Input to `cast`                                               | Result                      |
+| ------------------------------------------------------------- | --------------------------- |
+| `Fn`, `Fn&`, `Fn*` for a function type `Fn`                   | `Fn*`                       |
+| `const U&` for an ordinary class, including a function object | `U`                         |
+| `Lambda&`                                                     | `Lambda`                    |
+| `std::function<R(Args...)>`                                   | `std::function<R(Args...)>` |
+
+```cpp
+auto make_unit = fp::pure<Reading>(fp::unit);
+static_assert(std::same_as<decltype(make_unit), Reading<fp::Unit (*)() noexcept>>);
+assert(fp::extract(make_unit)() == fp::unit());
+
+auto add = [offset = 2](auto x) { return x + offset; };
+auto stored = fp::pure<Reading>(add);
+static_assert(std::same_as<decltype(stored), Reading<decltype(add)>>);
+assert(fp::extract(stored)(40) == 42);
+assert(fp::extract(stored)(0.5) == 2.5);
+```
+
 ### Raw pointer access
 
-| Input to `cast` | Result |
-| --- | --- |
-| `T*`, `const T*`, `T* const&&` | `Ptr<T>` |
-| `void*` | `Ptr<void>` |
-| `T**` | `Ptr<T*>`, equivalent to `T* const*` |
-| `T* (*)[N]` | `Ptr<T*[N]>` |
+| Input to `cast`                | Result                               |
+| ------------------------------ | ------------------------------------ |
+| `T*`, `const T*`, `T* const&&` | `Ptr<T>`                             |
+| `void*`                        | `Ptr<void>`                          |
+| `T**`                          | `Ptr<T*>`, equivalent to `T* const*` |
+| `T* (*)[N]`                    | `Ptr<T*[N]>`                         |
 
 The pointer rule copies an address and applies `Ptr` **once**. The caller
 must keep the pointee alive. Other writable references can change it.
@@ -196,11 +222,11 @@ For a single `int*`, `pure<Reading>(p)` stores `Ptr<int>`. The explicit
 
 ### Character pointers and buffers
 
-| Input to `cast` | Result |
-| --- | --- |
-| `char*`, `const char*` | `String` |
-| `char[N]`, `const char[N]`, `const char[]` | `String` |
-| `Array<char, N>` | `Array<char, N>` |
+| Input to `cast`                            | Result           |
+| ------------------------------------------ | ---------------- |
+| `char*`, `const char*`                     | `String`         |
+| `char[N]`, `const char[N]`, `const char[]` | `String`         |
+| `Array<char, N>`                           | `Array<char, N>` |
 
 When `pure<Reading>` stores a C string, it copies up to the first null character.
 A pointer or an array of unknown bound requires a terminator. A null
@@ -228,23 +254,23 @@ initializer list. A built-in character buffer counts as one string when
 it is an element. `M`, `N`, `K` and `L` are extents. `Unique` stands for
 `std::unique_ptr<T>` in these rows.
 
-| Input to `cast` | Result |
-| --- | --- |
-| `T[N]`, `const T[N]` | `Array<T, N>` |
-| `String[N]`, `char*[N]`, `const char*[N]`, `Array<const char*, N>` | `Array<String, N>` |
-| `char[M][N]` | `Array<String, M>` |
-| `Array<std::shared_ptr<T>, N>` | `Array<std::shared_ptr<T>, N>` |
-| `Array<Unique, N>&&` | `Array<Unique, N>` |
-| `Tuple<Ts...>[N]`, `Array<Tuple<Ts...>, N>` | `Array<cast<Tuple<Ts...>>, N>` |
-| `T[M][N]`, `const T[M][N]` | `Matrix<T, M, N>` |
-| `Array<Array<T, N>, M>`, `Array<Array<const T, N>, M>` | `Matrix<T, M, N>` |
-| `Array<Array<char, N>, M>` | `Matrix<char, M, N>` |
-| `Array<T, N>[M]`, `Array<T[N], M>` | `Matrix<T, M, N>` |
-| `char*[M][N]`, `const char*[M][N]`, `char[M][N][K]` | `Matrix<String, M, N>` |
-| `Unique[M][N]` | `Matrix<Unique, M, N>` |
-| `T[M][N][K]`, `Array<Array<Array<T, K>, N>, M>` | `Array<Matrix<T, N, K>, M>` |
-| `T[M][N][K][L]` | `Array<Array<Matrix<T, K, L>, N>, M>` |
-| `Unique[M][N][K][L]` | `Array<Array<Matrix<Unique, K, L>, N>, M>` |
+| Input to `cast`                                                    | Result                                     |
+| ------------------------------------------------------------------ | ------------------------------------------ |
+| `T[N]`, `const T[N]`                                               | `Array<T, N>`                              |
+| `String[N]`, `char*[N]`, `const char*[N]`, `Array<const char*, N>` | `Array<String, N>`                         |
+| `char[M][N]`                                                       | `Array<String, M>`                         |
+| `Array<std::shared_ptr<T>, N>`                                     | `Array<std::shared_ptr<T>, N>`             |
+| `Array<Unique, N>&&`                                               | `Array<Unique, N>`                         |
+| `Tuple<Ts...>[N]`, `Array<Tuple<Ts...>, N>`                        | `Array<cast<Tuple<Ts...>>, N>`             |
+| `T[M][N]`, `const T[M][N]`                                         | `Matrix<T, M, N>`                          |
+| `Array<Array<T, N>, M>`, `Array<Array<const T, N>, M>`             | `Matrix<T, M, N>`                          |
+| `Array<Array<char, N>, M>`                                         | `Matrix<char, M, N>`                       |
+| `Array<T, N>[M]`, `Array<T[N], M>`                                 | `Matrix<T, M, N>`                          |
+| `char*[M][N]`, `const char*[M][N]`, `char[M][N][K]`                | `Matrix<String, M, N>`                     |
+| `Unique[M][N]`                                                     | `Matrix<Unique, M, N>`                     |
+| `T[M][N][K]`, `Array<Array<Array<T, K>, N>, M>`                    | `Array<Matrix<T, N, K>, M>`                |
+| `T[M][N][K][L]`                                                    | `Array<Array<Matrix<T, K, L>, N>, M>`      |
+| `Unique[M][N][K][L]`                                               | `Array<Array<Matrix<Unique, K, L>, N>, M>` |
 
 A native array can pass directly to `pure`. For a factory like `right`,
 the input also has to be implicitly convertible to the chosen branch type.
@@ -267,13 +293,13 @@ assert(fp::extract(captured)[1][2] == 6);
 initializer list into owned storage. Every list supplies one dynamic
 dimension. Each array still supplies a fixed one.
 
-| Input to `cast` | Result |
-| --- | --- |
-| `std::initializer_list<T>` | `Vector<T>` |
-| `std::initializer_list<const char*>` | `Vector<String>` |
-| `std::initializer_list<Tuple<Ts...>>` | `Vector<cast<Tuple<Ts...>>>` |
-| `std::initializer_list<Array<T, N>>` | `Vector<Array<T, N>>` |
-| `std::initializer_list<std::initializer_list<T>>` | `Vector<Vector<T>>` |
+| Input to `cast`                                   | Result                       |
+| ------------------------------------------------- | ---------------------------- |
+| `std::initializer_list<T>`                        | `Vector<T>`                  |
+| `std::initializer_list<const char*>`              | `Vector<String>`             |
+| `std::initializer_list<Tuple<Ts...>>`             | `Vector<cast<Tuple<Ts...>>>` |
+| `std::initializer_list<Array<T, N>>`              | `Vector<Array<T, N>>`        |
+| `std::initializer_list<std::initializer_list<T>>` | `Vector<Vector<T>>`          |
 
 ```cpp
 using Numbers = std::initializer_list<int>;

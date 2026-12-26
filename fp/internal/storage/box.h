@@ -51,12 +51,16 @@ struct alignas(16) Box {
     // @cast String -> String
     // @cast String&& -> String
     // @cast Vector<Array<T, N>> -> Vector<Array<T, N>>
+    // @cast const U& -> std::decay_t<U>
+    // @cast Lambda& -> Lambda
+    // @cast std::function<R(Args...)> -> std::function<R(Args...)>
     explicit Box(const T& value) : data(std::make_shared<const T>(value)) {}
 
     // @cast Array<std::unique_ptr<T>, N>&& -> Array<std::unique_ptr<T>, N>
     template <meta::array::IsFixedArray A>
         requires std::same_as<A, T>
-    explicit Box(A&& xs) : data(std::make_shared<const T>(std::move(xs))) {}
+    explicit Box(A&& xs)
+        : data(std::make_shared<const T>(std::forward<A>(xs))) {}
 
     template <meta::array::IsFixedArray A>
     explicit Box(A&& xs)
@@ -92,6 +96,11 @@ struct alignas(16) Box {
 // @cast const void -> Nothing
 // @cast cast<> -> Nothing
 Box() -> Box<data::Nothing>;
+
+// @cast R(Args...) -> R (*)(Args...)
+template <typename Fn>
+    requires std::is_function_v<Fn>
+Box(const Fn&) -> Box<Fn*>;
 
 // The pointer guide preserves the bound of the array it points to.
 // @cast T * -> Ptr<T>
