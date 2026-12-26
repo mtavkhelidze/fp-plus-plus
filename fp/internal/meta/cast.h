@@ -19,9 +19,9 @@
 
 namespace fp::internal::meta {
 namespace __internal {
-    template <typename... Args>
+    template <typename A>
     struct __cast {
-        using type = decltype(storage::Box(std::declval<Args>()...))::kind;
+        using type = decltype(storage::Box(std::declval<A>()))::kind;
     };
 
     template <typename A>
@@ -31,8 +31,8 @@ namespace __internal {
     };
 }  // namespace __internal
 
-template <typename... Args>
-using cast = __internal::__cast<Args...>::type;
+template <typename A = void>
+using cast = __internal::__cast<A>::type;
 }  // namespace fp::internal::meta
 
 #endif  // __FP_INTERNAL_META_CAST_H

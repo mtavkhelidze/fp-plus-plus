@@ -131,8 +131,8 @@ and exposes `A` as `Box<A>::kind`. Two steps use the same deduction rules.
   instead uses the specified `A`. In either case, the selected constructor
   must successfully create the stored value.
 
-`Box(a, b)` has no matching constructor. To store a pair, construct one
-`Tuple` and pass it to `Box`. Its elements keep their declared types.
+Each populated box holds one value. To store a pair, use
+`Box(Tuple{a, b})`. The tuple keeps its element types.
 See [where conversion stops](type-system.md#where-conversion-stops).
 
 The following example compares an inferred pointer type with an explicit

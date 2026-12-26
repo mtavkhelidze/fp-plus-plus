@@ -290,10 +290,10 @@ static_assert(!meta::string::IsCStr<char**>);
 [Examples](../test/src/internal/meta/cast.cpp) ·
 [Mapping reference](type-system.md#cast-reference)
 
-`cast<Args...>` normally asks for the stored `kind` of the box deduced
-from hypothetical arguments. A single `void` argument, including its
-cv-qualified forms, maps directly to `Nothing`. Empty deduction also
-gives `Nothing`. No object is constructed by the alias.
+`cast<A>` takes one type and asks which `kind` a box would deduce from
+a value of that type. No object is constructed. The default argument is
+`void`, so `cast<>`, `cast<void>` and cv-qualified forms of `void` all
+give `Nothing`. To group values, pass a single tuple type.
 
 ```cpp
 static_assert(std::same_as<fp::cast<>, fp::Nothing>);
