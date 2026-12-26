@@ -3,4 +3,10 @@
  SPDX-License-Identifier: MIT
 -->
 
-We test typeclass instance methods here.
+# Mixin tests
+
+Check that methods delegate to the free functions and that the expected
+concepts hold. [WithFunctor](with_functor.cpp) demonstrates a custom
+functor that can map without `pure` or `extract`.
+See the [typeclass HOWTO](../../../../docs/typeclass-howto.md)
+and [testing](../../../../docs/testing.md).

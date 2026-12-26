@@ -1,0 +1,32 @@
+<!--
+ Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
+ SPDX-License-Identifier: MIT
+-->
+
+# AI instructions for FP++
+
+- Modify files only when the user explicitly requests changes. Treat
+  questions, reviews and design discussions as read-only by default.
+- Be laconic. Use direct technical language. Avoid belletristics.
+- Read the relevant [documentation](README.md#documentation), code and
+  tests before proposing changes. Follow the [styleguide](docs/styleguide.md).
+- Challenge incorrect assumptions, including the user's. Cite the code
+  or a reproducible example. State any uncertainty.
+- Discuss architectural decisions explicitly before implementing them.
+- Check the working tree first. Keep edits within scope and preserve
+  unrelated work, including staged changes.
+- Treat [tests](docs/testing.md) as documentation. Show the expected
+  behaviour and, where relevant, the exact result type.
+- Verify changes and report any failures or checks you could not run.
+
+## Documentation conventions
+
+- Keep only two Markdown files at the repository root. `README.md`
+  introduces FP++ and `AGENTS.md` contains AI instructions.
+- Put guides in `docs/`. Use lowercase filenames with hyphens between
+  words, as in `user-manual.md`. List each guide in the
+  [README documentation table](README.md#documentation).
+- Document each topic in one guide and link to it from the others.
+  Keep the guides in sync with the implementation.
+- Keep temporary checklists and open decisions in the Git-ignored
+  `context/` directory. The guides must stand on their own without it.
