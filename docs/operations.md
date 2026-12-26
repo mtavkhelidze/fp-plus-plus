@@ -357,7 +357,33 @@ corresponding branch's const reference. For native arrays, convert first
 with `toArray`. When passing text to `Either`, supply a valid C string or
 an owned `String`.
 
-`fmap` maps a Right and preserves a Left, even when the result type changes.
+### Which branch can change type?
+
+An operation on one branch of `Either<L, R>` may change only that
+branch's type. The opposite type stays **exactly** the same, even when
+the operation skips its function.
+
+| Operation | Input | Result |
+| --- | --- | --- |
+| Right only | `Either<L, A>` | `Either<L, B>` |
+| Left only | `Either<A, R>` | `Either<B, R>` |
+
+Changing both types requires an explicit transformation of both branches.
+FP++ never implicitly widens the opposite type.
+
+`fmap` maps a Right and preserves a Left. Both calls below produce
+`Either<String, double>`, although only the first invokes `halve`.
+
+```cpp
+auto halve = [](int n) { return n / 2.0; };
+auto half = fmap(halve)(ok);
+auto error = fmap(halve)(bad);
+static_assert(std::same_as<decltype(half), Either<String, double>>);
+static_assert(std::same_as<decltype(error), Either<String, double>>);
+assert(is_right(half));
+assert(is_left(error));
+```
+
 The same right-biased behaviour applies to `as`, `discard` and `fproduct`.
 `ap` requires matching left types. When both arguments are Left, the
 function-side Left wins. To consume the result, use the member
@@ -378,8 +404,14 @@ const auto missingFunction = left<Transform>("no function");
 assert(show(ap(missingFunction)(bad)) == "no function");
 ```
 
-`Either` supplies specialised free-function dispatch for `fmap` and `ap`.
-It has no `.map()`, `.ap()` or `flatMap` support. See the
+For right-biased `flatMap`, the rule requires a function
+`A -> Either<L, B>` for an input `Either<L, A>`. For example, a function
+returning `Either<bool, double>` cannot propagate a `String` error from
+`Either<String, int>`.
+
+FP++ supplies free `fmap` and `ap` for `Either`. The branch rule describes
+the contract. The current API has no `Either` support for `flatMap`,
+`leftMap`, `bimap`, `.map()` or `.ap()`. See the
 [Either tests](../test/src/data/either.cpp).
 
 ## Arrays and lists

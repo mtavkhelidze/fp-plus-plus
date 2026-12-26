@@ -122,7 +122,7 @@ static_assert(!meta::IsSameF<fp::String, fp::String>);
 [`HasMap`](../fp/kernel/traits/is_functor.h) computes its expected
 method result by passing an already normalised type to `rebind`.
 [`HasAp`](../fp/kernel/traits/is_applicative.h) uses it to construct a
-function context for its method probe. `IsSameF` feeds the Kleisli test.
+function context for its method probe.
 
 ## Arrow
 
@@ -167,8 +167,14 @@ a const-callable function for that path.
 [Examples](../test/src/internal/meta/kleisli.cpp)
 
 `is_kleisli_arrow<F, Fn, A>` and `IsKleisliArrow` recognise a function
-of shape `A -> F<B>`. First check `IsArrow<Fn, A>`, then compare its
-result with `F<A>` using `IsSameF`. The payload can change.
+of shape `A -> F<B>`. The function must accept `const A&`, and the
+compiler must be able to deduce `B` by matching the result against
+`F<B>`. The check never forms `F<A>`.
+
+The predicate removes outer cv/ref qualifiers from the result for this
+comparison only. It uses `std::type_identity` to match types without
+constructing or converting a value. The concept also names `IsArrow`
+directly so overload resolution can recognise the more specific constraint.
 
 ```cpp
 using Next = F<double> (*)(int);
@@ -177,22 +183,36 @@ static_assert(meta::IsKleisliArrow<F, Next, int>);
 static_assert(!meta::IsKleisliArrow<F, Other, int>);
 ```
 
+For example, a function can take a `double` and return an integer
+context even though that context cannot hold a `double`.
+
+```cpp
+template <std::integral T>
+struct Integer {};
+
+using Round = Integer<int> (*)(double);
+static_assert(meta::IsKleisliArrow<Integer, Round, double>);
+```
+
 [`flatMap`](../fp/kernel/ops/flatMap.h) checks the supplied function.
 [`IsMonad`](../fp/kernel/traits/is_monad.h) probes a function from
-`Unit` to `F<String>`. The check describes the outer constructor.
-Here is the current limitation for a partially applied binary template.
+`Unit` to `F<String>`. An alias can fix one argument of a binary
+template. In the following example only the right type may change.
 
 ```cpp
 template <typename A>
 using Result = fp::Either<fp::String, A>;
 
-using ChangesError = fp::Either<double, int> (*)(int);
-static_assert(meta::IsKleisliArrow<Result, ChangesError, int>);
+using KeepsError = fp::Either<fp::String, double> (*)(int);
+using ChangesError = fp::Either<bool, double> (*)(int);
+static_assert(meta::IsKleisliArrow<Result, KeepsError, int>);
+static_assert(!meta::IsKleisliArrow<Result, ChangesError, int>);
 ```
 
-Both results have outer constructor `Either`. The check cannot distinguish
-the fixed error types `String` and `double`. The free [`flatMap` operation](operations.md#sequencing)
-accepts unary constructors only. It cannot sequence `Either` values.
+Both results have outer constructor `Either`, but only the first matches
+`Result<double>`. This enforces the [branch type rule](operations.md#which-branch-can-change-type).
+The free [`flatMap` operation](operations.md#sequencing) still accepts
+unary constructors only. It cannot sequence `Either` values.
 
 ## Array
 
@@ -201,11 +221,11 @@ accepts unary constructors only. It cannot sequence `Either` values.
 
 The predicates remove outer cv/ref qualifiers without decaying arrays.
 
-| Predicate and concept | Meaning |
-| --- | --- |
-| `is_fixed_array`, `IsFixedArray` | A bounded native array or `std::array`. |
-| `is_init_list`, `IsInitList` | A `std::initializer_list`. |
-| `is_array_like`, `IsArrayLike` | Either of the above, expressed as a disjunction of the two concepts. |
+| Predicate and concept            | Meaning                                                              |
+| -------------------------------- | -------------------------------------------------------------------- |
+| `is_fixed_array`, `IsFixedArray` | A bounded native array or `std::array`.                              |
+| `is_init_list`, `IsInitList`     | A `std::initializer_list`.                                           |
+| `is_array_like`, `IsArrayLike`   | Either of the above, expressed as a disjunction of the two concepts. |
 
 ```cpp
 static_assert(meta::array::IsFixedArray<const int (&)[3]>);

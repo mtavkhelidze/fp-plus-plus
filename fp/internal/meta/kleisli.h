@@ -12,17 +12,19 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/internal/meta/arrow.h>
-#include <fp/internal/meta/rebind.h>
+
+#include <type_traits>
 
 namespace fp::internal::meta::kleisli {
 
+// Fn :: A -> F<B>
 template <template <typename> typename F, typename Fn, typename A>
-inline constexpr bool is_kleisli_arrow = requires {
-    requires arrow::IsArrow<Fn, A> && IsSameF<arrow::arrow_result<Fn, A>, F<A>>;
-};
+inline constexpr bool is_kleisli_arrow = requires(
+  std::type_identity<std::remove_cvref_t<arrow::arrow_result<Fn, A>>> result
+) { []<typename B>(std::type_identity<F<B>>) -> auto {}(result); };
 
 template <template <typename> typename F, typename Fn, typename A>
-concept IsKleisliArrow = is_kleisli_arrow<F, Fn, A>;
+concept IsKleisliArrow = arrow::IsArrow<Fn, A> && is_kleisli_arrow<F, Fn, A>;
 
 }  // namespace fp::internal::meta::kleisli
 
