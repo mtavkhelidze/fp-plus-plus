@@ -23,17 +23,17 @@ namespace fp::kernel::ops {
 constexpr auto fmap = []<typename Fn>(Fn&& f) -> auto {
     namespace meta = internal::meta;
 
-    return
-      [f = std::forward<Fn>(
-         f
-       )]<template <typename...> typename F, typename... Args>(
-        const F<Args...>& fa
-      ) -> decltype(auto)
-          requires(
-            meta::IsArrow<
-              Fn, meta::type_arg<F<Args...>, meta::applied_arity<F<Args...>>>>
-            && kernel::traits::IsFunctor<F>
-          )
+    return [f = std::forward<Fn>(
+              f
+            )]<template <typename...> typename F, typename... Args>(
+             const F<Args...>& fa
+           ) -> decltype(auto)
+               requires(
+                 meta::arrow::IsArrow<
+                   Fn, meta::applied::type_arg<
+                         F<Args...>, meta::applied::applied_arity<F<Args...>>>>
+                 && kernel::traits::IsFunctor<F>
+               )
     { return core::Functor<F>::map(f)(fa); };
 };
 

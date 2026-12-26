@@ -28,15 +28,15 @@ template <typename FA>
 concept HasExtract = requires(FA fa) {
     {
         FA::extract(fa)
-    } -> std::same_as<
-      const internal::meta::type_arg<FA, internal::meta::applied_arity<FA>>&>;
+    } -> std::same_as<const internal::meta::applied::type_arg<
+      FA, internal::meta::applied::applied_arity<FA>>&>;
 };
 
 template <typename FA>
-concept HasPure = requires(
-  internal::meta::type_arg<FA, internal::meta::applied_arity<FA>> arg
-) {
-    { FA::pure(arg) } -> std::same_as<FA>;
-};
+concept HasPure =
+  requires(internal::meta::applied::
+             type_arg<FA, internal::meta::applied::applied_arity<FA>> arg) {
+      { FA::pure(arg) } -> std::same_as<FA>;
+  };
 }  // namespace fp::kernel::traits
 #endif  // __FP_KERNEL_TRAITS_IS_PURE_H

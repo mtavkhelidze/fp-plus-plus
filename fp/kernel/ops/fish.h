@@ -22,16 +22,19 @@ template <typename FFn>
 constexpr auto fish(FFn&& ffn) {
     namespace meta = internal::meta;
 
-    return [ffn = std::forward<FFn>(ffn)]<typename FGn>(
-             FGn&& fgn
-           ) -> decltype(auto) {
-        return [ffn, fgn]<typename A, typename FB = meta::arrow_result<FFn, A>>(
-                 const A& a
-               ) -> decltype(auto)
-                   requires meta::IsArrow<
-                     FGn, meta::type_arg<FB, meta::applied_arity<FB>>>
-        { return fgn(extract(ffn(a))); };
-    };
+    return
+      [ffn =
+         std::forward<FFn>(ffn)]<typename FGn>(FGn&& fgn) -> decltype(auto) {
+          return
+            [ffn,
+             fgn]<typename A, typename FB = meta::arrow::arrow_result<FFn, A>>(
+              const A& a
+            ) -> decltype(auto)
+                requires meta::arrow::IsArrow<
+                  FGn,
+                  meta::applied::type_arg<FB, meta::applied::applied_arity<FB>>>
+          { return fgn(extract(ffn(a))); };
+      };
 };
 }  // namespace fp::kernel::ops
 #endif  // __FP_KERNEL_OPS_FISH_H

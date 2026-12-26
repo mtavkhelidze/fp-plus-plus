@@ -25,19 +25,21 @@ template <typename FFn>
 constexpr auto ap(FFn&& ff) -> auto {
     namespace meta = internal::meta;
 
-    return [ff = std::forward<FFn>(
-              ff
-            )]<template <typename...> typename F, typename... Args>(
-             const F<Args...>& fa
-           ) -> decltype(auto)
-               requires meta::IsArrow<
-                          meta::type_arg<FFn, meta::applied_arity<FFn>>,
-                          meta::type_arg<
-                            F<Args...>, meta::applied_arity<F<Args...>>>>
-                     && requires(
-                          const std::remove_cvref_t<FFn>& ff_arg,
-                          const F<Args...>& fa_arg
-                     ) { core::Applicative<F>::ap(ff_arg)(fa_arg); }
+    return
+      [ff = std::forward<FFn>(
+         ff
+       )]<template <typename...> typename F, typename... Args>(
+        const F<Args...>& fa
+      ) -> decltype(auto)
+          requires meta::arrow::IsArrow<
+                     meta::applied::type_arg<
+                       FFn, meta::applied::applied_arity<FFn>>,
+                     meta::applied::type_arg<
+                       F<Args...>, meta::applied::applied_arity<F<Args...>>>>
+                && requires(
+                     const std::remove_cvref_t<FFn>& ff_arg,
+                     const F<Args...>& fa_arg
+                ) { core::Applicative<F>::ap(ff_arg)(fa_arg); }
     { return core::Applicative<F>::ap(ff)(fa); };
 };
 }  // namespace fp::kernel::ops

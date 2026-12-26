@@ -19,10 +19,4 @@
 #include <fp/internal/meta/rebind.h>
 #include <fp/internal/meta/string.h>
 
-namespace fp::internal::meta {
-using namespace applied;
-using namespace arrow;
-using namespace kleisli;
-}  // namespace fp::internal::meta
-
 #endif  // __FP_INTERNAL_META_META_H

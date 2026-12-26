@@ -71,8 +71,8 @@ struct Functor<app::Sample> {
     static auto map(Fn&& f) {
         return [f = std::forward<Fn>(f)]<typename A>(
             const app::Sample<A>& fa
-        ) requires internal::meta::IsArrow<Fn, A> {
-            using B = internal::meta::arrow_result<Fn, A>;
+        ) requires internal::meta::arrow::IsArrow<Fn, A> {
+            using B = internal::meta::arrow::arrow_result<Fn, A>;
             return app::Sample<fp::cast<B>>{std::invoke(f, fa.payload)};
         };
     }

@@ -112,7 +112,7 @@ where an operation chooses a payload.
 
 ```cpp
 using fp::internal::meta::rebind;
-using fp::internal::meta::type_arg;
+using fp::internal::meta::applied::type_arg;
 
 using Raw = rebind<Reading<int>, int[3]>;
 using Normalised = rebind<Reading<int>, fp::cast<int[3]>>;

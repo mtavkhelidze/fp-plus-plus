@@ -17,12 +17,11 @@ operation inspect a type without silently changing it.
 
 ## Namespaces and examples
 
-Include `<fp/fp.h>`. These tools are implementation details used by
-library authors. `fp::cast` is also exposed directly to callers.
 [meta.h](../fp/internal/meta/meta.h) includes all seven tool headers.
-It imports `applied`, `arrow` and `kleisli` into `fp::internal::meta`.
-`rebind`, `IsSameF` and `cast` already live there. Array and string
-predicates stay in `meta::array` and `meta::string`, respectively.
+`rebind`, `IsSameF` and `cast` live directly in `fp::internal::meta`.
+The other tools live in `meta::applied`, `meta::array`, `meta::arrow`,
+`meta::kleisli` and `meta::string`. The [umbrella header](../fp/fp.h)
+exposes only `cast` from this group as `fp::cast`.
 
 The examples below form one translation unit. Put the remaining blocks
 after this one. All assertions are checked at compile time.
@@ -60,14 +59,15 @@ empty argument packs have arity zero.
   fail the alias constraint.
 
 ```cpp
-static_assert(meta::is_applied<F<int>>);
-static_assert(meta::is_binary_applied<Pair<double>>);
-static_assert(meta::applied_arity<fp::Tuple<>> == 0);
-static_assert(meta::applied_arity<fp::String> == 0);
-static_assert(meta::is_unary_applied<fp::Vector<int>>);
-static_assert(std::same_as<meta::type_arg<Pair<double>, 2>, int>);
-static_assert(std::same_as<meta::type_arg<const F<const int&>&>, const int&>);
-static_assert(std::same_as<meta::type_arg<fp::Matrix<int, 2, 3>>,
+static_assert(meta::applied::is_applied<F<int>>);
+static_assert(meta::applied::is_binary_applied<Pair<double>>);
+static_assert(meta::applied::applied_arity<fp::Tuple<>> == 0);
+static_assert(meta::applied::applied_arity<fp::String> == 0);
+static_assert(meta::applied::is_unary_applied<fp::Vector<int>>);
+static_assert(std::same_as<meta::applied::type_arg<Pair<double>, 2>, int>);
+static_assert(std::same_as<meta::applied::type_arg<const F<const int&>&>,
+                           const int&>);
+static_assert(std::same_as<meta::applied::type_arg<fp::Matrix<int, 2, 3>>,
                            fp::Array<int, 3>>);
 ```
 
@@ -96,10 +96,12 @@ can vary and the second must be exactly `Unit`.
 template <typename A>
 using WithUnit = Pair<A, fp::Unit>;
 
-static_assert(meta::is_application_of<WithUnit, const Pair<int, fp::Unit>&>);
-static_assert(!meta::IsApplicationOf<WithUnit, Pair<int, bool>>);
-static_assert(meta::IsApplicationOf<fp::Tuple, fp::Tuple<int>>);
-static_assert(!meta::IsApplicationOf<fp::Tuple, fp::Tuple<int, double>>);
+static_assert(meta::applied::is_application_of<WithUnit,
+                                               const Pair<int, fp::Unit>&>);
+static_assert(!meta::applied::IsApplicationOf<WithUnit, Pair<int, bool>>);
+static_assert(meta::applied::IsApplicationOf<fp::Tuple, fp::Tuple<int>>);
+static_assert(!meta::applied::IsApplicationOf<fp::Tuple,
+                                              fp::Tuple<int, double>>);
 ```
 
 Both tuples share an outer constructor, so [`IsSameF`](#rebind) accepts
@@ -161,13 +163,13 @@ which overload the compiler selects.
 ```cpp
 using Read = const int& (*)(const int&);
 using Ignore = void (*)(int);
-static_assert(meta::IsArrow<Read, int>);
-static_assert(std::same_as<meta::arrow_result<Read, int>, const int&>);
-static_assert(!meta::IsArrow<Ignore, int>);
+static_assert(meta::arrow::IsArrow<Read, int>);
+static_assert(std::same_as<meta::arrow::arrow_result<Read, int>, const int&>);
+static_assert(!meta::arrow::IsArrow<Ignore, int>);
 
 using Add = decltype([](int a) { return [a](int b) { return a + b; }; });
-static_assert(meta::IsSparrow<Add, int, int>);
-static_assert(!meta::IsSparrow<int (*)(int, int), int, int>);
+static_assert(meta::arrow::IsSparrow<Add, int, int>);
+static_assert(!meta::arrow::IsSparrow<int (*)(int, int), int, int>);
 ```
 
 `is_sparrow<Fn, A, B>` and `IsSparrow` check a curried function
@@ -203,8 +205,8 @@ valid arrow result, the boolean trait returns `false`.
 ```cpp
 using Next = F<double> (*)(int);
 using Other = fp::Vector<double> (*)(int);
-static_assert(meta::IsKleisliArrow<F, Next, int>);
-static_assert(!meta::IsKleisliArrow<F, Other, int>);
+static_assert(meta::kleisli::IsKleisliArrow<F, Next, int>);
+static_assert(!meta::kleisli::IsKleisliArrow<F, Other, int>);
 ```
 
 For example, a function can take a `double` and return an integer
@@ -215,7 +217,7 @@ template <std::integral T>
 struct Integer {};
 
 using Round = Integer<int> (*)(double);
-static_assert(meta::IsKleisliArrow<Integer, Round, double>);
+static_assert(meta::kleisli::IsKleisliArrow<Integer, Round, double>);
 ```
 
 [`flatMap`](../fp/kernel/ops/flatMap.h) checks the supplied function.
@@ -229,8 +231,8 @@ using Result = fp::Either<fp::String, A>;
 
 using KeepsError = fp::Either<fp::String, double> (*)(int);
 using ChangesError = fp::Either<bool, double> (*)(int);
-static_assert(meta::IsKleisliArrow<Result, KeepsError, int>);
-static_assert(!meta::IsKleisliArrow<Result, ChangesError, int>);
+static_assert(meta::kleisli::IsKleisliArrow<Result, KeepsError, int>);
+static_assert(!meta::kleisli::IsKleisliArrow<Result, ChangesError, int>);
 ```
 
 Both results have outer constructor `Either`, but only the first matches
