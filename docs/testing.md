@@ -192,10 +192,16 @@ using A = type_arg<F<int>, 0>;  // @fail constraint
 ```
 
 The [runner](../test/failure/fail.sh) compiles in C++20 syntax-only mode.
-It requires exactly one marker and one compiler error on the marked line.
-The text following `@fail` must occur literally in the diagnostic. Choose a
-short, distinctive fragment. Compiler notes and echoes of the source line
-cannot satisfy the match. Compiling successfully also fails the test.
+It requires one marker and one error. Choose a short, distinctive fragment
+of the diagnostic. An echo of the source line cannot satisfy the match.
+
+- Use `@fail` for an error on the marked line. The error itself must
+  contain the literal text following the marker.
+- Use `@fail-note` for advice in a constraint diagnostic, as in the
+  [volatile reference test](../test/failure/internal/meta/cast/volatile_reference.cpp).
+  The diagnostic must identify the marked use even when the error occurs
+  in a header. The runner counts GCC's deduction failure heading and
+  the ensuing error as one failure.
 
 Run the suite without CMake, GoogleTest or vcpkg. The runner accepts one
 directory or file relative to `test/failure/` and defaults to `CXX=c++`.

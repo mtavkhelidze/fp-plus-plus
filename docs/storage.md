@@ -131,6 +131,10 @@ and exposes `A` as `Box<A>::kind`. Two steps use the same deduction rules.
   instead uses the specified `A`. In either case, the selected constructor
   must successfully create the stored value.
 
+The class, deduction guides and converting constructors check
+[volatile inputs](type-system.md#volatile-inputs). Even an explicit
+`Box<int>` rejects a `volatile short` before it can convert to `int`.
+
 Each populated box holds one value. To store a pair, use
 `Box(Tuple{a, b})`. The tuple keeps its element types.
 See [where conversion stops](type-system.md#where-conversion-stops).

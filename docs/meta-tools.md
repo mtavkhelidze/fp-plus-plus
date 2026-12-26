@@ -17,8 +17,9 @@ operation inspect a type without silently changing it.
 
 ## Namespaces and examples
 
-[meta.h](../fp/internal/meta/meta.h) includes all seven tool headers.
-`rebind`, `IsSameF` and `cast` live directly in `fp::internal::meta`.
+[meta.h](../fp/internal/meta/meta.h) includes all the tool headers.
+`rebind`, `IsSameF`, `NonVolatile` and `cast` live directly in
+`fp::internal::meta`.
 The other tools live in `meta::applied`, `meta::array`, `meta::arrow`,
 `meta::kleisli` and `meta::string`. The [umbrella header](../fp/fp.h)
 exposes only `cast` from this group as `fp::cast`.
@@ -282,6 +283,24 @@ static_assert(meta::string::IsCStr<const char (&)[6]>);
 static_assert(meta::array::IsFixedArray<const char (&)[6]>);
 static_assert(!meta::string::IsCStr<fp::Array<char, 6>>);
 static_assert(!meta::string::IsCStr<char**>);
+```
+
+## NonVolatile
+
+[volatile.h](../fp/internal/meta/volatile.h) ·
+[Examples](../test/src/internal/meta/volatile.cpp) ·
+[Rejected inputs](../test/failure/internal/storage/box)
+
+`is_non_volatile<A>` and `NonVolatile<A>` check the referred type before
+deduction can discard qualifiers. [Box](storage.md#box-deduction-and-construction)
+uses this check to reject [volatile inputs](type-system.md#volatile-inputs).
+The array and string predicates still classify the input independently.
+
+```cpp
+static_assert(meta::NonVolatile<const int&>);
+static_assert(!meta::NonVolatile<int* volatile&>);
+static_assert(!meta::NonVolatile<fp::Array<volatile int*, 2>>);
+static_assert(meta::NonVolatile<fp::Shared<volatile int>>);
 ```
 
 ## Cast

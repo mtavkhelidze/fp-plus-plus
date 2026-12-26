@@ -17,20 +17,33 @@ fi
 matches_error() {
     awk -v file="$1" '
         FILENAME != "-" {
-            if (sub(/.*\/\/[ \t]*@fail[ \t]+/, "")) {
+            if (match($0, /\/\/[ \t]*@fail(-note)?[ \t]+/)) {
                 markers++
                 line = FNR
-                expected = $0
+                note = index($0, "@fail-note")
+                expected = substr($0, RSTART + RLENGTH)
             }
             next
         }
+        # For a failed constraint the error can be in a library header.
+        note && index($0, file ":" line ":") == 1 && /: (error:|note:| *required from)/ {
+            at_use = 1
+        }
+        note && /: note: |the expression .* evaluated to / && index($0, expected) {
+            advice = 1
+        }
+        # GCC reports a deduction failure heading before the actual error.
+        note && /: error: class template argument deduction failed:$/ { next }
         /: (fatal )?error: / {
             errors++
             if (index($0, file ":" line ":") == 1 && sub(/^.*: error: /, "")) {
                 matched = index($0, expected)
             }
         }
-        END { exit !(markers == 1 && expected != "" && errors == 1 && matched) }
+        END {
+            if (note) matched = at_use && advice
+            exit !(markers == 1 && expected != "" && errors == 1 && matched)
+        }
     ' "$1" -
 }
 
@@ -45,7 +58,7 @@ while IFS= read -r -d '' src; do
         ((passed += 1))
         continue
     else
-        echo "FAIL $src expected one error matching the @fail comment" >&2
+        echo "FAIL $src expected one error matching the marked diagnostic" >&2
         echo "$log" >&2
     fi
     ((failed += 1))

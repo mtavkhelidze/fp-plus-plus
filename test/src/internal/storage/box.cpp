@@ -31,6 +31,10 @@ TEST(Internal_Storage_Box, explicit_boxes_keep_the_declared_pointer_type) {
     static_assert(std::same_as<decltype(box)::kind, int*>);
     static_assert(std::same_as<decltype(box.get()), int* const&>);
     EXPECT_EQ(box.get(), &value);
+
+    int xs[] = {1, 2};
+    const Box<int*> from_array(xs);
+    EXPECT_EQ(from_array.get(), &xs[0]);
 }
 
 TEST(Internal_Storage_Box, get_protects_the_pointer_and_its_immediate_pointee) {

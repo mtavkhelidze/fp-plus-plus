@@ -18,5 +18,6 @@
 #include <fp/internal/meta/kleisli.h>
 #include <fp/internal/meta/rebind.h>
 #include <fp/internal/meta/string.h>
+#include <fp/internal/meta/volatile.h>
 
 #endif  // __FP_INTERNAL_META_META_H

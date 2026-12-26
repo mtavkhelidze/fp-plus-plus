@@ -20,6 +20,7 @@ set(TEST_SRC
     src/internal/meta/kleisli.cpp
     src/internal/meta/rebind.cpp
     src/internal/meta/string.cpp
+    src/internal/meta/volatile.cpp
     src/internal/storage/box_storage.cpp
     src/internal/storage/box.cpp
     src/internal/storage/stack_storage.cpp

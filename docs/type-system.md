@@ -153,7 +153,7 @@ conversion. Apply the more specific text and pointer rules where relevant.
 
 | Input to `cast`                               | Result                |
 | --------------------------------------------- | --------------------- |
-| No arguments (`cast<>`), `void`, `const void` | `Nothing`             |
+| `cast<>`, `void` or any cv-qualified `void`   | `Nothing`             |
 | `Unit`                                        | `Unit`                |
 | `decltype(nullptr)`                           | `Null`                |
 | `T`, `T&`, `const T&`, `T&&`                  | `T`                   |
@@ -164,8 +164,17 @@ conversion. Apply the more specific text and pointer rules where relevant.
 context, as `discard` does. `nullptr` supplies a value of yet another type.
 A typed null pointer follows the rules for its pointer type.
 
-For volatile input, take an ordinary value snapshot first. If you have a
-pointer to volatile data, ensure the pointer is valid before reading it.
+### Volatile inputs
+
+`Box` rejects volatile values and references to them. The check follows
+each raw pointer through to its pointee and checks elements of native
+arrays, `Array` and `std::initializer_list`. It treats tuples and smart
+pointers as whole values. For example, `Shared<volatile int>` passes this
+check and `volatile Shared<int>` fails it.
+
+`cast` uses the same deduction rules. A rejected input produces the
+compiler note **Take a non-volatile snapshot first.** Read the value
+into an ordinary variable before passing it to FP++.
 
 ```cpp
 volatile int source = 42;
