@@ -46,7 +46,6 @@ struct alignas(16) Box {
     // @cast T -> T
     // @cast T& -> T
     // @cast const T& -> T
-    // @cast T&& -> T
     // @cast decltype(nullptr) -> Null
     // @cast String -> String
     // @cast String&& -> String
@@ -54,13 +53,17 @@ struct alignas(16) Box {
     // @cast const U& -> std::decay_t<U>
     // @cast Lambda& -> Lambda
     // @cast std::function<R(Args...)> -> std::function<R(Args...)>
+    // @cast Shared<A> -> Shared<A>
+    // @cast Tuple<Ts...> -> Tuple<Ts...>
     explicit Box(const T& value) : data(std::make_shared<const T>(value)) {}
 
+    // @cast T&& -> T
+    // @cast Unique<A>&& -> Unique<A>
     // @cast Array<std::unique_ptr<T>, N>&& -> Array<std::unique_ptr<T>, N>
-    template <meta::array::IsFixedArray A>
-        requires std::same_as<A, T>
-    explicit Box(A&& xs)
-        : data(std::make_shared<const T>(std::forward<A>(xs))) {}
+    template <typename A>
+        requires std::same_as<A, T> && std::is_move_constructible_v<T>
+    explicit Box(A&& value)
+        : data(std::make_shared<const T>(std::forward<A>(value))) {}
 
     template <meta::array::IsFixedArray A>
     explicit Box(A&& xs)
@@ -124,8 +127,8 @@ Box(T* const&) -> Box<data::Ptr<T>>;
 // @cast Array<const char *, N> -> Array<String, N>
 // @cast char[M][N] -> Array<String, M>
 // @cast Array<std::shared_ptr<T>, N> -> Array<std::shared_ptr<T>, N>
-// @cast Tuple<Ts...>[N] -> Array<cast<Tuple<Ts...>>, N>
-// @cast Array<Tuple<Ts...>, N> -> Array<cast<Tuple<Ts...>>, N>
+// @cast Tuple<Ts...>[N] -> Array<Tuple<Ts...>, N>
+// @cast Array<Tuple<Ts...>, N> -> Array<Tuple<Ts...>, N>
 // @cast T[M][N] -> Matrix<T, M, N>
 // @cast const T[M][N] -> Matrix<T, M, N>
 // @cast Array<Array<T, N>, M> -> Matrix<T, M, N>
@@ -147,7 +150,7 @@ Box(const A& xs) -> Box<decltype(kernel::ops::toArray(xs))>;
 
 // @cast std::initializer_list<T> -> Vector<T>
 // @cast std::initializer_list<const char *> -> Vector<String>
-// @cast std::initializer_list<Tuple<Ts...>> -> Vector<cast<Tuple<Ts...>>>
+// @cast std::initializer_list<Tuple<Ts...>> -> Vector<Tuple<Ts...>>
 // @cast std::initializer_list<Array<T, N>> -> Vector<Array<T, N>>
 // @cast std::initializer_list<std::initializer_list<T>> -> Vector<Vector<T>>
 template <meta::array::IsInitList A>

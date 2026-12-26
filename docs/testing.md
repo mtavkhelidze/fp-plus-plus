@@ -36,37 +36,18 @@ RapidCheck. Use a fresh build directory when switching from classic vcpkg
 or from a library-only build. The regular build includes debug symbols
 and treats warnings as errors.
 
-**Current build limitation.** Two regular tests still fail to compile.
-The [storage test](../test/src/internal/storage/box_storage.cpp) tries to
-store a `unique_ptr`. The [fproduct test](../test/src/kernel/ops/fproduct.cpp)
-expects a C string in a tuple to become an owned `String`. Until both are
-resolved, the regular executable, ASan and coverage builds are blocked.
-The compile-failure suite runs independently.
-
-### Select tests with CTest
+### Run the regular suite with CTest
 
 CTest registers **one** test named `fp++` for the whole GoogleTest binary.
-Each intentionally invalid source has a separate CTest name beginning with
-`failure/` and the label `failure`.
+Run it with verbose output to see individual GoogleTest results.
 
 ```bash
-# List all registered tests
-ctest --test-dir build -N
-
-# Run only the regular binary after a successful build
-ctest --test-dir build -LE failure --output-on-failure
-
-# List the compile-failure cases, then run them
-ctest --test-dir build -L failure -N
-ctest --test-dir build -L failure --output-on-failure
-
-# Run just the type_arg failures
-ctest --test-dir build -R '^failure/internal/meta/applied/' --output-on-failure
+ctest --test-dir build -V
 ```
 
-The [failure target](../cmake/failure.cmake) runs the labelled suite using
-the configured C++ compiler. It treats an empty selection as an error.
-It only needs a configured test build.
+Run the [compile-failure suite](#compile-failure-suite) separately. The
+[`failure` target](../cmake/failure.cmake) invokes the runner with the
+configured C++ compiler. It works before building the regular binary.
 
 ```bash
 cmake --build build --target failure
@@ -225,8 +206,8 @@ test/failure/fail.sh internal/meta/applied
 CXX=clang++ test/failure/fail.sh internal/meta/applied/zero_position.cpp
 ```
 
-CMake discovers these files recursively. Reconfigure after adding a case
-if you run CTest directly. Keep them out of `TEST_SRC`. The build excludes
+The runner discovers cases recursively on each run.
+Keep them out of `TEST_SRC`. The build excludes
 them from the regular binaries, clang-tidy and Cppcheck.
 
 ## Sanitizers and coverage
@@ -239,7 +220,7 @@ cmake --build build --target asan
 
 cmake -S . -B build/asan -DFP_ENABLE_ASAN=ON
 cmake --build build/asan
-ctest --test-dir build/asan -LE failure --output-on-failure
+ctest --test-dir build/asan --output-on-failure
 ```
 
 `FP_ENABLE_ASAN` defaults to `OFF`. In that configuration `asan` builds

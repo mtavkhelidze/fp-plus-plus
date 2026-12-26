@@ -270,7 +270,7 @@ it is an element. `M`, `N`, `K` and `L` are extents.
 | `char[M][N]`                                                       | `Array<String, M>`                         |
 | `Array<Shared<T>, N>`                                              | `Array<Shared<T>, N>`                      |
 | `Array<Unique<T>, N>&&`                                            | `Array<Unique<T>, N>`                      |
-| `Tuple<Ts...>[N]`, `Array<Tuple<Ts...>, N>`                        | `Array<cast<Tuple<Ts...>>, N>`             |
+| `Tuple<Ts...>[N]`, `Array<Tuple<Ts...>, N>`                        | `Array<Tuple<Ts...>, N>`                   |
 | `T[M][N]`, `const T[M][N]`                                         | `Matrix<T, M, N>`                          |
 | `Array<Array<T, N>, M>`, `Array<Array<const T, N>, M>`             | `Matrix<T, M, N>`                          |
 | `Array<Array<char, N>, M>`                                         | `Matrix<char, M, N>`                       |
@@ -306,7 +306,7 @@ dimension. Each array still supplies a fixed one.
 | ------------------------------------------------- | ---------------------------- |
 | `std::initializer_list<T>`                        | `Vector<T>`                  |
 | `std::initializer_list<const char*>`              | `Vector<String>`             |
-| `std::initializer_list<Tuple<Ts...>>`             | `Vector<cast<Tuple<Ts...>>>` |
+| `std::initializer_list<Tuple<Ts...>>`             | `Vector<Tuple<Ts...>>`       |
 | `std::initializer_list<Array<T, N>>`              | `Vector<Array<T, N>>`        |
 | `std::initializer_list<std::initializer_list<T>>` | `Vector<Vector<T>>`          |
 
@@ -329,16 +329,20 @@ bare braces. Use `Vector<Array<T, N>>` for variable height and fixed width,
 
 ### Where conversion stops
 
-Existing vectors keep their element types. An existing `Vector<const char*>`
-still holds borrowed pointers. Likewise, `cast<Tuple<int, const char*>>`
-currently leaves the pointer in place. The array and list entries above
-use `cast<Tuple<Ts...>>` to express that exact current result. Construct a
-`Tuple<int, String>` explicitly if the text must be owned.
+Existing vectors and tuples keep their element types. `cast` treats a
+tuple as a single value, even when it contains another tuple. A C string
+inside a tuple stays borrowed. Construct a `Tuple<int, String>` if the
+tuple should own the text.
 
-Successful type deduction alone does not guarantee construction.
-`cast<std::unique_ptr<int>&&>` gives `std::unique_ptr<int>`, but a
-standalone `Box` still tries to copy that pointer. See
-[storage](storage.md) for the separate paths for arrays and existing boxes.
+```cpp
+using Entry = fp::Tuple<int, const char*>;
+static_assert(std::same_as<fp::cast<const char*>, fp::String>);
+static_assert(std::same_as<fp::cast<Entry>, Entry>);
+```
+
+Successful type deduction alone does not transfer ownership.
+`cast<Unique<A>&&>` gives `Unique<A>`. To transfer a named pointer into
+[storage](storage.md#constructing-a-fresh-payload), pass `std::move(p)`.
 
 [README](../README.md) · [Operations](operations.md) ·
 [Storage](storage.md) · [Meta tools](meta-tools.md)

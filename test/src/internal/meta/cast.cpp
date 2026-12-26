@@ -138,11 +138,11 @@ TEST(fp_cast, arrays_of_smart_pointers_keep_the_pointer_type) {
     static_assert(std::same_as<fp::cast<Unique&&>, Unique>);
 }
 
-// @cast Tuple<Ts...>[N] -> Array<cast<Tuple<Ts...>>, N>
-// @cast Array<Tuple<Ts...>, N> -> Array<cast<Tuple<Ts...>>, N>
-TEST(fp_cast, arrays_apply_cast_to_tuple_elements) {
+// @cast Tuple<Ts...>[N] -> Array<Tuple<Ts...>, N>
+// @cast Array<Tuple<Ts...>, N> -> Array<Tuple<Ts...>, N>
+TEST(fp_cast, arrays_preserve_tuple_elements) {
     using Entry = fp::Tuple<const char*, int>;
-    using Entries = fp::Array<fp::cast<Entry>, 2>;
+    using Entries = fp::Array<Entry, 2>;
     static_assert(std::same_as<fp::cast<Entry[2]>, Entries>);
     static_assert(std::same_as<fp::cast<fp::Array<Entry, 2>>, Entries>);
 }
@@ -249,13 +249,11 @@ TEST(fp_cast, initializer_lists_of_c_strings_become_vectors_of_strings) {
     static_assert(std::same_as<fp::cast<std::initializer_list<char*>>, Words>);
 }
 
-// @cast std::initializer_list<Tuple<Ts...>> -> Vector<cast<Tuple<Ts...>>>
-TEST(fp_cast, initializer_lists_apply_cast_to_tuple_elements) {
+// @cast std::initializer_list<Tuple<Ts...>> -> Vector<Tuple<Ts...>>
+TEST(fp_cast, initializer_lists_preserve_tuple_elements) {
     using Entry = fp::Tuple<const char*, int>;
     using Entries = std::initializer_list<Entry>;
-    static_assert(
-      std::same_as<fp::cast<const Entries&>, fp::Vector<fp::cast<Entry>>>
-    );
+    static_assert(std::same_as<fp::cast<const Entries&>, fp::Vector<Entry>>);
 }
 
 // @cast std::initializer_list<Array<T, N>> -> Vector<Array<T, N>>
@@ -355,4 +353,40 @@ TEST(fp_cast, callable_objects_preserve_their_type) {
 TEST(fp_cast, std_function_preserves_its_type) {
     using Fn = std::function<int(int)>;
     static_assert(std::same_as<fp::cast<const Fn&>, Fn>);
+}
+
+// @cast Shared<A> -> Shared<A>
+TEST(fp_cast, shared_pointers_preserve_their_type) {
+    using fp::Shared;
+    using fp::Unit;
+
+    static_assert(std::same_as<fp::cast<Shared<Unit>>, Shared<Unit>>);
+    static_assert(
+      std::same_as<fp::cast<Shared<const Unit>&>, Shared<const Unit>>
+    );
+    static_assert(
+      std::same_as<fp::cast<Shared<const char*>>, Shared<const char*>>
+    );
+}
+
+// @cast Unique<A>&& -> Unique<A>
+TEST(fp_cast, unique_pointers_preserve_their_type) {
+    using fp::Unique;
+    using fp::Unit;
+
+    static_assert(std::same_as<fp::cast<Unique<Unit>&&>, Unique<Unit>>);
+    static_assert(
+      std::same_as<fp::cast<Unique<const char*>&&>, Unique<const char*>>
+    );
+}
+
+// @cast Tuple<Ts...> -> Tuple<Ts...>
+TEST(fp_cast, tuples_preserve_their_element_types) {
+    using fp::Tuple;
+    using Text = Tuple<const char*>;
+    using Nested = Tuple<fp::Unique<fp::Unit>, Text>;
+
+    static_assert(std::same_as<fp::cast<Tuple<>>, Tuple<>>);
+    static_assert(std::same_as<fp::cast<const Text&>, Text>);
+    static_assert(std::same_as<fp::cast<Nested&&>, Nested>);
 }

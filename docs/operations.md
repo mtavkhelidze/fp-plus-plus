@@ -207,22 +207,22 @@ assert(extract((fmap(twice) | fmap(inc)) &= x) == 21);
 
 [`as`](../fp/kernel/ops/as.h) maps `always(value)` over the context.
 [`discard`](../fp/kernel/ops/discard.h) uses `as(unit())`.
-[`fproduct`](../fp/kernel/ops/fproduct.h) pairs the original value with
-the result of the callable. Its implementation constructs a tuple from
-both values. If you need an owned string in that tuple, return `String`
-explicitly.
+[`fproduct`](../fp/kernel/ops/fproduct.h) uses `fmap` to pair each value
+`a` with `f(a)`. Both expressions below produce the same tuple.
 
 ```cpp
 assert(extract(as("done")(x)) == "done");        // x.as("done")
 assert(extract(discard(x)) == unit());           // x.discard()
 const auto pair = fproduct(twice)(x);            // x.fproduct(twice)
+const auto mapped = fmap([twice](int a) { return Tuple{a, twice(a)}; })(x);
+assert(extract(pair) == extract(mapped));
 assert((extract(pair) == Tuple<int, int>{10, 20}));
 ```
 
 See the tests for [fmap](../test/src/kernel/ops/fmap.cpp),
 [as](../test/src/kernel/ops/as.cpp), [discard](../test/src/kernel/ops/discard.cpp)
 and [fproduct](../test/src/kernel/ops/fproduct.cpp). A tuple element of
-type `const char*` remains a pointer. See
+type `const char*` remains a pointer. Return `String` for owned text. See
 [where conversion stops](type-system.md#where-conversion-stops).
 
 ## Applying and combining

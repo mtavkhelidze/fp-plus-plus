@@ -214,8 +214,9 @@ an existing box. The constructor depends on what you supply.
 
 | Input | How the value enters storage |
 | --- | --- |
-| Ordinary `A` | The `const A&` constructor copies into `std::make_shared<const A>`, even for an rvalue. |
-| Existing `std::shared_ptr<T>` | Copying the pointer shares ownership of its pointee. The box separately owns the stored pointer object. |
+| Ordinary `A` | An lvalue is copied. A mutable rvalue of the exact payload type can move directly into storage. |
+| `Shared<T>` | Copying shares ownership of the pointee. Moving transfers the caller's share. |
+| `Unique<T>` | Moving transfers exclusive ownership to the stored pointer. A named pointer requires an explicit move. |
 | Fixed array already of the chosen type | An lvalue is copied. A mutable rvalue can move its elements directly into storage. |
 | Array requiring conversion | [`toArray`](../fp/kernel/ops/arrays.h) builds an owned array, forwarding elements according to the input's value category. |
 | Initializer list | [`toVector`](../fp/kernel/ops/arrays.h) copies the elements before the list expires. |
@@ -232,10 +233,17 @@ assert(moved.get()[0] != nullptr);
 assert(*moved.get()[0] == 42);
 ```
 
-A standalone `Box(std::make_unique<int>(42))` still fails to compile.
-The general constructor tries to copy the pointer. This is also why the
-[null smart-pointer test](../test/src/internal/storage/box_storage.cpp)
-currently blocks a full test build.
+When you copy a box holding a `Unique<T>`, both boxes share the same
+pointer object. That object remains the sole owner of its pointee.
+
+```cpp
+auto unique = std::make_unique<int>(42);
+auto boxed = Box(std::move(unique));
+auto second = boxed;
+assert(unique == nullptr);
+assert(&boxed.get() == &second.get());
+assert(*second.get() == 42);
+```
 
 ## Tests and further reading
 

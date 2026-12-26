@@ -30,7 +30,7 @@ TEST(Internal_Storage_BoxStorage, copy_assignment_is_shallow) {
     // Get the address of the string data in 'a'
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdangling-gsl"
-    auto a_ptr = (uintptr_t)(a.value().c_str());
+    auto a_ptr = (uintptr_t)a.value().c_str();
 #pragma clang diagnostic pop
     TestStruct<String> b = TestStruct<String>::store(String("bar"));
 
@@ -69,19 +69,19 @@ TEST(
     auto a = TestStruct<String>::store(String("copytest"));
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdangling-gsl"
-    auto a_ptr = (uintptr_t)(a.value().c_str());
+    auto a_ptr = (uintptr_t)a.value().c_str();
 #pragma clang diagnostic pop
 
     const auto b = a;
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdangling-gsl"
-    auto b_ptr = (uintptr_t)(b.value().c_str());  // Should be same as a_ptr
+    auto b_ptr = (uintptr_t)b.value().c_str();  // Should be same as a_ptr
 #pragma clang diagnostic pop
 
     const auto c = b;
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdangling-gsl"
-    auto c_ptr = (uintptr_t)(c.value().c_str());  // Should be same as a_ptr
+    auto c_ptr = (uintptr_t)c.value().c_str();  // Should be same as a_ptr
 #pragma clang diagnostic pop
 
     EXPECT_EQ(a.value(), b.value());

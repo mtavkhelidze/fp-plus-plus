@@ -285,3 +285,37 @@ TEST(Internal_Storage_Box, preserves_captures_and_generic_calls) {
     EXPECT_EQ(box.get()(40), 42);
     EXPECT_EQ(box.get()(0.5), 2.5);
 }
+
+TEST(Internal_Storage_Box, shared_pointers_retain_shared_ownership) {
+    auto p = std::make_shared<int>(42);
+    const auto box = Box(p);
+
+    EXPECT_EQ(p.use_count(), 2);
+    EXPECT_EQ(box.get().get(), p.get());
+
+    p.reset();
+    ASSERT_NE(box.get(), nullptr);
+    EXPECT_EQ(*box.get(), 42);
+}
+
+TEST(Internal_Storage_Box, moving_a_shared_pointer_transfers_its_share) {
+    auto p = std::make_shared<int>(42);
+    const auto box = Box(std::move(p));
+
+    EXPECT_EQ(p, nullptr);
+    EXPECT_EQ(box.get().use_count(), 1);
+}
+
+TEST(Internal_Storage_Box, takes_ownership_of_a_unique_pointer) {
+    auto p = std::make_unique<int>(42);
+    const auto* address = p.get();
+    const auto box = Box(std::move(p));
+    static_assert(std::same_as<decltype(box)::kind, fp::Unique<int>>);
+
+    EXPECT_EQ(p, nullptr);
+    ASSERT_EQ(box.get().get(), address);
+    EXPECT_EQ(*box.get(), 42);
+
+    const auto copy = box;
+    EXPECT_EQ(&copy.get(), &box.get());
+}
