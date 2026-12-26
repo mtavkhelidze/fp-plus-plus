@@ -82,6 +82,29 @@ need the single argument. [`fmap`](../fp/kernel/ops/fmap.h) and
 handle both `F<A>` and `Either<L, A>`. The binary predicate describes
 shape. A binary shape alone implies no typeclass instance.
 
+### Matching a constructor
+
+`is_application_of<F, T>` and `IsApplicationOf<F, T>` check whether the
+compiler can deduce `A` by matching `T` against `F<A>`. The predicate
+removes outer cv/ref qualifiers from `T` and uses `std::type_identity`
+to match types without constructing or converting a value.
+
+An alias can fix an argument in any position. Here the first argument
+can vary and the second must be exactly `Unit`.
+
+```cpp
+template <typename A>
+using WithUnit = Pair<A, fp::Unit>;
+
+static_assert(meta::is_application_of<WithUnit, const Pair<int, fp::Unit>&>);
+static_assert(!meta::IsApplicationOf<WithUnit, Pair<int, bool>>);
+static_assert(meta::IsApplicationOf<fp::Tuple, fp::Tuple<int>>);
+static_assert(!meta::IsApplicationOf<fp::Tuple, fp::Tuple<int, double>>);
+```
+
+Both tuples share an outer constructor, so [`IsSameF`](#rebind) accepts
+the pair. Only the first matches the single argument in `Tuple<A>`.
+
 ## Rebind
 
 [rebind.h](../fp/internal/meta/rebind.h) ·
@@ -171,10 +194,11 @@ of shape `A -> F<B>`. The function must accept `const A&`, and the
 compiler must be able to deduce `B` by matching the result against
 `F<B>`. The check never forms `F<A>`.
 
-The predicate removes outer cv/ref qualifiers from the result for this
-comparison only. It uses `std::type_identity` to match types without
-constructing or converting a value. The concept also names `IsArrow`
-directly so overload resolution can recognise the more specific constraint.
+`IsKleisliArrow` combines [`IsArrow`](#arrow) with
+[`IsApplicationOf`](#matching-a-constructor) on the arrow's result.
+Naming both constraints lets overload resolution prefer the Kleisli
+overload over one that requires only `IsArrow`. If the callable has no
+valid arrow result, the boolean trait returns `false`.
 
 ```cpp
 using Next = F<double> (*)(int);

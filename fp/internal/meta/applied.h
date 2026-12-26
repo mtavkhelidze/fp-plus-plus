@@ -64,6 +64,16 @@ inline constexpr bool is_unary_applied = applied_arity<FA> == 1;
 template <typename FA>
 inline constexpr bool is_binary_applied = applied_arity<FA> == 2;
 
+// Match T against F<A>, ignoring only outer cv/ref qualifiers.
+template <template <typename> typename F, typename T>
+inline constexpr bool is_application_of =
+  requires(std::type_identity<std::remove_cvref_t<T>> t) {
+      []<typename A>(std::type_identity<F<A>>) -> auto {}(t);
+  };
+
+template <template <typename> typename F, typename T>
+concept IsApplicationOf = is_application_of<F, T>;
+
 /// Select the exact Nth argument, starting at 1. Only unary types may omit N.
 template <typename FA, std::size_t N = is_unary_applied<FA> ? 1 : 0>
     requires(N > 0 && N <= applied_arity<FA>)

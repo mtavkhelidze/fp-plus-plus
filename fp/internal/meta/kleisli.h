@@ -11,20 +11,21 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
+#include <fp/internal/meta/applied.h>
 #include <fp/internal/meta/arrow.h>
-
-#include <type_traits>
 
 namespace fp::internal::meta::kleisli {
 
 // Fn :: A -> F<B>
 template <template <typename> typename F, typename Fn, typename A>
-inline constexpr bool is_kleisli_arrow = requires(
-  std::type_identity<std::remove_cvref_t<arrow::arrow_result<Fn, A>>> result
-) { []<typename B>(std::type_identity<F<B>>) -> auto {}(result); };
+inline constexpr bool is_kleisli_arrow = requires {
+    requires applied::is_application_of<F, arrow::arrow_result<Fn, A>>;
+};
 
 template <template <typename> typename F, typename Fn, typename A>
-concept IsKleisliArrow = arrow::IsArrow<Fn, A> && is_kleisli_arrow<F, Fn, A>;
+concept IsKleisliArrow =
+  arrow::IsArrow<Fn, A>
+  && applied::IsApplicationOf<F, arrow::arrow_result<Fn, A>>;
 
 }  // namespace fp::internal::meta::kleisli
 

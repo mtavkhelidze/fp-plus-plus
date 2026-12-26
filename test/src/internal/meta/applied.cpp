@@ -16,6 +16,9 @@ namespace {
 template <typename... Args>
 struct F {};
 
+template <typename A>
+using WithUnit = F<A, Unit>;
+
 template <typename A, typename B = bool>
 struct WithDefault {};
 }  // namespace
@@ -92,6 +95,20 @@ TEST(Internal_Meta_Applied, counts_variadic_arguments) {
     static_assert(is_applied<Triple>);
     static_assert(!is_unary_applied<Triple>);
     static_assert(!is_binary_applied<Triple>);
+}
+
+TEST(Internal_Meta_Applied, matches_one_application_of_the_given_constructor) {
+    static_assert(is_application_of<F, F<Unit>>);
+    static_assert(IsApplicationOf<F, const F<Unit>&>);
+    static_assert(!IsApplicationOf<F, Unit>);
+    static_assert(!IsApplicationOf<F, Vector<Unit>>);
+    static_assert(!IsApplicationOf<F, F<>>);
+    static_assert(!IsApplicationOf<F, F<Unit, Unit>>);
+}
+
+TEST(Internal_Meta_Applied, preserves_fixed_arguments_of_an_alias) {
+    static_assert(IsApplicationOf<WithUnit, F<int, Unit>>);
+    static_assert(!is_application_of<WithUnit, F<int, const Unit>>);
 }
 
 TEST(Internal_Meta_Applied, selects_the_only_argument_by_default) {
