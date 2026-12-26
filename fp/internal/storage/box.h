@@ -71,7 +71,7 @@ struct alignas(16) Box {
         requires std::same_as<T, decltype(kernel::ops::toVector(xs))>
         : data(std::make_shared<const T>(kernel::ops::toVector(xs))) {}
 
-    template <string::IsCStr A>
+    template <meta::string::IsCStr A>
         requires std::same_as<T, data::String> && std::is_pointer_v<A>
     explicit Box(const A& text)
         : data(std::make_shared<const T>(text ? text : "")) {}
@@ -101,7 +101,7 @@ Box() -> Box<data::Nothing>;
 // @cast T ** -> Ptr<T *>
 // @cast T *(*)[N] -> Ptr<T *[N]>
 template <typename T>
-    requires(!string::IsCStr<T*>)
+    requires(!meta::string::IsCStr<T*>)
 Box(T* const&) -> Box<data::Ptr<T>>;
 
 // --- Arrays and initializer lists ---
@@ -133,7 +133,7 @@ Box(T* const&) -> Box<data::Ptr<T>>;
 // @cast T[M][N][K][L] -> Array<Array<Matrix<T, K, L>, N>, M>
 // @cast Unique[M][N][K][L] -> Array<Array<Matrix<Unique, K, L>, N>, M>
 template <meta::array::IsFixedArray A>
-    requires(!string::IsCStr<A>)
+    requires(!meta::string::IsCStr<A>)
 Box(const A& xs) -> Box<decltype(kernel::ops::toArray(xs))>;
 
 // @cast std::initializer_list<T> -> Vector<T>
@@ -150,7 +150,7 @@ Box(const A& xs) -> Box<decltype(kernel::ops::toVector(xs))>;
 // @cast const char * -> String
 // @cast char[N] -> String
 // @cast const char[N] -> String
-template <string::IsCStr A>
+template <meta::string::IsCStr A>
 Box(const A&) -> Box<data::String>;
 }  // namespace fp::internal::storage
 

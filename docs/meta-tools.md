@@ -21,8 +21,8 @@ Include `<fp/fp.h>`. These tools are implementation details used by
 library authors. `fp::cast` is also exposed directly to callers.
 [meta.h](../fp/internal/meta/meta.h) includes all seven tool headers.
 It imports `applied`, `arrow` and `kleisli` into `fp::internal::meta`.
-`rebind`, `IsSameF` and `cast` already live there. Array predicates stay
-in `meta::array`. String predicates live in `fp::internal::string`.
+`rebind`, `IsSameF` and `cast` already live there. Array and string
+predicates stay in `meta::array` and `meta::string`, respectively.
 
 The examples below form one translation unit. Put the remaining blocks
 after this one. All assertions are checked at compile time.
@@ -270,17 +270,16 @@ See the [styleguide](styleguide.md) for the composition rule.
 [string.h](../fp/internal/meta/string.h) ·
 [Examples](../test/src/internal/meta/string.cpp)
 
-`fp::internal::string::is_c_str` and `IsCStr` check whether decay gives
+`meta::string::is_c_str` and `IsCStr` check whether decay gives
 `char*` or `const char*`. Character buffers can therefore satisfy both the
 fixed-array and C-string predicates. Box deduction gives text precedence.
 The element conversion in `toArray` and `toVector` also recognises text.
 
 ```cpp
-namespace text = fp::internal::string;
-static_assert(text::IsCStr<const char (&)[6]>);
+static_assert(meta::string::IsCStr<const char (&)[6]>);
 static_assert(meta::array::IsFixedArray<const char (&)[6]>);
-static_assert(!text::IsCStr<fp::Array<char, 6>>);
-static_assert(!text::IsCStr<char**>);
+static_assert(!meta::string::IsCStr<fp::Array<char, 6>>);
+static_assert(!meta::string::IsCStr<char**>);
 ```
 
 ## Cast

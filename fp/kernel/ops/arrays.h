@@ -81,7 +81,7 @@ template <typename A>
 namespace __internal {
     template <typename A>
     constexpr auto element(A&& x) -> decltype(auto) {
-        if constexpr (internal::string::IsCStr<A>) {
+        if constexpr (internal::meta::string::IsCStr<A>) {
             if constexpr (internal::meta::array::IsFixedArray<A>) {
                 return data::String(x, std::ranges::find(x, '\0'));
             } else {
