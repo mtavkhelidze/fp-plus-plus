@@ -260,10 +260,12 @@ assert(fp::extract(text) == "a");
 assert(fp::extract(bytes)[2] == 'b');
 ```
 
-The bounds and null checks belong to the `Box<String>` constructors.
-Other factories may convert the input first. For example, `right` can
-invoke the ordinary C++ string constructor before storage. Pass it a
-valid, terminated C string or construct the desired `String` explicitly.
+`Box<String>`, `toArray` and `toVector` share the
+[C string conversion](../fp/internal/conv/string.h). The collection
+functions apply it to individual text elements. Other factories such as
+`right` can invoke the ordinary C++ string constructor before storage.
+Pass them a valid, terminated C string or construct the desired `String`
+explicitly.
 
 ### Arrays and matrices
 
