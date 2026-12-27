@@ -47,11 +47,11 @@ Use `L` and `R` for the two branches of `Either<L, R>`.
 | --- | --- | --- |
 | `fp::data` | Types and aliases | [types.h](../fp/data/types.h) |
 | `fp::core` | Typeclasses and their specialisations | [functor.h](../fp/core/functor.h) |
+| `fp::kernel::ctor` | Value constructors | [string.h](../fp/kernel/ctor/string.h) |
 | `fp::kernel::ops` | Free operations | [fmap.h](../fp/kernel/ops/fmap.h) |
 | `fp::kernel::traits` | Capability checks | [is_functor.h](../fp/kernel/traits/is_functor.h) |
 | `fp::kernel::mixins` | Instance methods and storage support | [with_functor.h](../fp/kernel/mixins/with_functor.h) |
 | `fp::syntax` | Opt-in operators | [pipe_op.h](../fp/syntax/pipe_op.h) |
-| `fp::internal::conv` | Shared value conversions | [string.h](../fp/internal/conv/string.h) |
 | `fp::internal::meta` | Compile-time type machinery | [meta.h](../fp/internal/meta/meta.h) |
 | `fp::internal::meta::string` | C string recognition | [string.h](../fp/internal/meta/string.h) |
 | `fp::internal::storage` | Storage and ownership | [box.h](../fp/internal/storage/box.h) |
@@ -62,9 +62,9 @@ Keep concrete instances next to the data type where practical. For example,
 factories in `fp::kernel::ops` and its specialisations in `fp::core`.
 
 Use `#include <fp/fp.h>` in client programs and tests. The
-[umbrella header](../fp/fp.h) exposes core, data and free-operation names
-in `fp` along with `fp::cast`. Import operators explicitly from
-`fp::syntax`. Qualify mixins and traits or import only the names needed.
+[umbrella header](../fp/fp.h) exposes types, typeclasses, value constructors
+and free operations in `fp` along with `fp::cast`. Import operators explicitly
+from `fp::syntax`. Qualify mixins and traits or import only the names needed.
 
 Inside the library, include the headers a definition relies on. Add new
 headers to the appropriate group header. Keep the copyright and MIT SPDX

@@ -29,9 +29,10 @@ virtual dispatch or per-instance state for `map`. A type can also support
 ## Reading the signatures
 
 This reference follows the `@sig` annotations in
-[the active operations](../fp/kernel/ops/ops.h), [types.h](../fp/data/types.h)
-and [either.h](../fp/data/either.h). It covers callable objects as well as
-function templates in `fp::kernel::ops`. The public header exposes them in `fp`.
+[value constructors](../fp/kernel/ctor/ctor.h),
+[operations](../fp/kernel/ops/ops.h), [types.h](../fp/data/types.h) and
+[either.h](../fp/data/either.h). The public header exposes these functions
+and callable objects in `fp`.
 
 - `name ::` introduces the signature. `A`, `B` and `C` stand for types.
   `F` is a type constructor and `F<A>` is a type such as `Sample<int>`.
@@ -145,12 +146,27 @@ See the tests for [always](../test/src/kernel/ops/always.cpp),
 
 ```text
 unit    :: () -> Unit
+string  :: IsCStr T => T -> String
 pure    :: WithPure F, A = fp::cast<T> => T -> F<A>
 extract :: WithPure F => F<A> -> A
 lift    :: WithPure F => (A -> B) -> A -> F<B>
 ```
 
 [`unit()`](../fp/data/types.h) returns a value of type `Unit`.
+[`fp::string`](../fp/kernel/ctor/string.h) copies a C string into an owned
+`String`. It respects the bound of a character array even when the buffer
+has no terminator. See
+[character pointers and buffers](type-system.md#character-pointers-and-buffers)
+and the [constructor tests](../test/src/kernel/ctor/string.cpp).
+
+```cpp
+char buffer[2] = {'h', 'i'};
+auto greeting = fp::string(buffer);
+static_assert(std::same_as<decltype(greeting), String>);
+buffer[0] = 'H';
+assert(greeting == "hi");
+```
+
 [`pure<F>(x)`](../fp/kernel/ops/pure.h) selects `F<cast<T>>` and requires
 `HasPure` for that type. [`lift<F>(f)`](../fp/kernel/ops/lift.h) builds a
 function that calls `f` on an ordinary input, then passes the result to
@@ -439,8 +455,8 @@ assert(names[1] == "outdoor");
 assert(is_right(right<String>(toArray(raw))));
 ```
 
-Calling `toArray("hi")` explicitly keeps the three characters, including
-the terminator. `pure<Sample>("hi")` treats the literal as text instead.
+Calling `toArray("hi")` keeps all three characters, including the terminator.
+`fp::string("hi")` and `pure<Sample>("hi")` use the two characters before it.
 For a list passed to `pure`, give it a type, for example
 `pure<Sample>(std::initializer_list<int>{10, 3})`. See the
 [conversion tests](../test/src/kernel/ops/arrays.cpp) and

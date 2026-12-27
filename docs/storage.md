@@ -246,7 +246,7 @@ constructor, `Box` rejects the rvalue. Pass a copyable lvalue in that case.
 | Fixed array already of the chosen type | An lvalue is copied. A mutable rvalue can move its elements directly into storage. |
 | Array requiring conversion | [`toArray`](../fp/kernel/ops/arrays.h) builds an owned array, forwarding elements according to the input's value category. |
 | Initializer list | [`toVector`](../fp/kernel/ops/arrays.h) copies the elements before the list expires. |
-| C string | [`conv::string`](../fp/internal/conv/string.h) copies the characters into an owned `String`, respecting a known array bound. |
+| C string | [`fp::string`](../fp/kernel/ctor/string.h) copies the characters into an owned `String`, respecting a known array bound. |
 
 For example, a fixed array can transfer ownership of its elements.
 

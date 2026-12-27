@@ -12,9 +12,9 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/data/types.h>
-#include <fp/internal/conv/string.h>
 #include <fp/internal/meta/array.h>
 #include <fp/internal/meta/string.h>
+#include <fp/kernel/ctor/string.h>
 
 #include <array>
 #include <concepts>
@@ -83,7 +83,7 @@ namespace __internal {
     template <typename A>
     constexpr auto element(A&& x) -> decltype(auto) {
         if constexpr (internal::meta::string::IsCStr<A>) {
-            return internal::conv::string(x);
+            return ctor::string(x);
         } else if constexpr (std::is_pointer_v<std::remove_reference_t<A>>) {
             using T = std::remove_pointer_t<std::remove_reference_t<A>>;
             return static_cast<data::Ptr<T>>(x);

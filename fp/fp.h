@@ -14,6 +14,7 @@
 #include <fp/data/data.h>
 #include <fp/internal/meta/meta.h>
 #include <fp/internal/storage/storage.h>
+#include <fp/kernel/ctor/ctor.h>
 #include <fp/kernel/mixins/mixins.h>
 #include <fp/kernel/ops/ops.h>
 #include <fp/kernel/traits/traits.h>
@@ -29,6 +30,7 @@
 namespace fp {
 using namespace fp::core;
 using namespace fp::data;
+using namespace fp::kernel::ctor;
 using namespace fp::kernel::ops;
 
 // C++ type to FP++ type transformation tool

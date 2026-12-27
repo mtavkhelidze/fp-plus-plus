@@ -24,6 +24,7 @@ set(TEST_SRC
     src/internal/storage/box_storage.cpp
     src/internal/storage/box.cpp
     src/internal/storage/stack_storage.cpp
+    src/kernel/ctor/string.cpp
     src/kernel/mixins/with_applicative.cpp
     src/kernel/mixins/with_functor.cpp
     src/kernel/mixins/with_monad.cpp

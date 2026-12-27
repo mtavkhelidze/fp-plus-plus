@@ -257,25 +257,26 @@ For a single `int*`, `pure<Reading>(p)` stores `Ptr<int>`. The explicit
 | `char[N]`, `const char[N]`, `const char[]` | `String`         |
 | `Array<char, N>`                           | `Array<char, N>` |
 
-When `pure<Reading>` stores a C string, it copies up to the first null character.
-A pointer or an array of unknown bound requires a terminator. A null
-character pointer becomes an empty `String`. For a native `char[N]` the
-bound also stops the copy. Use `toArray` to keep all `N` characters.
+[`fp::string`](../fp/kernel/ctor/string.h) copies up to the first null
+character or the end of a native `char[N]` buffer. A non-null pointer or
+an array of unknown bound requires a terminator. A null character pointer
+gives an empty `String`. The literal `nullptr` alone has no character
+pointer type, so `fp::string(nullptr)` is ill-formed. Use `toArray` to
+keep all `N` characters of a buffer.
 
 ```cpp
 char buffer[3] = {'a', '\0', 'b'};
+assert(fp::string(buffer) == "a");
 auto text = fp::pure<Reading>(buffer);
 auto bytes = fp::pure<Reading>(fp::toArray(buffer));
 assert(fp::extract(text) == "a");
 assert(fp::extract(bytes)[2] == 'b');
 ```
 
-`Box<String>`, `toArray` and `toVector` share the
-[C string conversion](../fp/internal/conv/string.h). The collection
-functions apply it to individual text elements. Other factories such as
-`right` can invoke the ordinary C++ string constructor before storage.
-Pass them a valid, terminated C string or construct the desired `String`
-explicitly.
+`Box<String>` calls `fp::string` directly. `toArray` and `toVector` call it
+for individual C string elements. Other factories such as `right` can
+invoke the ordinary C++ string constructor before storage. Pass them a
+valid, terminated C string or call `fp::string(buffer)` first.
 
 ### Arrays and matrices
 

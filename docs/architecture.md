@@ -77,9 +77,9 @@ static_assert(std::same_as<decltype(status), Reading<fp::String>>);
    `Box` would be deduced for that result. Its stored type is `String`.
    This is a type computation. It allocates nothing.
 6. **Construct the output.** `Reading<String>::pure` receives the actual
-   character pointer. `WithPure` now selects `StorageBox`. The box creates
-   an owned string and the returned object shares ownership of that
-   storage when copied.
+   character pointer. `WithPure` now selects `StorageBox`. The box calls
+   [`fp::string`](../fp/kernel/ctor/string.h) to create an owned string.
+   Copies of the returned object share that storage.
 
 Steps 3 and 5 describe compile-time decisions. Invocation and construction
 do real work when the expression runs. The input remains a `Reading<int>`.
@@ -157,8 +157,8 @@ participate in a pipeline. See [error handling](user-manual.md#either).
 
 ## Finding the implementation
 
-Include [`<fp/fp.h>`](../fp/fp.h). It brings `core`, `data` and
-`kernel::ops` into `fp` and exposes `fp::cast`. Operators are opt-in
+Include [`<fp/fp.h>`](../fp/fp.h). It brings `core`, `data`, `kernel::ctor`
+and `kernel::ops` into `fp` and exposes `fp::cast`. Operators are opt-in
 through `fp::syntax`. Traits and mixins retain their namespaces.
 
 | Question | Where to look |
@@ -169,8 +169,10 @@ through `fp::syntax`. Traits and mixins retain their namespaces.
 | What does the value become? | [Type system](type-system.md) and [storage](storage.md) |
 | How do I add behaviour? | [Typeclass HOWTO](typeclass-howto.md) and [testing](testing.md) |
 
-The include dependencies explain one seemingly circular relationship.
-`cast` depends on `Box` deduction. `Box` depends on the free array
-conversions. Those conversions use the small array and string predicates
-directly, so they can compute element types without calling `cast` again.
+Value constructors in [`kernel::ctor`](../fp/kernel/ctor/ctor.h) are free
+functions that build values directly from their arguments. Keep the
+dependency one-way. `cast` uses `Box` deduction, and `Box` can call a value
+constructor. The constructor can use types and meta predicates directly
+and must stay independent of both `Box` and `cast`. For example, callers,
+`Box` and the collection operations all use the same `string` function.
 See [where the tools meet](meta-tools.md#where-the-tools-meet).

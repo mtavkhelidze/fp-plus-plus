@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#ifndef __FP_INTERNAL_CONV_STRING_H
-#define __FP_INTERNAL_CONV_STRING_H
+#ifndef __FP_KERNEL_CTOR_STRING_H
+#define __FP_KERNEL_CTOR_STRING_H
 #pragma once
 
 #ifndef __FP_INTERNAL_INCLUDES
@@ -17,12 +17,12 @@
 
 #include <algorithm>
 
-namespace fp::internal::conv {
+namespace fp::kernel::ctor {
 // @sig: string :: IsCStr T => T -> String
 template <typename T>
-    requires meta::string::IsCStr<T>
+    requires internal::meta::string::IsCStr<T>
 [[nodiscard]] constexpr auto string(const T& str) -> data::String {
-    if constexpr (meta::array::IsFixedArray<T>) {
+    if constexpr (internal::meta::array::IsFixedArray<T>) {
         return {str, std::ranges::find(str, '\0')};
     } else {
         // Non-null pointers and arrays of unknown bound need a terminator.
@@ -30,6 +30,6 @@ template <typename T>
         return p ? p : "";
     }
 }
-}  // namespace fp::internal::conv
+}  // namespace fp::kernel::ctor
 
-#endif  // __FP_INTERNAL_CONV_STRING_H
+#endif  // __FP_KERNEL_CTOR_STRING_H

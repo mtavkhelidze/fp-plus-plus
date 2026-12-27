@@ -12,10 +12,10 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/data/types.h>
-#include <fp/internal/conv/string.h>
 #include <fp/internal/meta/array.h>
 #include <fp/internal/meta/string.h>
 #include <fp/internal/meta/volatile.h>
+#include <fp/kernel/ctor/string.h>
 #include <fp/kernel/ops/arrays.h>
 
 #include <concepts>
@@ -83,12 +83,12 @@ struct alignas(16) Box {
 
     template <meta::string::IsCStr A>
         requires meta::NonVolatile<A> && std::same_as<T, data::String>
-    explicit Box(const A& text) : Box(conv::string(text)) {}
+    explicit Box(const A& text) : Box(kernel::ctor::string(text)) {}
 
     // A braced character buffer needs an array parameter to deduce its bound.
     template <std::size_t N>
         requires std::same_as<T, data::String>
-    explicit Box(const char (&buf)[N]) : Box(conv::string(buf)) {}
+    explicit Box(const char (&buf)[N]) : Box(kernel::ctor::string(buf)) {}
 };
 
 // The void specialization in cast.h returns Nothing directly.
