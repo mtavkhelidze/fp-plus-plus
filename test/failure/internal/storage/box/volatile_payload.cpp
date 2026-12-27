@@ -7,4 +7,4 @@
 
 using fp::internal::storage::Box;
 
-Box<volatile int> box;  // @fail-note Take a non-volatile snapshot first.
+Box<volatile int> box;  // @fail-note is_non_volatile

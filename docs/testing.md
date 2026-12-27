@@ -197,7 +197,7 @@ of the diagnostic. An echo of the source line cannot satisfy the match.
 
 - Use `@fail` for an error on the marked line. The error itself must
   contain the literal text following the marker.
-- Use `@fail-note` for advice in a constraint diagnostic, as in the
+- Use `@fail-note` to match a failed constraint such as `is_non_volatile` in the
   [volatile reference test](../test/failure/internal/meta/cast/volatile_reference.cpp).
   The diagnostic must identify the marked use even when the error occurs
   in a header. The runner counts GCC's deduction failure heading and

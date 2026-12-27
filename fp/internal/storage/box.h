@@ -12,12 +12,12 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/data/types.h>
+#include <fp/internal/conv/string.h>
 #include <fp/internal/meta/array.h>
 #include <fp/internal/meta/string.h>
 #include <fp/internal/meta/volatile.h>
 #include <fp/kernel/ops/arrays.h>
 
-#include <algorithm>
 #include <concepts>
 #include <cstddef>
 #include <initializer_list>
@@ -26,19 +26,7 @@
 #include <utility>
 
 namespace fp::internal::storage {
-namespace __internal {
-    // Keep the snapshot advice in the compiler's failed constraint.
-    template <typename A>
-    consteval auto accepts([[maybe_unused]] const char* message) -> bool {
-        return meta::NonVolatile<A>;
-    }
-
-    template <typename A>
-    concept BoxInput =
-      accepts<A>("Volatile input. Take a non-volatile snapshot first.");
-}  // namespace __internal
-
-template <__internal::BoxInput T>
+template <meta::NonVolatile T>
 struct alignas(16) Box {
   private:
     std::shared_ptr<const T> data;
@@ -73,48 +61,34 @@ struct alignas(16) Box {
     // @cast Unique<A>&& -> Unique<A>
     // @cast Array<std::unique_ptr<T>, N>&& -> Array<std::unique_ptr<T>, N>
     // Deduce A even for Box<T> so a conversion cannot hide volatile input.
-    template <__internal::BoxInput A = T>
-        requires std::convertible_to<A&&, const T&>
+    template <meta::NonVolatile A = T>
+        requires std::convertible_to<A&&, T>
               && (!(std::same_as<T, data::String> && meta::string::IsCStr<A>))
-    explicit Box(A&& value) {
-        if constexpr (std::same_as<A, T> && std::is_move_constructible_v<T>) {
-            data = std::make_shared<const T>(std::forward<A>(value));
-        } else {
-            const T& input = std::forward<A>(value);
-            data = std::make_shared<const T>(input);
-        }
-    }
+    explicit Box(A&& value)
+        : data(std::make_shared<const T>(std::forward<A>(value))) {}
 
     template <meta::array::IsFixedArray A>
     explicit Box(A&& xs)
-        requires __internal::BoxInput<A>
+        requires meta::NonVolatile<A>
               && (!std::same_as<T, std::remove_cvref_t<A>>)
               && std::same_as<T, decltype(kernel::ops::toArray(xs))>
         : data(
             std::make_shared<const T>(kernel::ops::toArray(std::forward<A>(xs)))
           ) {}
 
-    template <__internal::BoxInput A>
+    template <meta::NonVolatile A>
     explicit Box(std::initializer_list<A> xs)
         requires std::same_as<T, decltype(kernel::ops::toVector(xs))>
         : data(std::make_shared<const T>(kernel::ops::toVector(xs))) {}
 
     template <meta::string::IsCStr A>
-        requires __internal::BoxInput<A>
-              && std::same_as<T, data::String>
-              && std::is_pointer_v<A>
-    explicit Box(const A& text)
-        : data(std::make_shared<const T>(text ? text : "")) {}
+        requires meta::NonVolatile<A> && std::same_as<T, data::String>
+    explicit Box(const A& text) : Box(conv::string(text)) {}
 
+    // A braced character buffer needs an array parameter to deduce its bound.
     template <std::size_t N>
         requires std::same_as<T, data::String>
-    explicit Box(const char (&buf)[N])
-        : data(std::make_shared<const T>(buf, std::ranges::find(buf, '\0'))) {}
-
-    // @cast const char[] -> String
-    template <std::same_as<char[]> A>
-        requires std::same_as<T, data::String>
-    explicit Box(const A& text) : data(std::make_shared<const T>(text)) {}
+    explicit Box(const char (&buf)[N]) : Box(conv::string(buf)) {}
 };
 
 // The void specialization in cast.h returns Nothing directly.
@@ -123,11 +97,11 @@ struct alignas(16) Box {
 // @cast cast<> -> Nothing
 Box() -> Box<data::Nothing>;
 
-template <__internal::BoxInput A>
+template <meta::NonVolatile A>
 Box(const A&) -> Box<A>;
 
 // @cast R(Args...) -> R (*)(Args...)
-template <__internal::BoxInput Fn>
+template <meta::NonVolatile Fn>
     requires std::is_function_v<Fn>
 Box(const Fn&) -> Box<Fn*>;
 
@@ -138,7 +112,7 @@ Box(const Fn&) -> Box<Fn*>;
 // @cast void * -> Ptr<void>
 // @cast T ** -> Ptr<T *>
 // @cast T *(*)[N] -> Ptr<T *[N]>
-template <__internal::BoxInput T>
+template <meta::NonVolatile T>
     requires(!meta::string::IsCStr<T*>)
 Box(T* const&) -> Box<data::Ptr<T>>;
 
@@ -171,7 +145,7 @@ Box(T* const&) -> Box<data::Ptr<T>>;
 // @cast T[M][N][K][L] -> Array<Array<Matrix<T, K, L>, N>, M>
 // @cast Unique[M][N][K][L] -> Array<Array<Matrix<Unique, K, L>, N>, M>
 template <meta::array::IsFixedArray A>
-    requires __internal::BoxInput<A> && (!meta::string::IsCStr<A>)
+    requires meta::NonVolatile<A> && (!meta::string::IsCStr<A>)
 Box(const A& xs) -> Box<decltype(kernel::ops::toArray(xs))>;
 
 // @cast std::initializer_list<T> -> Vector<T>
@@ -180,7 +154,7 @@ Box(const A& xs) -> Box<decltype(kernel::ops::toArray(xs))>;
 // @cast std::initializer_list<Array<T, N>> -> Vector<Array<T, N>>
 // @cast std::initializer_list<std::initializer_list<T>> -> Vector<Vector<T>>
 template <meta::array::IsInitList A>
-    requires __internal::BoxInput<A>
+    requires meta::NonVolatile<A>
 Box(const A& xs) -> Box<decltype(kernel::ops::toVector(xs))>;
 
 // --- Strings ---
@@ -189,8 +163,9 @@ Box(const A& xs) -> Box<decltype(kernel::ops::toVector(xs))>;
 // @cast const char * -> String
 // @cast char[N] -> String
 // @cast const char[N] -> String
+// @cast const char[] -> String
 template <meta::string::IsCStr A>
-    requires __internal::BoxInput<A>
+    requires meta::NonVolatile<A>
 Box(const A&) -> Box<data::String>;
 }  // namespace fp::internal::storage
 

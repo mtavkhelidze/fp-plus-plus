@@ -8,4 +8,4 @@
 using fp::internal::storage::Box;
 
 volatile short value = 42;
-Box<int> box(value);  // @fail-note Take a non-volatile snapshot first.
+Box<int> box(value);  // @fail-note is_non_volatile

@@ -14,6 +14,20 @@
 
 using fp::internal::storage::Box;
 
+TEST(Internal_Storage_Box, accepts_implicit_conversions_to_the_payload) {
+    const short value = 42;
+    const Box<int> box(value);
+    EXPECT_EQ(box.get(), 42);
+
+    static_assert(!std::constructible_from<Box<fp::Vector<int>>, int>);
+}
+
+TEST(Internal_Storage_Box, raw_pointers_cannot_transfer_ownership) {
+    using fp::Unit;
+    static_assert(!std::constructible_from<Box<fp::Unique<Unit>>, Unit*>);
+    static_assert(!std::constructible_from<Box<fp::Shared<Unit>>, Unit*>);
+}
+
 TEST(Internal_Storage_Box, raw_pointers_keep_the_address_and_prevent_writes) {
     int value = 1;
     auto box = Box(&value);
@@ -224,6 +238,7 @@ TEST(Internal_Storage_Box, character_arrays_end_at_the_first_null_or_bound) {
     EXPECT_EQ(Box(full).get(), "abc");
     EXPECT_EQ(Box(fixed).get(), "xyz");
     EXPECT_EQ(Box(partial).get(), "a");
+    EXPECT_EQ(Box<fp::String>({'a', '\0', 'c'}).get(), "a");
 }
 
 TEST(Internal_Storage_Box, character_arrays_of_unknown_bound_end_at_null) {
@@ -290,6 +305,17 @@ TEST(Internal_Storage_Box, preserves_captures_and_generic_calls) {
     EXPECT_EQ(box.get()(0.5), 2.5);
 }
 
+TEST(Internal_Storage_Box, copies_of_a_box_share_a_move_only_callable) {
+    auto above = [limit = std::make_unique<const int>(10)](int x) {
+        return x > *limit;
+    };
+    const auto box = Box(std::move(above));
+    static_assert(std::same_as<decltype(box)::kind, decltype(above)>);
+    const auto copy = box;
+    EXPECT_EQ(&copy.get(), &box.get());
+    EXPECT_TRUE(copy.get()(11));
+}
+
 TEST(Internal_Storage_Box, shared_pointers_retain_shared_ownership) {
     auto p = std::make_shared<int>(42);
     const auto box = Box(p);
@@ -322,4 +348,12 @@ TEST(Internal_Storage_Box, takes_ownership_of_a_unique_pointer) {
 
     const auto copy = box;
     EXPECT_EQ(&copy.get(), &box.get());
+}
+
+TEST(Internal_Storage_Box, converts_unique_pointers_without_copying) {
+    auto p = std::make_unique<int>(42);
+    const auto* address = p.get();
+    const Box<fp::Unique<const int>> box(std::move(p));
+    EXPECT_EQ(p, nullptr);
+    EXPECT_EQ(box.get().get(), address);
 }

@@ -144,6 +144,15 @@ asks which [`Box`](../fp/internal/storage/box.h) a hypothetical construction
 would deduce and reads its `kind`. No allocation or conversion runs during
 this check. A specialisation handles `void` directly.
 
+The [constructor constraints](storage.md#constructing-a-fresh-payload)
+apply to the input's value category. For an ordinary value type `T`,
+`cast<T>` tests an rvalue. If `T` has an explicitly deleted move constructor
+and a public copy constructor, `cast<T&>` can succeed while `cast<T>` fails.
+
+The compiler checks overloads without instantiating the selected constructor
+body. For example, `Vector<Unique<int>>` declares a copy constructor, so
+deduction can succeed for an lvalue even though copying its elements fails.
+
 These tables group the `@cast` annotations in `box.h` by result. Their
 [compile-time tests](../test/src/internal/meta/cast.cpp) cover individual
 input variations. `T` stands for an ordinary element whose type survives
@@ -166,15 +175,8 @@ A typed null pointer follows the rules for its pointer type.
 
 ### Volatile inputs
 
-`Box` rejects volatile values and references to them. The check follows
-each raw pointer through to its pointee and checks elements of native
-arrays, `Array` and `std::initializer_list`. It treats tuples and smart
-pointers as whole values. For example, `Shared<volatile int>` passes this
-check and `volatile Shared<int>` fails it.
-
-`cast` uses the same deduction rules. A rejected input produces the
-compiler note **Take a non-volatile snapshot first.** Read the value
-into an ordinary variable before passing it to FP++.
+**Take a non-volatile snapshot first.** Read the volatile value into an
+ordinary variable and pass that variable to FP++.
 
 ```cpp
 volatile int source = 42;
@@ -184,18 +186,26 @@ source = 0;
 assert(fp::extract(sample) == 42);
 ```
 
+`Box` rejects volatile values and references to them. `cast` uses the same
+deduction rules. The [`NonVolatile` constraint](../fp/internal/meta/volatile.h)
+follows raw pointers to their pointees and checks the elements of native
+arrays, `Array` and `std::initializer_list`. It treats tuples and smart
+pointers as whole values. For example, `Shared<volatile int>` passes this
+check and `volatile Shared<int>` fails it.
+
 ### Functions and callable objects
 
 For a function `Fn`, passing its name and passing its address give the
 same stored type. The pointer preserves the signature, including `noexcept`.
 Callable objects follow the ordinary class rule. A generic lambda keeps
 its closure type, so the caller can still use it with different arguments.
+If a lambda captures a `Unique` by move, pass the lambda as an rvalue.
 
 | Input to `cast`                                               | Result                      |
 | ------------------------------------------------------------- | --------------------------- |
 | `Fn`, `Fn&`, `Fn*` for a function type `Fn`                   | `Fn*`                       |
-| `const U&` for an ordinary class, including a function object | `U`                         |
-| `Lambda&`                                                     | `Lambda`                    |
+| `const U&` for a copyable class, including a function object   | `U`                          |
+| `Lambda&` for a copyable lambda                               | `Lambda`                     |
 | `std::function<R(Args...)>`                                   | `std::function<R(Args...)>` |
 
 ```cpp
@@ -351,9 +361,11 @@ static_assert(std::same_as<fp::cast<const char*>, fp::String>);
 static_assert(std::same_as<fp::cast<Entry>, Entry>);
 ```
 
-Successful type deduction alone does not transfer ownership.
-`cast<Unique<A>&&>` gives `Unique<A>`. To transfer a named pointer into
-[storage](storage.md#constructing-a-fresh-payload), pass `std::move(p)`.
+`cast<Unique<A>&&>` gives `Unique<A>`. The
+[lvalue form](../test/failure/internal/meta/cast/unique_lvalue.cpp)
+`cast<Unique<A>&>` fails because a named unique pointer cannot be copied.
+Pass `std::move(p)` to transfer ownership into
+[storage](storage.md#constructing-a-fresh-payload).
 
 [README](../README.md) · [Operations](operations.md) ·
 [Storage](storage.md) · [Meta tools](meta-tools.md)

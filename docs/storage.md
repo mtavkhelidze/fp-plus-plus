@@ -213,12 +213,34 @@ rvalue through a copy constructor or copy assignment.
 
 ### Constructing a fresh payload
 
-Moving a payload **into** a new box is a separate operation from moving
-an existing box. The constructor depends on what you supply.
+The [ordinary constructor](../fp/internal/storage/box.h) for `Box<T>`
+requires `std::convertible_to<A&&, T>` for the deduced argument type `A`.
+Checking conversion to `const T&` would also accept a named `Unique<int>`
+even though storing it would require a copy. Checking only
+`std::constructible_from<T, A&&>` would let a raw pointer select the
+explicit constructor of `Unique` or `Shared` and take ownership.
+
+```cpp
+const short n = 3;
+const Box<int> count(n);
+assert(count.get() == 3);
+static_assert(!std::constructible_from<Box<fp::Vector<int>>, int>);
+assert(Box(fp::Vector<int>(3)).get().size() == 3);
+assert(Box(fp::Vector<int>{3}).get().size() == 1);
+```
+
+Once the argument qualifies, `Box` forwards it to `std::make_shared<const T>`.
+This constructs the payload directly in storage. If `T` has both `T(long)`
+and `explicit T(int)`, the first permits an implicit conversion from `int`
+and direct initialisation selects the second.
+
+An rvalue can still use a copy constructor if the type declares no move
+constructor. If overload resolution selects an explicitly deleted move
+constructor, `Box` rejects the rvalue. Pass a copyable lvalue in that case.
 
 | Input | How the value enters storage |
 | --- | --- |
-| Ordinary `A` | An lvalue is copied. A mutable rvalue of the exact payload type can move directly into storage. |
+| Ordinary `A` | Forwarding preserves the value category. Typically an lvalue copies and an rvalue moves. |
 | `Shared<T>` | Copying shares ownership of the pointee. Moving transfers the caller's share. |
 | `Unique<T>` | Moving transfers exclusive ownership to the stored pointer. A named pointer requires an explicit move. |
 | Fixed array already of the chosen type | An lvalue is copied. A mutable rvalue can move its elements directly into storage. |

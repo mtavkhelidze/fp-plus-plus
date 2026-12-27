@@ -5,4 +5,4 @@
 
 #include <fp/fp.h>
 
-fp::cast<volatile int&> x;  // @fail-note Take a non-volatile snapshot first.
+fp::cast<volatile int&> x;  // @fail-note is_non_volatile

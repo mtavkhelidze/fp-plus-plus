@@ -8,4 +8,4 @@
 using fp::internal::storage::Box;
 
 volatile int xs[] = {1, 2};
-Box box(xs);  // @fail-note Take a non-volatile snapshot first.
+Box box(xs);  // @fail-note is_non_volatile

@@ -8,4 +8,4 @@
 using fp::internal::storage::Box;
 
 const char* volatile text = "hello";
-Box box(text);  // @fail-note Take a non-volatile snapshot first.
+Box box(text);  // @fail-note is_non_volatile
