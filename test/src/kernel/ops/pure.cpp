@@ -7,8 +7,11 @@
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
+#include <concepts>
 #include <initializer_list>
+#include <memory>
 #include <type_traits>
+#include <utility>
 
 using namespace fp;
 using namespace fp::test;
@@ -17,6 +20,32 @@ TEST(Kernel_Ops_Pure, trivial_int) {
     auto b = pure<StructWithPure>(42);
     static_assert(std::is_same_v<decltype(b), StructWithPure<int>>);
     EXPECT_EQ(extract(b), 42);
+}
+
+TEST(Kernel_Ops_Pure, converts_an_input_to_the_inline_type) {
+    struct Sample {
+        int value;
+
+        operator int() const { return value; }
+    };
+
+    auto reading = StructWithPure<int>::pure(Sample{42});
+    static_assert(std::same_as<decltype(reading), StructWithPure<int>>);
+    EXPECT_EQ(extract(reading), 42);
+}
+
+TEST(Kernel_Ops_Pure, constructs_an_immovable_value_in_place) {
+    struct Sample {
+        int value;
+
+        Sample(int x) : value(x) {}
+        Sample(const Sample&) = delete;
+        Sample(Sample&&) = delete;
+    };
+
+    auto sample = StructWithPure<Sample>::pure(42);
+    static_assert(std::same_as<decltype(sample), StructWithPure<Sample>>);
+    EXPECT_EQ(extract(sample).value, 42);
 }
 
 TEST(Kernel_Ops_Pure, raw_pointers_are_read_only_after_extraction) {
@@ -30,7 +59,7 @@ TEST(Kernel_Ops_Pure, raw_pointers_are_read_only_after_extraction) {
 TEST(Kernel_Ops_Pure, fixed_matrix_survives_storage_and_extraction) {
     int input[2][3] = {
       {1, 2, 3},
-      {4, 5, 6}
+      {4, 5, 6},
     };
     auto b = pure<StructWithPure>(input);
     static_assert(
@@ -52,6 +81,42 @@ TEST(Kernel_Ops_Pure, explicit_pointer_type_preserves_the_declared_pointee) {
     static_assert(std::is_same_v<decltype(b), StructWithPure<int*>>);
     static_assert(std::is_same_v<decltype(extract(b)), int* const&>);
     EXPECT_EQ(extract(b), &value);
+}
+
+TEST(Kernel_Ops_Pure, string_copies_characters_and_pointer_copies_the_address) {
+    char text[] = "warm";
+    const char* p = text;
+    auto inferred = pure<StructWithPure>(p);
+    auto pointer = StructWithPure<const char*>::pure(p);
+    static_assert(std::same_as<decltype(inferred), StructWithPure<String>>);
+    static_assert(std::same_as<decltype(pointer), StructWithPure<Ptr<char>>>);
+
+    p = nullptr;
+    text[0] = 'W';
+    EXPECT_EQ(extract(inferred), "warm");
+    EXPECT_EQ(extract(pointer), &text[0]);
+    EXPECT_STREQ(extract(pointer), "Warm");
+}
+
+TEST(Kernel_Ops_Pure, moving_a_unique_pointer_transfers_ownership) {
+    auto p = std::make_unique<int>(42);
+    const auto* address = p.get();
+    auto stored = pure<StructWithPure>(std::move(p));
+    static_assert(std::same_as<decltype(stored), StructWithPure<Unique<int>>>);
+
+    EXPECT_EQ(p, nullptr);
+    EXPECT_EQ(extract(stored).get(), address);
+}
+
+TEST(Kernel_Ops_Pure, preserves_a_move_only_lambda) {
+    auto add = [offset = std::make_unique<const int>(2)](int x) {
+        return x + *offset;
+    };
+    auto stored = pure<StructWithPure>(std::move(add));
+    static_assert(
+      std::same_as<decltype(stored), StructWithPure<decltype(add)>>
+    );
+    EXPECT_EQ(extract(stored)(40), 42);
 }
 
 TEST(Kernel_Ops_Pure, trivial_string) {

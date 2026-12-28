@@ -13,6 +13,7 @@
 
 #include <fp/data/types.h>
 #include <fp/internal/meta/array.h>
+#include <fp/internal/meta/forward.h>
 #include <fp/internal/meta/string.h>
 #include <fp/internal/meta/volatile.h>
 #include <fp/kernel/ctor/string.h>
@@ -60,12 +61,12 @@ struct alignas(16) Box {
     // @cast T&& -> T
     // @cast Unique<A>&& -> Unique<A>
     // @cast Array<std::unique_ptr<T>, N>&& -> Array<std::unique_ptr<T>, N>
-    // Deduce A even for Box<T> so a conversion cannot hide volatile input.
-    template <meta::NonVolatile A = T>
-        requires std::convertible_to<A&&, T>
-              && (!(std::same_as<T, data::String> && meta::string::IsCStr<A>))
-    explicit Box(A&& value)
-        : data(std::make_shared<const T>(std::forward<A>(value))) {}
+    template <meta::forward::CanForwardTo<T> A = T>
+        requires(!(std::same_as<T, data::String> && meta::string::IsCStr<A>))
+    explicit Box(A&& x)
+        : data(
+            std::make_shared<const T>(meta::forward::to<T>(std::forward<A>(x)))
+          ) {}
 
     template <meta::array::IsFixedArray A>
     explicit Box(A&& xs)

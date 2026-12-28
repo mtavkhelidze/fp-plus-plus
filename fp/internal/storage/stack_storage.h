@@ -12,6 +12,7 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/internal/meta/applied.h>
+#include <fp/internal/meta/forward.h>
 
 #include <type_traits>
 #include <utility>
@@ -32,8 +33,9 @@ struct StorageStack {
     using A = meta::applied::type_arg<Container>;
     A value;
 
-    constexpr StorageStack(const A& v) noexcept : value(v) {}  // NOLINT
-    constexpr StorageStack(A&& v) noexcept : value(v) {}       // NOLINT
+    template <meta::forward::CanForwardTo<A> T>
+    constexpr StorageStack(T&& x)  // NOLINT
+        : value(meta::forward::to<A>(std::forward<T>(x))) {}
 
   protected:
     constexpr StorageStack(const StorageStack& other) noexcept
@@ -50,8 +52,8 @@ struct StorageStack {
   protected:
     constexpr auto get() const noexcept -> const A& { return value; }
 
-    template <typename T>
-    static auto put(T&& value) noexcept -> Container {
+    template <meta::forward::CanForwardTo<A> T>
+    static auto put(T&& value) -> Container {
         return Container{std::forward<T>(value)};
     }
 

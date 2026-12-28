@@ -188,12 +188,12 @@ Copy the result if it must outlive the owner. In the assertions above, the
 temporary remains alive until the end of the full expression.
 
 ```cpp
-const auto& borrowed = extract(text);
-const auto owned = extract(pure<Sample>("ready"));
-assert(borrowed == owned);
+const auto& ref = extract(text);
+const auto copy = extract(pure<Sample>("ready"));
+assert(ref == copy);
 ```
 
-See [borrowing with extract](storage.md#borrowing-with-extract),
+See [ownership and extract](storage.md#ownership-and-extract),
 [construction tests](../test/src/kernel/ops/pure.cpp),
 [lifting tests](../test/src/kernel/ops/lift.cpp) and
 [storage selection tests](../test/src/kernel/mixins/with_pure.cpp).

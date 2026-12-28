@@ -21,8 +21,8 @@ operation inspect a type without silently changing it.
 `rebind`, `IsSameF`, `NonVolatile` and `cast` live directly in
 `fp::internal::meta`.
 The other tools live in `meta::applied`, `meta::array`, `meta::arrow`,
-`meta::kleisli` and `meta::string`. The [umbrella header](../fp/fp.h)
-exposes only `cast` from this group as `fp::cast`.
+`meta::forward`, `meta::kleisli` and `meta::string`. The
+[umbrella header](../fp/fp.h) exposes only `cast` from this group as `fp::cast`.
 
 The examples below form one translation unit. Put the remaining blocks
 after this one. All assertions are checked at compile time.
@@ -302,6 +302,17 @@ static_assert(!meta::NonVolatile<int* volatile&>);
 static_assert(!meta::NonVolatile<fp::Array<volatile int*, 2>>);
 static_assert(meta::NonVolatile<fp::Shared<volatile int>>);
 ```
+
+## Forwarding
+
+[forward.h](../fp/internal/meta/forward.h) ·
+[Examples](../test/src/kernel/ops/pure.cpp) ·
+[Rejected inputs](../test/failure/kernel/mixins/with_pure)
+
+`meta::forward::CanForwardTo<T, A>` checks that both types are non-volatile
+and that `T&&` converts implicitly to `A`. `meta::forward::to<A>(x)` preserves
+the argument's type and value category so that storage can
+[construct the payload in place](storage.md#constructing-a-fresh-payload).
 
 ## Cast
 

@@ -15,6 +15,7 @@
 #include <fp/internal/meta/array.h>
 #include <fp/internal/meta/arrow.h>
 #include <fp/internal/meta/cast.h>
+#include <fp/internal/meta/forward.h>
 #include <fp/internal/meta/kleisli.h>
 #include <fp/internal/meta/rebind.h>
 #include <fp/internal/meta/string.h>

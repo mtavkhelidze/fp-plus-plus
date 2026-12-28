@@ -9,7 +9,8 @@
 
 What type will `pure<F>(x)` put inside `F`? For a string literal, the answer
 is `String`. For an array of three integers, it's `Array<int, 3>`. For a
-pointer to an integer, it's `Ptr<int>`, and the caller still owns the integer.
+pointer to an integer, it's `Ptr<int>`. In each case, the reading owns
+the value of the selected type.
 
 [Free functions](operations.md) connect two decisions. The type system
 chooses the payload type. The implementation of `F` decides how to keep a
@@ -29,20 +30,25 @@ struct Reading : fp::kernel::mixins::WithPure<Reading<A>>,
 
 int main() {
     char label[] = "warm";
-    auto owned = fp::pure<Reading>(label);
-    auto borrowed = Reading<const char*>::pure(label);
+    const char* input = label;
+    auto inferred = fp::pure<Reading>(input);
+    auto pointer = Reading<const char*>::pure(input);
 
-    static_assert(std::same_as<decltype(owned), Reading<fp::String>>);
-    static_assert(std::same_as<decltype(borrowed), Reading<const char*>>);
+    static_assert(std::same_as<decltype(inferred), Reading<fp::String>>);
+    static_assert(std::same_as<decltype(pointer), Reading<const char*>>);
 
+    input = nullptr;
     label[0] = 'W';
-    assert(fp::extract(owned) == "warm");
-    assert(fp::extract(borrowed)[0] == 'W');
+    assert(fp::extract(inferred) == "warm");
+    assert(fp::extract(pointer) == &label[0]);
+    assert(fp::extract(pointer)[0] == 'W');
 }
 ```
 
-The free factory infers the type. The static call explicitly chooses
-`const char*`, so the buffer must outlive all uses of that pointer.
+The free factory infers `String` and the reading owns a copy of the
+characters. The explicit `Reading<const char*>` owns a copy of the
+pointer value. Reassigning `input` leaves the stored address unchanged.
+Keep the buffer alive while reading through that address.
 The remaining examples fit inside `main` above.
 
 ## Choosing a payload
@@ -86,7 +92,7 @@ the `fp::` prefix.
 | `Matrix<A, Rows, Cols>` | `Array<Array<A, Cols>, Rows>`                                  | Fixed rows and columns, in indexing order                           |
 | `Nothing`               | Class with a deleted default constructor                       | Marks an absent type, such as the unspecified branch of `right(42)` |
 | `Null`                  | `std::nullptr_t`                                               | Type of the literal `nullptr`                                       |
-| `Ptr<A>`                | `const A*`                                                     | Borrowed address with read-only access to the immediate pointee     |
+| `Ptr<A>`                | `const A*`                                                     | Pointer value with read-only access to the immediate pointee        |
 | `Shared<A>`             | `std::shared_ptr<A>`                                           | Shared ownership                                                    |
 | `String`                | `std::basic_string<char, std::char_traits<char>, Alloc<char>>` | Owned text                                                          |
 | `Tuple<Ts...>`          | `std::tuple<Ts...>`                                            | Values of possibly different types                                  |
@@ -352,9 +358,9 @@ bare braces. Use `Vector<Array<T, N>>` for variable height and fixed width,
 ### Where conversion stops
 
 Existing vectors and tuples keep their element types. `cast` treats a
-tuple as a single value, even when it contains another tuple. A C string
-inside a tuple stays borrowed. Construct a `Tuple<int, String>` if the
-tuple should own the text.
+tuple as a single value, even when it contains another tuple.
+`Tuple<int, const char*>` owns the pointer value. Use `Tuple<int, String>`
+to own the characters.
 
 ```cpp
 using Entry = fp::Tuple<int, const char*>;

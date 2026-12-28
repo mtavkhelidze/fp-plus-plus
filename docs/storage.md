@@ -49,6 +49,25 @@ For `pure<Reading>(x)` the free function first chooses the payload type
 then inherits the selected storage class privately. Its selector tests
 `std::is_fundamental_v<A>` at compile time.
 
+**Planned conversion path.** Dotted arrows show type deduction. An explicit
+call to `F<A>::pure(x)` already supplies `A`. Today `StorageStack` and `Box`
+use [`meta::forward::to<A>`](../fp/internal/meta/forward.h) for ordinary
+inputs. `Box` still handles C strings, arrays and initializer lists.
+The plan is for `WithPure` to forward or convert the input before `put`.
+
+```mermaid
+flowchart TD
+    value(("Value x of type T")) --> free["pure&lt;F&gt;(x)"]
+    free -.-> inferred["A = cast&lt;T&gt;"]
+    inferred -.-> mixin["WithPure&lt;F&lt;A&gt;&gt;"]
+    free --> mixin
+    value --> explicit["F&lt;A&gt;::pure(x)"] --> mixin
+    mixin --> convert["Forward or convert the input for A"]
+    convert --> fundamental{"Is A fundamental?"}
+    fundamental -->|Yes| inline["StorageStack"] --> member[("Inline A")]
+    fundamental -->|No| boxed["StorageBox"] --> box[("Box&lt;A&gt;")]
+```
+
 | Payload `A` | Base class | Stored member | Copy behaviour |
 | --- | --- | --- | --- |
 | Fundamental, such as `int`, `double`, `bool` or `Null` | [`StorageStack<Reading<A>>`](../fp/internal/storage/stack_storage.h) | `A` | Copies the value |
@@ -95,12 +114,12 @@ Each branch uses `WithPure<EitherValue<T>>`, so copying an `Either`
 follows the storage policy of the active branch. Use
 [`fold`](user-manual.md#either) to inspect it.
 
-## Borrowing with extract
+## Ownership and extract
 
-`extract` returns `const A&`. Keep a reference only while the underlying
-value remains alive. Keep a named owner in scope and avoid reassigning it
-while using the reference. For a result that needs to survive independently,
-copy the value when it is copyable.
+`WithPure` owns the stored `A`. Calling `extract` returns `const A&` and
+leaves ownership unchanged. Keep a named owner in scope and avoid
+reassigning it while using the reference. If the result needs to survive
+independently, copy the value when it is copyable.
 
 ```cpp
 auto owner = fp::pure<Reading>("north");
@@ -213,11 +232,26 @@ rvalue through a copy constructor or copy assignment.
 
 ### Constructing a fresh payload
 
-The [ordinary constructor](../fp/internal/storage/box.h) for `Box<T>`
-requires `std::convertible_to<A&&, T>` for the deduced argument type `A`.
-Checking conversion to `const T&` would also accept a named `Unique<int>`
+For an input of type `T`, [`meta::forward::to<A>`](meta-tools.md#forwarding)
+checks the conversion and forwards the argument to storage. Storage can
+construct an `A` in place even when `A` has no copy or move constructor.
+
+```cpp
+struct Sample {
+    int value;
+
+    Sample(int x) : value(x) {}
+    Sample(const Sample&) = delete;
+    Sample(Sample&&) = delete;
+};
+
+auto sample = Reading<Sample>::pure(42);
+assert(fp::extract(sample).value == 42);
+```
+
+Checking conversion to `const A&` would also accept a named `Unique<int>`
 even though storing it would require a copy. Checking only
-`std::constructible_from<T, A&&>` would let a raw pointer select the
+`std::constructible_from<A, T&&>` would let a raw pointer select the
 explicit constructor of `Unique` or `Shared` and take ownership.
 
 ```cpp
@@ -229,10 +263,9 @@ assert(Box(fp::Vector<int>(3)).get().size() == 3);
 assert(Box(fp::Vector<int>{3}).get().size() == 1);
 ```
 
-Once the argument qualifies, `Box` forwards it to `std::make_shared<const T>`.
-This constructs the payload directly in storage. If `T` has both `T(long)`
-and `explicit T(int)`, the first permits an implicit conversion from `int`
-and direct initialisation selects the second.
+For a boxed payload, `Box` forwards the argument to `std::make_shared<const A>`.
+If `A` has both `A(long)` and `explicit A(int)`, the first permits an implicit
+conversion from `int` and direct initialisation selects the second.
 
 An rvalue can still use a copy constructor if the type declares no move
 constructor. If overload resolution selects an explicitly deleted move

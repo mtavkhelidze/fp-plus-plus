@@ -53,6 +53,7 @@ Use `L` and `R` for the two branches of `Either<L, R>`.
 | `fp::kernel::mixins` | Instance methods and storage support | [with_functor.h](../fp/kernel/mixins/with_functor.h) |
 | `fp::syntax` | Opt-in operators | [pipe_op.h](../fp/syntax/pipe_op.h) |
 | `fp::internal::meta` | Compile-time type machinery | [meta.h](../fp/internal/meta/meta.h) |
+| `fp::internal::meta::forward` | Input validation and forwarding | [forward.h](../fp/internal/meta/forward.h) |
 | `fp::internal::meta::string` | C string recognition | [string.h](../fp/internal/meta/string.h) |
 | `fp::internal::storage` | Storage and ownership | [box.h](../fp/internal/storage/box.h) |
 | `fp::laws` | Reusable laws for tests | [laws.h](../fp/laws/laws.h) |

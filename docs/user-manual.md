@@ -50,10 +50,10 @@ and access. We use `WithMonad` here because later examples also need
 and `WithApplicative`. The [README](../README.md) needs only `WithFunctor`
 alongside `WithPure`.
 
-`pure<Reading>(x)` puts a value into the context of a reading. `extract`
-borrows the stored value. If the result has to survive the reading, take
-a copy with `auto value = extract(outdoor)`. See
-[borrowing with extract](storage.md#borrowing-with-extract).
+`pure<Reading>(x)` creates a reading that owns its value. `extract`
+returns a const reference to that value. If the result has to survive
+the reading, take a copy with `auto value = extract(outdoor)`. See
+[ownership and extract](storage.md#ownership-and-extract).
 
 ## Turn a function into a reusable operation
 
