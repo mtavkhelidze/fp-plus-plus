@@ -7,25 +7,14 @@
 
 > **Draft**
 
-[FP++](../README.md) · [Operations](operations.md) ·
-[Typeclass HOWTO](typeclass-howto.md)
+[FP++](../README.md) · [Typeclasses](typeclasses.md) ·
+[Operations](operations.md) · [Typeclass HOWTO](typeclass-howto.md)
 
 ## Free functions are the centre
 
-`fmap(classify)` is a complete expression. We can create it before we know
-whether the caller will supply a `Reading<int>` or an `Either<String, int>`. The
-second call, `fmap(classify)(fa)`, supplies the missing information. The
-compiler can now check the function against the payload and select an
-implementation for this particular context.
-
-That separation makes FP++ composable. A pipeline can be assembled from ordinary
-functions and passed around as a value. An operation that uses `fmap` can work
-with a new type without being rewritten for it.
-
-In the examples below, `F` is a **type constructor**, such as `Reading`. `A` is
-a type, such as `int`. Applying `F` to `A` gives a type `F<A>`, here
-`Reading<int>`. A **typeclass** specifies an operation for a family of such
-types. An **instance** supplies its meaning for a particular `F`.
+`fmap(classify)` captures the function. Supplying the context in
+`fmap(classify)(fa)` selects the [instance](typeclasses.md).
+The same pipeline accepts `Reading<int>` and `Either<String, int>`.
 
 ```mermaid
 flowchart TD
@@ -105,58 +94,36 @@ real work when the expression runs. The input remains a `Reading<int>`.
 
 ### Where the pieces meet
 
-The free operation is the place to start reading the implementation. Different
-operations divide the work differently.
+Free functions connect the type checks to the selected implementation.
 
 | Entry point                                    | At the public boundary                                                        | In the selected implementation                                           |
 | ---------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [`pure<F>(x)`](../fp/kernel/ops/pure.h)        | Chooses `F<cast<T>>` and checks `HasPure`.                                    | The selected `F<A>::pure` constructs the value.                          |
 | [`fmap(f)(fa)`](../fp/kernel/ops/fmap.h)       | Identifies the payload and checks the arrow and functor.                      | The instance maps, selects the result type and constructs it.            |
-| [`ap(ff)(fa)`](../fp/kernel/ops/ap.h)          | Checks the wrapped function against the payload and verifies the static call. | `Applicative<F>::ap` combines the contexts according to their semantics. |
+| [`ap(ff)(fa)`](../fp/kernel/ops/ap.h)          | Checks the wrapped function against the payload and verifies the static call. | `Apply<F>::ap` combines the contexts according to their semantics.       |
 | [`flatMap(f)(fa)`](../fp/kernel/ops/flatMap.h) | Checks the unary constructor and the [Kleisli arrow](meta-tools.md#kleisli).  | `Monad<F>::flatMap` returns the context produced by the function.        |
 | [`extract(fa)`](../fp/kernel/ops/extract.h)    | Checks the extraction contract.                                               | Returns `const A&` to the stored value.                                  |
 
-Derived operations reuse these boundaries. For example,
-[`map2(f)(fa)(fb)`](../fp/kernel/ops/map2.h) first maps a curried function over
-`fa`, then applies the resulting function in context to `fb` with `ap`.
-[`zipWith`](../fp/kernel/ops/zip.h) delegates to `map2`. An instance author can
-supply the primitives once.
+See [typeclass requirements](typeclasses.md#hierarchy) and
+[derived operations](operations.md#applying-and-combining).
 
 ## Mixins and the cost of method syntax
 
-`WithFunctor<Reading<A>>` takes the fully applied type as its template argument.
-This is the _curiously recurring template pattern_ (CRTP). The compiler knows
-which derived object owns the method. In simplified form, the method body is
-just
+[Method mixins](typeclasses.md#concepts-and-mixins) use the curiously
+recurring template pattern (CRTP). `WithFunctor<Reading<A>>` knows its
+derived type at compile time. Its `.map(f)` method reduces to
 
 ```cpp
 return fp::fmap(std::forward<Fn>(f))(static_cast<const FA&>(*this));
 ```
 
-The cast recovers a reference to the original object. It performs no runtime
-type lookup and copies no payload. `WithFunctor` has no data members or virtual
-methods. This is **compile-time inheritance with zero runtime dispatch
-overhead**. The compiler can inline the forwarding call. The function, any
-captured state, result construction and storage still have their usual C++
-costs.
+The cast recovers a reference to the derived object without copying
+the payload. This is **compile-time inheritance with zero runtime dispatch
+overhead**. The function and result construction still have their usual costs.
 
-For example, take a `const Reading<int>& r` and a lambda `inc` that adds one.
-With Apple Clang 21 on arm64 at `-O2`, both `extract(r.map(inc))` and
-`extract(fmap(inc)(r))` compiled to the same three instructions for a function
-returning the integer. Load the value, add one, return. This illustrates the
-cost of the method syntax for that example. Mapping to an owned string also has
-to construct the string.
-
-| Mixin                                                           | What it supplies                                                                              |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [`WithPure<FA>`](../fp/kernel/mixins/with_pure.h)               | Static `pure` and `extract` through the selected backend.                                      |
-| [`WithFunctor<FA>`](../fp/kernel/mixins/with_functor.h)         | `.map`, `.as`, `.discard` and `.fproduct`.                                                    |
-| [`WithApplicative<FA>`](../fp/kernel/mixins/with_applicative.h) | `.ap`, `.map2`, `.product`, `.zip`, `.zipWith`, `.andThen` and `.before`.                     |
-| [`WithMonad<FA>`](../fp/kernel/mixins/with_monad.h)             | Both method families above and `.flatMap`. Add `WithPure` separately for the default storage. |
-
-`IsFunctor<F>` probes static dispatch. `HasMap<FA>` probes a method and its
-result type. A type can offer one interface without the other. A successful
-method probe says nothing about unrelated methods a custom type might omit.
+With Apple Clang 21 on arm64 at `-O2`, `extract(r.map(inc))` and
+`extract(fmap(inc)(r))` for an integer reading compiled to the same three
+instructions. Load the value, add one, return.
 
 ## Same operation, different instance
 

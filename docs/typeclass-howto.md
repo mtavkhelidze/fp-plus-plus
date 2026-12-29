@@ -7,43 +7,19 @@
 
 > **Draft**
 
-[FP++](../README.md) · [Architecture](architecture.md) ·
+[Typeclasses](typeclasses.md) · [Architecture](architecture.md) ·
 [Styleguide](styleguide.md) · [Testing](testing.md)
-
-Start with the free function you want people to call. If the operation
-already exists, supply an instance for your type. If you can express the
-operation in terms of existing functions, write a derivative. Introduce
-a new typeclass when different constructors need to supply their own
-meaning for a primitive.
-
-This chapter gives two separate C++20 programs. The first extends
-`fmap`. The second builds a small typeclass outside FP++ and shows
-where its pieces would belong in the library.
 
 ## Add an instance
 
-### Check the default first
-
-For a unary type with the usual single-value semantics, the
-[default functor](../fp/core/functor.h) can often do all the work.
-The [README](../README.md#one-computation-three-ways) defines `Reading<A>`
-with two bases.
-
-- `WithPure<Reading<A>>` supplies the `pure` and `extract` used by the
-  default implementation. With just this base, `fp::fmap` already works.
-- `WithFunctor<Reading<A>>` supplies `.map` and the derived methods.
-  These delegate to free functions. Adding the method changes no
-  dispatch rules.
-
-Before writing a specialisation, try a type-changing call. The test
-fixtures in [fp_test.h](../test/include/fp_test.h) demonstrate which
-bases each method family needs.
+Try the [default instances](typeclasses.md#instances-and-storage) first.
+Use a type-changing call such as the [README example](../README.md#one-computation-three-ways).
+Specialise when your type needs different behaviour.
 
 ### Supply custom behaviour
 
-Suppose a type owns its payload directly and deliberately offers no
-`pure` or `extract`. This standalone example follows the
-[opaque functor test](../test/src/kernel/mixins/with_functor.cpp).
+`Sample` owns its payload. Define both specialisations in `fp::core`
+before the first use.
 
 ```cpp
 #include <fp/fp.h>
@@ -77,12 +53,23 @@ struct Functor<app::Sample> {
         };
     }
 };
+
+template <>
+struct Apply<app::Sample> {
+    // @sig: ap :: Sample<A -> B> -> Sample<A> -> Sample<cast<B>>
+    template <typename Fn>
+    static auto ap(const app::Sample<Fn>& ff) {
+        return Functor<app::Sample>::map(ff.payload);
+    }
+};
 }  // namespace fp::core
 
 int main() {
     namespace traits = fp::kernel::traits;
     using app::Sample;
     static_assert(traits::is_functor<Sample>);
+    static_assert(traits::is_apply<Sample>);
+    static_assert(!traits::is_applicative<Sample>);
     static_assert(traits::has_map<Sample<int>>);
     static_assert(!traits::has_pure<Sample<int>>);
     static_assert(!traits::has_extract<Sample<int>>);
@@ -94,26 +81,20 @@ int main() {
     assert(output.payload == "freezing");
     assert(input.map(classify).payload == output.payload);
     assert(fp::as(42)(input).payload == 42);
+
+    Sample<decltype(classify)> fn{classify};
+    auto applied = fp::ap(fn)(input);
+    static_assert(std::is_same_v<decltype(applied), Sample<fp::String>>);
+    assert(applied.payload == output.payload);
 }
 ```
 
-The specialisation lives in `fp::core` and is visible before the first
-probe or use of `Functor<app::Sample>`. The first call captures the
-function. The second knows the payload type and constructs a new
-`Sample`. `arrow_result` gives the exact return type and `cast` selects
-the stored type. The constructor must still be able to accept the value.
-This simple implementation supports results convertible to that payload.
-
-The existing [`fmap`](../fp/kernel/ops/fmap.h), [`as`](../fp/kernel/ops/as.h)
-and [`WithFunctor`](../fp/kernel/mixins/with_functor.h) need no changes.
-For a type without methods, omit the mixin and its method assertions.
-The free operations still dispatch to the specialisation.
+`Apply<Sample>::ap` reuses `map`. Add [`WithApply`](typeclasses.md#concepts-and-mixins)
+for `input.ap(fn)`.
 
 ### Test the meaning of the instance
 
-Add these checks inside `main` above. Identity should leave the observed
-value unchanged. Mapping a composition should agree with mapping each
-function in turn.
+Add these [Functor law](typeclasses.md#laws) checks inside `main`.
 
 ```cpp
 assert(fp::fmap(fp::identity)(input).payload == input.payload);
@@ -124,36 +105,24 @@ auto combined = fp::fmap(fp::pipe(label, width))(input);
 assert(steps.payload == combined.payload);
 ```
 
-These laws compare `payload` because the type owns its representation.
-The shipped [`FunctorLaws`](../fp/laws/functor_laws.h) use `extract`
-for equality. They work for `Reading`. A type like `Sample` needs its
-own observation, and `Either` can use `fold`. Make the observation explicit
-so a law test doesn't impose an unrelated storage interface.
+Compare `payload` directly. For a type with `extract`, use the
+[shipped law checks](testing.md#laws-and-generated-inputs).
 
 ### A binary instance
 
-Study [`Functor<Either>`](../fp/data/either.h) for the next step.
-The free operation selects the last type argument. The specialisation
-preserves `L` and returns `Either<L, cast<B>>`. On Left it carries the
-original error into the new result and skips the function. On Right it
-invokes the function. Check both paths, including a change of right type,
-as in [the Either tests](../test/src/data/either.cpp).
-
-An instance alone cannot widen a unary free operation. Check the
-template parameter list, traits, method probes and laws before promising
-support for a second type argument.
+For [`Either<L, A>`](../fp/data/either.h), keep `L` fixed when testing a
+change of right type. Check [both branches](../test/src/data/either.cpp).
+Verify that the free operation, traits and laws accept the constructor's
+arity before adding an instance.
 
 ## Introduce a typeclass
 
-**Teaching example.** The rest of this chapter defines `demo::Comonad`
-in an application. FP++ does not ship `Comonad` or `duplicate`. Put the
-following blocks in order in a fresh file.
+Use a new typeclass when a primitive needs a different implementation
+for each constructor. Otherwise derive it from existing operations.
 
-We already know how to extract a reading. Now we want a primitive that
-makes the whole reading available as the next payload. Its signature
-is `duplicate :: F<A> -> F<F<A>>`. A one-value reading can simply put
-itself into another reading. A richer context might need a different
-implementation.
+**Example.** Define `demo::Comonad` in a fresh file. Its primitive,
+`duplicate :: F<A> -> F<F<A>>`, wraps the whole reading in another reading.
+Both names belong to this example.
 
 ### 1. Define the primitive and a concrete instance
 

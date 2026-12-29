@@ -44,11 +44,8 @@ int main() {
 }
 ```
 
-`Reading` is our own one-value type. `WithPure` supplies construction
-and access. We use `WithMonad` here because later examples also need
-`.ap` and `.flatMap`. It already includes the methods of `WithFunctor`
-and `WithApplicative`. The [README](../README.md) needs only `WithFunctor`
-alongside `WithPure`.
+`Reading` uses two [mixins](typeclasses.md#concepts-and-mixins).
+`WithPure` stores the value. `WithMonad` supplies the methods used below.
 
 `pure<Reading>(x)` creates a reading that owns its value. `extract`
 returns a const reference to that value. If the result has to survive

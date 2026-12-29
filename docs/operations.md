@@ -7,24 +7,8 @@
 
 > **Draft**
 
-Start here when you know what you want to compute. To apply `f` to an ordinary
-value, write `f(x)`. To apply it inside a context, write `fmap(f)(fx)`. If the
-function itself lives in a context, write `ap(ff)(fx)`. If the function already
-returns a value in that context, write `flatMap(f)(fx)`.
-
-Free functions are the common interface. They connect a call written in C++ to
-the [meta tools](meta-tools.md), [type system](type-system.md) and
-[storage](storage.md). For example, `pure<F>(x)` uses `cast` to select the
-stored type, then asks the resulting type to construct the value. `fmap`
-checks the callable against the stored argument and dispatches to the
-appropriate `Functor`. The default implementation normalises the result and
-constructs the next value. The [architecture guide](architecture.md) traces
-the complete call.
-
-The instance method `fx.map(f)` delegates to `fmap(f)(fx)`. The mixin uses
-compile-time inheritance and a static cast to the concrete type. It adds no
-virtual dispatch or per-instance state for `map`. A type can also support
-`fmap` without offering a method, as [Either](#either) does.
+[Typeclasses](typeclasses.md) · [Dispatch](architecture.md) ·
+[User manual](user-manual.md)
 
 ## Reading the signatures
 
@@ -37,8 +21,7 @@ and callable objects in `fp`.
 
 - `name ::` introduces the signature. `A`, `B` and `C` stand for types.
   `F` is a type constructor and `F<A>` is a type such as `Sample<int>`.
-- `Functor F =>` states a capability. The text beside the operation explains
-  how the C++ implementation checks it.
+- `Functor F =>` requires a [Functor instance](typeclasses.md#hierarchy) for `F`.
 - `A -> B -> C` reads as `A -> (B -> C)`. A curried function takes one
   argument and returns a function waiting for the next. Parentheses in
   `(A -> B) -> C` mean the first argument is itself a function.
@@ -54,10 +37,7 @@ Use nested lambdas for curried functions and `flatMap` for sequencing.
 
 ## Example setup
 
-The examples below use a small user-defined type with the default instances.
-`WithPure` supplies `pure` and `extract`. `WithMonad` includes the functor
-and applicative mixins. You can paste the remaining C++ blocks in order inside
-`main`.
+Insert the remaining C++ examples in order inside `main`.
 
 ```cpp
 #include <fp/fp.h>
@@ -149,9 +129,9 @@ See the tests for [always](../test/src/kernel/ops/always.cpp),
 unit    :: () -> Unit
 pack    :: CanPack T => T -> cast<T>
 string  :: IsCStr T => T -> String
-pure    :: WithPure F, A = fp::cast<T> => T -> F<A>
-extract :: WithPure F => F<A> -> A
-lift    :: WithPure F => (A -> B) -> A -> F<B>
+pure    :: HasPure F<A> T, A = fp::cast<T> => T -> F<A>
+extract :: HasExtract F<A> => F<A> -> A
+lift    :: HasPure F<cast<B>> B => (A -> B) -> A -> F<cast<B>>
 ```
 
 [`unit()`](../fp/data/types.h) returns a value of type `Unit`.
@@ -229,11 +209,8 @@ discard  :: Functor F => F<A> -> F<Unit>
 fproduct :: Functor F => (A -> B) -> F<A> -> F<Tuple<A, B>>
 ```
 
-[`fmap`](../fp/kernel/ops/fmap.h) checks `IsFunctor<F>` and `IsArrow` for
-the last FP++ type argument, then calls `Functor<F>::map`. The generic
-implementation uses `pure` and `extract`. A specialised instance can implement
-mapping itself, as [OpaqueFunctor](../test/src/kernel/mixins/with_functor.cpp)
-does. The returned function `fmap(f)` is reusable.
+[`fmap(f)`](../fp/kernel/ops/fmap.h) returns a reusable function.
+`fmap(f)(fa)` and `fa.map(f)` use the same [instance](typeclasses.md#instances-and-storage).
 
 ```cpp
 const auto doubleSample = fmap(twice);
@@ -273,19 +250,17 @@ and [fproduct](../test/src/kernel/ops/fproduct.cpp).
 ## Applying and combining
 
 ```text
-ap      :: Applicative F => F<A -> B> -> F<A> -> F<B>
-map2    :: Applicative F => (A -> B -> C) -> F<A> -> F<B> -> F<C>
-zipWith :: Applicative F => (A -> B -> C) -> F<A> -> F<B> -> F<C>
-product :: Applicative F => F<A> -> F<B> -> F<Tuple<A, B>>
-zip     :: Applicative F => F<A> -> F<B> -> F<Tuple<A, B>>
-andThen :: Applicative F => F<A> -> F<B> -> F<B>
-before  :: Applicative F => F<A> -> F<B> -> F<A>
+ap      :: Apply F => F<A -> B> -> F<A> -> F<B>
+map2    :: Apply F => (A -> B -> C) -> F<A> -> F<B> -> F<C>
+zipWith :: Apply F => (A -> B -> C) -> F<A> -> F<B> -> F<C>
+product :: Apply F => F<A> -> F<B> -> F<Tuple<A, B>>
+zip     :: Apply F => F<A> -> F<B> -> F<Tuple<A, B>>
+andThen :: Apply F => F<A> -> F<B> -> F<B>
+before  :: Apply F => F<A> -> F<B> -> F<A>
 ```
 
-[`ap`](../fp/kernel/ops/ap.h) takes a function in a context first, then
-a value in a compatible context. It checks the stored function against the
-stored value with `IsArrow` and requires a valid `Applicative<F>::ap` call.
-For instance methods, the value is the receiver.
+[`ap(ff)(fa)`](../fp/kernel/ops/ap.h) takes the wrapped function first.
+In `fa.ap(ff)`, the value is the receiver.
 
 ```cpp
 const auto wrapped = pure<Sample>(twice);
@@ -331,7 +306,7 @@ group build on `map2`.
 See [ap](../test/src/kernel/ops/ap.cpp), [map2](../test/src/kernel/ops/map2.cpp),
 [product](../test/src/kernel/ops/product.cpp),
 [andThen and before](../test/src/kernel/ops/andThen.cpp) and
-[instance methods](../test/src/kernel/mixins/with_applicative.cpp).
+[instance methods](../test/src/kernel/mixins/with_apply.cpp).
 
 ## Sequencing
 
@@ -339,10 +314,8 @@ See [ap](../test/src/kernel/ops/ap.cpp), [map2](../test/src/kernel/ops/map2.cpp)
 flatMap :: Monad F => (A -> F<B>) -> F<A> -> F<B>
 ```
 
-[`flatMap`](../fp/kernel/ops/flatMap.h) takes a function that already
-returns a value in the same context. The default `Monad<F>` instance
-extracts the input and returns the function's result directly. Mapping the
-same function with `fmap` would wrap its result again.
+When `f` returns `F<B>`, [`flatMap(f)(fa)`](../fp/kernel/ops/flatMap.h)
+returns `F<B>`. Mapping the same function yields `F<F<B>>`.
 
 ```cpp
 const auto label = [](int n) { return pure<Sample>(std::to_string(n)); };
@@ -354,24 +327,11 @@ assert(extract(single) == "10");
 assert(extract(y.flatMap(label)) == "3");
 ```
 
-The free operation requires a unary `F`, `IsApplicative<F>` and
-[`IsKleisliArrow<F, Fn, A>`](meta-tools.md#kleisli). It dispatches to
-`Monad<F>::flatMap`. See [sequencing tests](../test/src/kernel/ops/flatMap.cpp)
-and [method tests](../test/src/kernel/mixins/with_monad.cpp).
+The free call checks `IsApplicative<F>` and
+[`IsKleisliArrow<F, Fn, A>`](meta-tools.md#kleisli) for unary `F`.
 
-### Monad laws
-
-The [law definitions](../fp/laws/monad_laws.h) compare the values
-obtained through `extract`. The [property tests](../test/src/core/monad.cpp)
-exercise three laws through the free operations.
-
-- **Left identity.** `flatMap(f)(pure<F>(a))` gives the same result as
-  `f(a)`.
-- **Right identity.** Binding `fa` to a function that returns
-  `pure<F>(a)` for each input `a` preserves `fa`.
-- **Associativity.** Applying `flatMap(f)` and then `flatMap(g)` to `fa`
-  gives the same result as binding `fa` once to a function that returns
-  `flatMap(g)(f(a))`.
+[Monad laws](typeclasses.md#laws) · [Free calls](../test/src/kernel/ops/flatMap.cpp) ·
+[Methods](../test/src/kernel/mixins/with_monad.cpp)
 
 ## Either
 

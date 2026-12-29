@@ -98,7 +98,7 @@ Place it close to the declaration. For example, these operations accept
 a curried function and differ in what they do with it.
 
 ```cpp
-// @sig: map2 :: Applicative F => (A -> B -> C) -> F<A> -> F<B> -> F<C>
+// @sig: map2 :: Apply F => (A -> B -> C) -> F<A> -> F<B> -> F<C>
 // @sig: flip :: (A -> B -> C) -> B -> A -> C
 ```
 
@@ -124,10 +124,8 @@ that constructs or reads a value.
    inner lambda when the container determines the input type. For free
    function templates, express constraints in a `requires` clause.
 2. Keep constructor requirements on the implementation that needs them.
-   [Applicative](../fp/core/applicative.h) requires `IsFunctor<F>` and
-   [Monad](../fp/core/monad.h) requires `IsApplicative<F>`. The default
-   [Functor](../fp/core/functor.h) uses `WithPure` capabilities and
-   normalises its result. A specialised functor can choose different storage.
+   Use the weakest [typeclass](typeclasses.md#hierarchy) that suffices.
+   Keep storage requirements local to the [instance](typeclasses.md#instances-and-storage).
 3. Build derivatives from existing operations. For example,
    [map2](../fp/kernel/ops/map2.h) computes `ap(fmap(f)(fa))(fb)`.
    The two calls check their respective arrows as each input becomes

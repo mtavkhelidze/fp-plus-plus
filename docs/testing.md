@@ -167,11 +167,10 @@ RC_GTEST_PROP(Core_Functor_Laws, identity_on_strings, ()) {
 }
 ```
 
-The [identity law](../fp/laws/functor_laws.h) compares the extracted
-values before and after `fmap(identity)`. It assumes an extractable unary
-context with comparable values. A custom functor may need a different way
-to observe equality. Include inline and boxed values where relevant, and
-let composition change types so mistakes in argument order become visible.
+Use the [law checks](typeclasses.md#laws) or
+[compare results directly](typeclass-howto.md#test-the-meaning-of-the-instance).
+Test inline and boxed values. Vary the intermediate types in composition.
+
 Operations can have their own properties too, as in
 [pipe](../test/src/kernel/ops/pipe.cpp) and
 [compose](../test/src/kernel/ops/compose.cpp).

@@ -152,6 +152,7 @@ and how it works.
 | [Possible Use Cases](docs/use-cases.md) | Explore seven applications of functional programming in C++, from compilers to game engines. |
 | [User manual](docs/user-manual.md) | Build a pipeline, combine values and handle failure with `Either`. |
 | [Operations](docs/operations.md) | Look up a free function, its signature, call syntax and examples. |
+| [Typeclasses](docs/typeclasses.md) | Compare `Functor`, `Apply`, `Applicative` and `Monad`, their mixins and laws. |
 | [Type system](docs/type-system.md) | Predict stored types and see how FP++ interoperates with the STL. |
 | [Architecture](docs/architecture.md) | Follow a public call from a mixin through dispatch to storage. |
 | [Typeclass HOWTO](docs/typeclass-howto.md) | Add an instance or introduce a new typeclass and its laws. |

@@ -154,7 +154,7 @@ static_assert(!meta::is_same_f<fp::String, fp::String>);
 
 [`HasMap`](../fp/kernel/traits/is_functor.h) computes its expected
 method result by passing an already normalised type to `rebind`.
-[`HasAp`](../fp/kernel/traits/is_applicative.h) uses it to construct a
+[`HasAp`](../fp/kernel/traits/is_apply.h) uses it to construct a
 function context for its method probe.
 
 ## Arrow
