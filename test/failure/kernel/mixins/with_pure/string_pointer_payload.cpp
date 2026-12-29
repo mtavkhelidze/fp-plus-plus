@@ -8,4 +8,4 @@
 template <typename A>
 struct Reading : fp::kernel::mixins::WithPure<Reading<A>> {};
 
-auto reading = Reading<const char*>::pure("hi");  // @fail-note IsFPValue
+template struct Reading<const char*>;  // @fail-note IsFPValue

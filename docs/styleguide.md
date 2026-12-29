@@ -57,7 +57,7 @@ Use `L` and `R` for the two branches of `Either<L, R>`.
 | `fp::internal::meta` | Compile-time type machinery | [meta.h](../fp/internal/meta/meta.h) |
 | `fp::internal::meta::pointer` | Data and smart pointer recognition | [pointer.h](../fp/internal/meta/pointer.h) |
 | `fp::internal::meta::product` | Tuple and pair recognition | [product.h](../fp/internal/meta/product.h) |
-| `fp::internal::meta::string` | C string recognition | [string.h](../fp/internal/meta/string.h) |
+| `fp::internal::meta::string` | C string and string view recognition | [string.h](../fp/internal/meta/string.h) |
 | `fp::internal::pack` | Value conversion | [pack.h](../fp/internal/pack.h) |
 | `fp::internal::storage` | Storage and ownership | [storage.h](../fp/internal/storage/storage.h) |
 | `fp::laws` | Reusable laws for tests | [laws.h](../fp/laws/laws.h) |
@@ -84,7 +84,7 @@ global `using namespace` directives in headers. Public examples should use
 the API and leave implementation names private.
 
 Put private helpers in the owning namespace's `__internal` namespace.
-Use the `__` prefix and snake_case, as in `__pack_or_forward`. Expose only
+Use the `__` prefix and snake_case, as in `__can_pack_product`. Expose only
 the public operation in `fp`.
 
 Keep predicates and concepts in `meta`. Define type mappings in

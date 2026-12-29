@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -37,7 +38,10 @@ TEST(Kernel_Mixins_WithPure, invalid_payloads_fail_the_capability_check) {
     static_assert(!has_pure<StructWithPure<int&>, int&>);
     static_assert(!has_extract<StructWithPure<int&>>);
     static_assert(!has_pure<StructWithPure<void>, int>);
+    static_assert(!has_pure<StructWithPure<int*>, int*>);
     static_assert(!has_pure<StructWithPure<const char*>>);
+    static_assert(!has_pure<StructWithPure<std::string_view>, const char*>);
+    static_assert(!has_extract<StructWithPure<Vector<std::string_view>>>);
 }
 
 TEST(Kernel_Mixins_WithPure, preserves_an_explicit_const_value_type) {
@@ -51,6 +55,10 @@ TEST(Kernel_Mixins_WithPure, preserves_an_explicit_const_value_type) {
 TEST(Kernel_Mixins_WithPure, accepts_only_implicit_conversions) {
     static_assert(has_pure<StructWithPure<int>, short>);
     static_assert(!has_pure<StructWithPure<Vector<int>>, int>);
+
+    auto fa = StructWithPure<double>::pure(42);
+    static_assert(std::is_same_v<decltype(fa), StructWithPure<double>>);
+    EXPECT_EQ(extract(fa), 42.0);
 }
 
 TEST(Kernel_Mixins_WithPure, lifting_uses_the_requested_payload) {

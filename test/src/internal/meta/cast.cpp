@@ -9,6 +9,7 @@
 #include <functional>
 #include <initializer_list>
 #include <memory>
+#include <string_view>
 #include <type_traits>
 
 namespace {
@@ -253,6 +254,14 @@ TEST(fp_cast, character_arrays_and_literals_become_strings) {
     static_assert(std::is_same_v<fp::cast<const char[3]>, fp::String>);
     static_assert(std::is_same_v<fp::cast<const char (&)[]>, fp::String>);
     static_assert(std::is_same_v<fp::cast<decltype("text")>, fp::String>);
+}
+
+// @cast std::string_view -> String
+TEST(fp_cast, string_views_become_owned_strings) {
+    static_assert(std::is_same_v<fp::cast<std::string_view>, fp::String>);
+    static_assert(
+      std::is_same_v<fp::cast<const std::string_view&>, fp::String>
+    );
 }
 
 // @cast String -> String

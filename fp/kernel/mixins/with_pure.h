@@ -22,6 +22,7 @@
 
 namespace fp::kernel::mixins::pure {
 template <typename FA>
+    requires internal::meta::IsFPValue<internal::meta::applied::type_arg<FA>>
 class WithPure {
     using A = internal::meta::applied::type_arg<FA>;
     using Storage = internal::storage::Backend<A>;
@@ -29,24 +30,23 @@ class WithPure {
     Storage storage;
 
     template <typename T>
-    explicit constexpr WithPure(std::in_place_t, T&& value)
+    explicit constexpr WithPure(std::in_place_t /*unused*/, T&& value)
         : storage(Storage::put(std::forward<T>(value))) {}
 
   public:
     // @sig: pure :: (CanPack T, IsFPValue A) => T -> F<A>
     template <internal::meta::CanPack T>
-        requires internal::meta::IsFPValue<A> && requires(T&& x) {
+        requires requires(T&& x) {
             {
-                internal::pack::__internal::__pack_or_forward(
-                  std::forward<T>(x)
-                )
+                internal::pack::forward(std::forward<T>(x))
             } -> std::convertible_to<A>;
         }
     static constexpr auto pure(T&& value) -> FA {
-        return FA{WithPure(
-          std::in_place,
-          internal::pack::__internal::__pack_or_forward(std::forward<T>(value))
-        )};
+        return FA{
+          WithPure(
+            std::in_place, internal::pack::forward(std::forward<T>(value))
+          ),
+        };
     }
 
     // @sig: extract :: F<A> -> A

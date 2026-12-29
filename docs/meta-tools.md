@@ -34,6 +34,7 @@ after this one. The last block defines `main`.
 #include <concepts>
 #include <initializer_list>
 #include <memory>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -286,11 +287,16 @@ See the [styleguide](styleguide.md) for the composition rule.
 fixed-array and C-string predicates. `pack` gives text precedence.
 Use `toArray` to retain every character, including the terminator.
 
+`is_str_view` and `IsStrView` recognise `std::string_view` through cv/ref
+qualifiers. The [view length](type-system.md#character-pointers-and-buffers)
+determines how many characters to copy.
+
 ```cpp
 static_assert(meta::string::is_c_str<const char (&)[6]>);
 static_assert(meta::array::is_fixed_array<const char (&)[6]>);
 static_assert(!meta::string::is_c_str<fp::Array<char, 6>>);
 static_assert(!meta::string::is_c_str<char**>);
+static_assert(meta::string::is_str_view<const std::string_view&>);
 ```
 
 ## Pointers and products
@@ -438,14 +444,14 @@ can transfer its buffer without moving individual elements.
 [Examples](../test/src/kernel/ops/pure.cpp) ·
 [Rejected inputs](../test/failure/kernel/mixins/with_pure)
 
-When `NeedsPacking<T>` holds, the private helper `__pack_or_forward`
-returns a new `cast<T>` value from `pack`. Otherwise it forwards the argument
-by reference, preserving its value category. This lets [storage](storage.md)
-construct `A` in place. [WithPure](../fp/kernel/mixins/with_pure.h)
-checks that the result converts implicitly to `A`.
-This lets an implicit constructor build an
-[immovable FP++ value](storage.md#constructing-a-fresh-payload) directly
-in storage.
+`fp::internal::pack::forward` calls `pack` when `NeedsPacking<T>` holds.
+Otherwise it forwards the argument by reference, preserving its value
+category. Both recursive packing and [`WithPure`](../fp/kernel/mixins/with_pure.h)
+use this operation. Only `pack` is exposed in `fp` and it always returns a value.
+
+`WithPure` checks that the result converts implicitly to the requested
+payload. This lets [storage](storage.md#constructing-a-fresh-payload)
+construct even an immovable value in place.
 
 ## Where the tools meet
 

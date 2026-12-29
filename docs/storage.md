@@ -103,9 +103,9 @@ in a variant. Each branch uses `WithPure<EitherValue<T>>`, so copying an
 ## Constructing a fresh payload
 
 When the representation changes, packing builds the required value.
-It follows the structure of arrays, vectors, pairs and tuples. A C string
-becomes owned text. Raw and smart data pointers cannot serve as payloads
-or as elements of those structures. See the
+It follows the structure of arrays, vectors, pairs and tuples. C strings
+and `std::string_view` become owned text. Raw and smart data pointers cannot
+serve as payloads or as elements of those structures. See the
 [type system](type-system.md) for the full rules.
 
 ```cpp
@@ -117,9 +117,8 @@ label[0] = 'N';
 assert((fp::extract(entry) == Entry{42, "north"}));
 ```
 
-`WithPure` checks that the [forwarded argument](meta-tools.md#forwarding)
-converts implicitly to the requested payload. It calls `pack` when the
-representation changes. Otherwise it preserves the argument's value category.
+`WithPure` checks that the result of [`pack::forward`](meta-tools.md#forwarding)
+converts implicitly to the requested payload.
 [Volatile inputs](type-system.md#volatile-inputs) require a snapshot
 first. Storage constructs the payload directly, so an implicit constructor
 can build even an immovable type in place.

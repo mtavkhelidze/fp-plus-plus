@@ -22,6 +22,7 @@ result owns the integer and each string.
 
 #include <cassert>
 #include <initializer_list>
+#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -62,6 +63,20 @@ The remaining examples fit inside `main` above.
    An explicit call to `Reading<A>::pure(x)` fixes the target type `A`.
 3. [`extract`](../fp/kernel/ops/extract.h) returns `const A&` for this
    instance. The lifetime of the reference depends on the stored value.
+
+An explicit payload must already satisfy [`IsFPValue`](meta-tools.md#cast).
+`WithPure` checks this when the compiler instantiates the mixin. For example,
+`Reading<int*>` and `Reading<std::string_view>` fail that check. An explicit
+target can still accept an implicit conversion.
+
+```cpp
+auto number = Reading<double>::pure(42);
+static_assert(std::is_same_v<decltype(number), Reading<double>>);
+
+std::string_view name = "north";
+auto station = fp::pure<Reading>(name);
+static_assert(std::is_same_v<decltype(station), Reading<fp::String>>);
+```
 
 [`fmap`](../fp/kernel/ops/fmap.h) also connects type deduction to storage.
 It checks the arrow and the functor before dispatching. The
@@ -240,6 +255,7 @@ supplies a callable.
 | ------------------------------------------ | ---------------- |
 | `char*`, `const char*`                     | `String`         |
 | `char[N]`, `const char[N]`, `const char[]` | `String`         |
+| `std::string_view`                         | `String`         |
 | `Array<char, N>`                           | `Array<char, N>` |
 
 [`fp::string`](../fp/kernel/ctor/string.h) copies up to the first null
@@ -256,8 +272,16 @@ assert(fp::extract(text) == "a");
 assert(fp::extract(bytes)[2] == 'b');
 ```
 
-The same bounds and null rules apply when packing C strings inside
-collections and when constructing a [branch of `Either`](operations.md#either).
+For a `std::string_view`, `pack` copies exactly `size()` characters, including
+embedded nulls. The view only needs to remain valid during the copy.
+
+```cpp
+auto whole = fp::pack(std::string_view{buffer, 3});
+assert(whole.size() == 3 && whole[2] == 'b');
+```
+
+These rules also apply to text inside collections and when constructing
+a [branch of `Either`](operations.md#either).
 
 ### Arrays and matrices
 

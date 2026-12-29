@@ -8,6 +8,7 @@
 
 #include <initializer_list>
 #include <memory>
+#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -54,6 +55,17 @@ TEST(fp_pack, native_rows_become_strings_and_standard_arrays_keep_characters) {
     rows[0][0] = 'X';
     EXPECT_EQ(words, (Array<String, 2>{"abc", "d"}));
     EXPECT_EQ(letters[2], 'e');
+}
+
+TEST(fp_pack, string_views_keep_their_length_and_embedded_nulls) {
+    const std::string_view text{"a\0bc", 3};
+    auto words = pack(Vector<std::string_view>{text, {}});
+    static_assert(std::is_same_v<decltype(words), Vector<String>>);
+    const Vector<String> expected{
+      String{"a\0b", 3},
+      "",
+    };
+    EXPECT_EQ(words, expected);
 }
 
 TEST(fp_pack, a_native_matrix_keeps_its_dimensions_and_values) {

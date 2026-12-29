@@ -8,4 +8,4 @@
 template <typename A>
 struct Reading : fp::kernel::mixins::WithPure<Reading<A>> {};
 
-auto reading = Reading<volatile int>::pure(42);  // @fail-note is_non_volatile
+template struct Reading<volatile int>;  // @fail-note is_non_volatile

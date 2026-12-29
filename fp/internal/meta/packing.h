@@ -16,7 +16,6 @@
 #include <fp/internal/meta/array.h>
 #include <fp/internal/meta/cast.h>
 #include <fp/internal/meta/product.h>
-#include <fp/internal/meta/string.h>
 
 #include <concepts>
 #include <cstddef>
@@ -59,7 +58,7 @@ namespace __internal {
         if constexpr (unchanged && !convertible) {
             // An unchanged collection must support construction as a whole.
             return false;
-        } else if constexpr (string::is_c_str<T> || moves_buffer) {
+        } else if constexpr (std::is_same_v<A, data::String> || moves_buffer) {
             return true;
         } else if constexpr (
           array::is_init_list<T> || (array::is_vector<T> && unchanged)

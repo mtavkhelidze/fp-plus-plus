@@ -46,7 +46,9 @@ namespace __internal {
     // @cast char[N] -> String
     // @cast const char[N] -> String
     // @cast const char[] -> String
-    template <string::IsCStr T>
+    // @cast std::string_view -> String
+    template <typename T>
+        requires string::IsCStr<T> || string::IsStrView<T>
     struct __cast<T> {
         using type = data::String;
     };

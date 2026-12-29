@@ -9,6 +9,7 @@
 
 #include <initializer_list>
 #include <memory>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -94,6 +95,17 @@ TEST(Kernel_Ops_Pure, inferred_and_explicit_strings_own_their_characters) {
     text[0] = 'W';
     EXPECT_EQ(extract(inferred), "warm");
     EXPECT_EQ(extract(specified), "warm");
+}
+
+TEST(Kernel_Ops_Pure, a_string_view_supplies_characters_for_an_owned_string) {
+    char text[] = "northbound";
+    const std::string_view view{text, 5};
+    auto inferred = pure<StructWithPure>(view);
+    auto specified = StructWithPure<String>::pure(view);
+    static_assert(std::is_same_v<decltype(inferred), StructWithPure<String>>);
+    text[0] = 'N';
+    EXPECT_EQ(extract(inferred), "north");
+    EXPECT_EQ(extract(specified), "north");
 }
 
 TEST(Kernel_Ops_Pure, lifts_a_null_c_string_as_empty_text) {
