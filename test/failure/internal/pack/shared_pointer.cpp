@@ -5,7 +5,7 @@
 
 #include <fp/fp.h>
 
-using fp::internal::storage::Box;
+#include <memory>
 
-volatile short value = 42;
-Box<int> box(value);  // @fail-note is_non_volatile
+auto input = fp::Tuple{std::make_shared<int>(42)};
+auto value = fp::pack(input);  // @fail-note can_accept

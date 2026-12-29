@@ -11,7 +11,7 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  //  __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/storage/box.h>
+#include <fp/internal/storage/backend.h>
 #include <fp/internal/storage/box_storage.h>
 #include <fp/internal/storage/stack_storage.h>
 

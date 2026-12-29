@@ -5,4 +5,4 @@
 
 #include <fp/fp.h>
 
-fp::cast<fp::Unique<fp::Unit>&> p;  // @fail-note is_convertible_v
+fp::cast<decltype(nullptr)> x;  // @fail-note can_accept

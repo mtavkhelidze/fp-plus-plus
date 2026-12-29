@@ -5,7 +5,6 @@
 
 #include <fp/fp.h>
 
-using fp::internal::storage::Box;
+#include <memory>
 
-volatile int xs[] = {1, 2};
-Box box(xs);  // @fail-note is_non_volatile
+auto value = fp::pack(std::make_unique<int>());  // @fail-note can_accept

@@ -5,7 +5,5 @@
 
 #include <fp/fp.h>
 
-using fp::internal::storage::Box;
-
-const char* volatile text = "hello";
-Box box(text);  // @fail-note is_non_volatile
+int n = 42;
+auto value = fp::pack(&n);  // @fail-note can_accept

@@ -29,7 +29,8 @@ matches_error() {
         note && index($0, file ":" line ":") == 1 && /: (error:|note:| *required from)/ {
             at_use = 1
         }
-        note && /: note: |the expression .* evaluated to / && index($0, expected) {
+        # GCC names a compound concept in its constraint trace.
+        note && /: note: |required for the satisfaction of |the expression .* evaluated to / && index($0, expected) {
             advice = 1
         }
         # GCC reports a deduction failure heading before the actual error.

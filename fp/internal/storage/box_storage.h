@@ -11,53 +11,31 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/meta/applied.h>
-#include <fp/internal/storage/box.h>
-
+#include <memory>
 #include <utility>
 
 namespace fp::internal::storage {
-/**
- * StorageBox: Immutable boxed value storage for non-trivial types.
- *
- * - No move operations allowed.
- * - Copy operations allowed.
- * - Constructed only via static put().
- * - Always contains a valid boxed value; no empty state.
- */
-template <class Container>
-    requires meta::applied::is_unary_applied<Container>
-          && (!std::is_fundamental_v<meta::applied::type_arg<Container>>)
-struct StorageBox {
-  private:
-    using A = meta::applied::type_arg<Container>;
-    Box<A> box;
+template <typename A>
+class StorageBox {
+    std::shared_ptr<const A> value;
 
-    StorageBox(const Box<A>& b) noexcept : box(b) {}  // NOLINT
-
-  protected:
-    StorageBox(const StorageBox& other) noexcept = default;
-    auto operator=(const StorageBox& other) noexcept -> StorageBox& = default;
-    ~StorageBox() noexcept = default;
+    explicit StorageBox(std::shared_ptr<const A> x) noexcept
+        : value(std::move(x)) {}
 
   public:
-    StorageBox() noexcept = delete;
-    StorageBox(StorageBox&&) noexcept = delete;
-    auto operator=(StorageBox&&) noexcept -> StorageBox& = delete;
+    // Suppress implicit moves. Copying the handle keeps both owners populated.
+    StorageBox(const StorageBox&) noexcept = default;
+    auto operator=(const StorageBox&) noexcept -> StorageBox& = default;
 
-  protected:
-    constexpr auto get() const noexcept -> decltype(auto) { return box.get(); }
-
+    // @sig: put :: T -> StorageBox<A>
     template <typename T>
-    static auto put(T&& value) -> Container {
-        return Container{Box<A>(std::forward<T>(value))};
+    [[nodiscard]] static auto put(T&& x) -> StorageBox {
+        return StorageBox{std::make_shared<const A>(std::forward<T>(x))};
     }
 
-#ifdef FP_PLUS_PLUS_TESTING
-    static constexpr const char* _tag = "StorageBox";
-#endif
+    // @sig: get :: StorageBox<A> -> A
+    [[nodiscard]] auto get() const noexcept -> const A& { return *value; }
 };
-
 }  // namespace fp::internal::storage
 
 #endif  // __FP_INTERNAL_STORAGE_BOX_STORAGE_H

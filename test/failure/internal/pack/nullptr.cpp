@@ -5,6 +5,4 @@
 
 #include <fp/fp.h>
 
-using fp::internal::storage::Box;
-
-Box<volatile int> box;  // @fail-note is_non_volatile
+auto value = fp::pack(nullptr);  // @fail-note can_accept
