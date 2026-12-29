@@ -11,12 +11,15 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
+#include <fp/internal/meta/acceptable.h>
 #include <fp/internal/meta/applied.h>
 #include <fp/internal/meta/array.h>
 #include <fp/internal/meta/arrow.h>
 #include <fp/internal/meta/cast.h>
-#include <fp/internal/meta/forward.h>
 #include <fp/internal/meta/kleisli.h>
+#include <fp/internal/meta/packing.h>
+#include <fp/internal/meta/pointer.h>
+#include <fp/internal/meta/product.h>
 #include <fp/internal/meta/rebind.h>
 #include <fp/internal/meta/string.h>
 #include <fp/internal/meta/volatile.h>

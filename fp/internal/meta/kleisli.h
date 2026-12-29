@@ -19,7 +19,7 @@ namespace fp::internal::meta::kleisli {
 // Fn :: A -> F<B>
 template <template <typename> typename F, typename Fn, typename A>
 inline constexpr bool is_kleisli_arrow = requires {
-    requires applied::is_application_of<F, arrow::arrow_result<Fn, A>>;
+    requires applied::IsApplicationOf<F, arrow::arrow_result<Fn, A>>;
 };
 
 template <template <typename> typename F, typename Fn, typename A>

@@ -21,7 +21,8 @@ namespace fp::internal::meta::arrow {
 template <typename Fn, typename A>
 inline constexpr bool is_arrow = requires {
     requires std::invocable<std::decay_t<Fn>, const A&>;
-    requires !std::is_void_v<std::invoke_result_t<std::decay_t<Fn>, const A&>>;
+    requires !std::same_as<
+      std::invoke_result_t<std::decay_t<Fn>, const A&>, void>;
 };
 
 template <typename Fn, typename A>

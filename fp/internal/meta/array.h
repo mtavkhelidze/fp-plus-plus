@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <initializer_list>
 #include <type_traits>
+#include <vector>
 
 namespace fp::internal::meta::array {
 namespace __internal {
@@ -29,6 +30,12 @@ namespace __internal {
 
     template <typename A>
     inline constexpr bool __init<std::initializer_list<A>> = true;
+
+    template <typename A>
+    inline constexpr bool __vector = false;
+
+    template <typename A, typename Alloc>
+    inline constexpr bool __vector<std::vector<A, Alloc>> = true;
 }  // namespace __internal
 
 template <typename A>
@@ -49,6 +56,12 @@ inline constexpr bool is_array_like = is_fixed_array<A> || is_init_list<A>;
 
 template <typename A>
 concept IsArrayLike = IsFixedArray<A> || IsInitList<A>;
+
+template <typename A>
+inline constexpr bool is_vector = __internal::__vector<std::remove_cvref_t<A>>;
+
+template <typename A>
+concept IsVector = is_vector<A>;
 }  // namespace fp::internal::meta::array
 
 #endif  // __FP_INTERNAL_META_ARRAY_H

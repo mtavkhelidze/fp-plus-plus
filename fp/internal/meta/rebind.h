@@ -65,7 +65,7 @@ namespace __internal {
  * Vector and Array take one replacement. Array keeps its extent.
  */
 template <typename FA, typename... Args>
-    requires(applied::is_applied<FA>
+    requires(applied::IsApplied<FA>
              && (applied::applied_arity<FA> == sizeof...(Args)))
 using rebind =
   __internal::__rebind<std::remove_cvref_t<FA>>::template type<Args...>;

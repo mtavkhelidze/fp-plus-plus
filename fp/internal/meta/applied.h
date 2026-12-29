@@ -59,10 +59,19 @@ template <typename FA>
 inline constexpr bool is_applied = applied_arity<FA> > 0;
 
 template <typename FA>
+concept IsApplied = is_applied<FA>;
+
+template <typename FA>
 inline constexpr bool is_unary_applied = applied_arity<FA> == 1;
 
 template <typename FA>
+concept IsUnaryApplied = is_unary_applied<FA>;
+
+template <typename FA>
 inline constexpr bool is_binary_applied = applied_arity<FA> == 2;
+
+template <typename FA>
+concept IsBinaryApplied = is_binary_applied<FA>;
 
 // Match T against F<A>, ignoring only outer cv/ref qualifiers.
 template <template <typename> typename F, typename T>
