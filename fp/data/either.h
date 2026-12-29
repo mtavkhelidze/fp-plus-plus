@@ -5,7 +5,6 @@
 
 #ifndef __FP_DATA_EITHER_H
 #define __FP_DATA_EITHER_H
-#include <utility>
 #pragma once
 
 #ifndef __FP_INTERNAL_INCLUDES
@@ -17,16 +16,18 @@
 #include <fp/data/types.h>
 #include <fp/internal/meta/meta.h>
 #include <fp/kernel/mixins/with_pure.h>
+#include <fp/kernel/traits/is_pure.h>
 
 #include <concepts>
 #include <functional>
+#include <utility>
 #include <variant>
 
 namespace fp::data {
 template <typename T>
 struct EitherValue : kernel::mixins::pure::WithPure<EitherValue<T>> {};
 
-template <typename L, typename R>
+template <internal::meta::IsFPValue L, internal::meta::IsFPValue R>
 struct Either {
   private:
     using LV = EitherValue<L>;
@@ -46,21 +47,17 @@ struct Either {
 
   public:
     // @sig: left :: L -> Either<L, R>
-    template <typename A = L>
-        requires std::convertible_to<const A&, const L&>
-    static auto left(const A& value) -> Either {
-        const L& input = value;
-        auto stored = LV::pure(input);
-        return Either{std::in_place_index<0>, stored};
+    template <typename T = L>
+        requires kernel::traits::HasPure<LV, T>
+    static auto left(T&& value) -> Either {
+        return Either{std::in_place_index<0>, LV::pure(std::forward<T>(value))};
     }
 
     // @sig: right :: R -> Either<L, R>
-    template <typename A = R>
-        requires std::convertible_to<const A&, const R&>
-    static auto right(const A& value) -> Either {
-        const R& input = value;
-        auto stored = RV::pure(input);
-        return Either{std::in_place_index<1>, stored};
+    template <typename T = R>
+        requires kernel::traits::HasPure<RV, T>
+    static auto right(T&& value) -> Either {
+        return Either{std::in_place_index<1>, RV::pure(std::forward<T>(value))};
     }
 
     // @sig: is_left :: Either<L, R> -> Bool
@@ -100,14 +97,14 @@ using Right = Either<L, R>;
 
 namespace fp::kernel::ops {
 
-// @sig: left :: L -> Left<cast<L>, R>
-template <typename R = data::Nothing, typename L>
+// @sig: left :: CanPack L => L -> Left<cast<L>, R>
+template <typename R = data::Nothing, internal::meta::CanPack L>
 inline auto left(L&& value) -> data::Left<internal::meta::cast<L>, R> {
     return data::Left<internal::meta::cast<L>, R>::left(std::forward<L>(value));
 }
 
-// @sig: right :: R -> Right<L, cast<R>>
-template <typename L = data::Nothing, typename R>
+// @sig: right :: CanPack R => R -> Right<L, cast<R>>
+template <typename L = data::Nothing, internal::meta::CanPack R>
 inline auto right(R&& value) -> data::Right<L, internal::meta::cast<R>> {
     return data::Right<L, internal::meta::cast<R>>::right(
       std::forward<R>(value)

@@ -18,20 +18,24 @@ operation inspect a type without silently changing it.
 ## Namespaces and examples
 
 [meta.h](../fp/internal/meta/meta.h) includes all the tool headers.
-`rebind`, `IsSameF`, `NonVolatile` and `cast` live directly in
-`fp::internal::meta`.
+`rebind`, `IsSameF`, `NonVolatile`, `CanAccept`, `cast`, `IsFPValue`,
+`NeedsPacking` and `CanPack` live directly in `fp::internal::meta`.
 The other tools live in `meta::applied`, `meta::array`, `meta::arrow`,
-`meta::forward`, `meta::kleisli` and `meta::string`. The
+`meta::kleisli`, `meta::pointer`, `meta::product` and `meta::string`. The
 [umbrella header](../fp/fp.h) exposes only `cast` from this group as `fp::cast`.
 
 The examples below form one translation unit. Put the remaining blocks
-after this one. All assertions are checked at compile time.
+after this one. The last block defines `main`.
 
 ```cpp
 #include <fp/fp.h>
 
+#include <cassert>
 #include <concepts>
 #include <initializer_list>
+#include <memory>
+#include <type_traits>
+#include <utility>
 
 namespace meta = fp::internal::meta;
 
@@ -39,7 +43,7 @@ template <typename A>
 struct F {};
 
 template <typename A, typename B = int>
-struct Pair {};
+struct Binary {};
 ```
 
 ## Applied types
@@ -53,22 +57,23 @@ outer cv/ref qualifiers. A general type-only template counts defaulted
 arguments too. Nested types each occupy one position. Plain types and
 empty argument packs have arity zero.
 
-- `is_applied<FA>` checks for positive arity.
+- `is_applied<FA>` checks for positive arity. Use `IsApplied` in constraints.
 - `is_unary_applied<FA>` and `is_binary_applied<FA>` check for one or two.
+  Their concepts are `IsUnaryApplied` and `IsBinaryApplied`.
 - `type_arg<FA, N>` selects an exact argument, counting from **one**.
   Only a unary application permits `type_arg<FA>`. Invalid positions
   fail the alias constraint.
 
 ```cpp
 static_assert(meta::applied::is_applied<F<int>>);
-static_assert(meta::applied::is_binary_applied<Pair<double>>);
+static_assert(meta::applied::is_binary_applied<Binary<double>>);
 static_assert(meta::applied::applied_arity<fp::Tuple<>> == 0);
 static_assert(meta::applied::applied_arity<fp::String> == 0);
 static_assert(meta::applied::is_unary_applied<fp::Vector<int>>);
-static_assert(std::same_as<meta::applied::type_arg<Pair<double>, 2>, int>);
-static_assert(std::same_as<meta::applied::type_arg<const F<const int&>&>,
+static_assert(std::is_same_v<meta::applied::type_arg<Binary<double>, 2>, int>);
+static_assert(std::is_same_v<meta::applied::type_arg<const F<const int&>&>,
                            const int&>);
-static_assert(std::same_as<meta::applied::type_arg<fp::Matrix<int, 2, 3>>,
+static_assert(std::is_same_v<meta::applied::type_arg<fp::Matrix<int, 2, 3>>,
                            fp::Array<int, 3>>);
 ```
 
@@ -77,8 +82,9 @@ allocator and extent stay outside this argument list. These rules use
 specialisations for the aliases in [types.h](../fp/data/types.h), so the
 equivalent standard-library spellings behave identically.
 
-[`WithPure`](../fp/kernel/mixins/with_pure.h) and both storage backends
-need the single argument. [`fmap`](../fp/kernel/ops/fmap.h) and
+[`WithPure`](../fp/kernel/mixins/with_pure.h) passes the single argument
+to [`Backend`](../fp/internal/storage/backend.h).
+[`fmap`](../fp/kernel/ops/fmap.h) and
 [`ap`](../fp/kernel/ops/ap.h) explicitly select the last argument to
 handle both `F<A>` and `Either<L, A>`. The binary predicate describes
 shape. A binary shape alone implies no typeclass instance.
@@ -95,13 +101,13 @@ can vary and the second must be exactly `Unit`.
 
 ```cpp
 template <typename A>
-using WithUnit = Pair<A, fp::Unit>;
+using WithUnit = Binary<A, fp::Unit>;
 
 static_assert(meta::applied::is_application_of<WithUnit,
-                                               const Pair<int, fp::Unit>&>);
-static_assert(!meta::applied::IsApplicationOf<WithUnit, Pair<int, bool>>);
-static_assert(meta::applied::IsApplicationOf<fp::Tuple, fp::Tuple<int>>);
-static_assert(!meta::applied::IsApplicationOf<fp::Tuple,
+                                               const Binary<int, fp::Unit>&>);
+static_assert(!meta::applied::is_application_of<WithUnit, Binary<int, bool>>);
+static_assert(meta::applied::is_application_of<fp::Tuple, fp::Tuple<int>>);
+static_assert(!meta::applied::is_application_of<fp::Tuple,
                                               fp::Tuple<int, double>>);
 ```
 
@@ -123,12 +129,12 @@ element type.
 ```cpp
 using Raw = meta::rebind<F<int>, int[3]>;
 using Stored = meta::rebind<F<int>, fp::cast<int[3]>>;
-static_assert(std::same_as<Raw, F<int[3]>>);
-static_assert(std::same_as<Stored, F<fp::Array<int, 3>>>);
-static_assert(std::same_as<meta::rebind<fp::Array<int, 4>, double>,
+static_assert(std::is_same_v<Raw, F<int[3]>>);
+static_assert(std::is_same_v<Stored, F<fp::Array<int, 3>>>);
+static_assert(std::is_same_v<meta::rebind<fp::Array<int, 4>, double>,
                            fp::Array<double, 4>>);
-static_assert(std::same_as<meta::rebind<Pair<int, char>, long, char>,
-                           Pair<long, char>>);
+static_assert(std::is_same_v<meta::rebind<Binary<int, char>, long, char>,
+                           Binary<long, char>>);
 ```
 
 `is_same_f<FA, FB>` and its concept `IsSameF` compare outer constructors.
@@ -138,11 +144,11 @@ The extent distinguishes array constructors. `String` has no constructor
 for this purpose.
 
 ```cpp
-static_assert(meta::IsSameF<const F<int>&, F<double>>);
-static_assert(meta::IsSameF<Pair<int, char>, Pair<float, long>>);
-static_assert(meta::IsSameF<fp::Tuple<int>, fp::Tuple<int, double>>);
-static_assert(!meta::IsSameF<fp::Array<int, 2>, fp::Array<int, 3>>);
-static_assert(!meta::IsSameF<fp::String, fp::String>);
+static_assert(meta::is_same_f<const F<int>&, F<double>>);
+static_assert(meta::is_same_f<Binary<int, char>, Binary<float, long>>);
+static_assert(meta::is_same_f<fp::Tuple<int>, fp::Tuple<int, double>>);
+static_assert(!meta::is_same_f<fp::Array<int, 2>, fp::Array<int, 3>>);
+static_assert(!meta::is_same_f<fp::String, fp::String>);
 ```
 
 [`HasMap`](../fp/kernel/traits/is_functor.h) computes its expected
@@ -164,13 +170,13 @@ which overload the compiler selects.
 ```cpp
 using Read = const int& (*)(const int&);
 using Ignore = void (*)(int);
-static_assert(meta::arrow::IsArrow<Read, int>);
-static_assert(std::same_as<meta::arrow::arrow_result<Read, int>, const int&>);
-static_assert(!meta::arrow::IsArrow<Ignore, int>);
+static_assert(meta::arrow::is_arrow<Read, int>);
+static_assert(std::is_same_v<meta::arrow::arrow_result<Read, int>, const int&>);
+static_assert(!meta::arrow::is_arrow<Ignore, int>);
 
 using Add = decltype([](int a) { return [a](int b) { return a + b; }; });
-static_assert(meta::arrow::IsSparrow<Add, int, int>);
-static_assert(!meta::arrow::IsSparrow<int (*)(int, int), int, int>);
+static_assert(meta::arrow::is_sparrow<Add, int, int>);
+static_assert(!meta::arrow::is_sparrow<int (*)(int, int), int, int>);
 ```
 
 `is_sparrow<Fn, A, B>` and `IsSparrow` check a curried function
@@ -206,8 +212,8 @@ valid arrow result, the boolean trait returns `false`.
 ```cpp
 using Next = F<double> (*)(int);
 using Other = fp::Vector<double> (*)(int);
-static_assert(meta::kleisli::IsKleisliArrow<F, Next, int>);
-static_assert(!meta::kleisli::IsKleisliArrow<F, Other, int>);
+static_assert(meta::kleisli::is_kleisli_arrow<F, Next, int>);
+static_assert(!meta::kleisli::is_kleisli_arrow<F, Other, int>);
 ```
 
 For example, a function can take a `double` and return an integer
@@ -218,7 +224,7 @@ template <std::integral T>
 struct Integer {};
 
 using Round = Integer<int> (*)(double);
-static_assert(meta::kleisli::IsKleisliArrow<Integer, Round, double>);
+static_assert(meta::kleisli::is_kleisli_arrow<Integer, Round, double>);
 ```
 
 [`flatMap`](../fp/kernel/ops/flatMap.h) checks the supplied function.
@@ -232,8 +238,8 @@ using Result = fp::Either<fp::String, A>;
 
 using KeepsError = fp::Either<fp::String, double> (*)(int);
 using ChangesError = fp::Either<bool, double> (*)(int);
-static_assert(meta::kleisli::IsKleisliArrow<Result, KeepsError, int>);
-static_assert(!meta::kleisli::IsKleisliArrow<Result, ChangesError, int>);
+static_assert(meta::kleisli::is_kleisli_arrow<Result, KeepsError, int>);
+static_assert(!meta::kleisli::is_kleisli_arrow<Result, ChangesError, int>);
 ```
 
 Both results have outer constructor `Either`, but only the first matches
@@ -253,16 +259,18 @@ The predicates remove outer cv/ref qualifiers without decaying arrays.
 | `is_fixed_array`, `IsFixedArray` | A bounded native array or `std::array`.                              |
 | `is_init_list`, `IsInitList`     | A `std::initializer_list`.                                           |
 | `is_array_like`, `IsArrayLike`   | Either of the above, expressed as a disjunction of the two concepts. |
+| `is_vector`, `IsVector`           | A `std::vector`, including the `Vector` alias.                         |
 
 ```cpp
-static_assert(meta::array::IsFixedArray<const int (&)[3]>);
-static_assert(meta::array::IsInitList<std::initializer_list<int>>);
-static_assert(meta::array::IsArrayLike<fp::Array<int, 3>>);
-static_assert(!meta::array::IsArrayLike<fp::Vector<int>>);
-static_assert(!meta::array::IsFixedArray<int[]>);
+static_assert(meta::array::is_fixed_array<const int (&)[3]>);
+static_assert(meta::array::is_init_list<std::initializer_list<int>>);
+static_assert(meta::array::is_array_like<fp::Array<int, 3>>);
+static_assert(!meta::array::is_array_like<fp::Vector<int>>);
+static_assert(meta::array::is_vector<const fp::Vector<int>&>);
+static_assert(!meta::array::is_fixed_array<int[]>);
 ```
 
-[`Box`](../fp/internal/storage/box.h) and
+[`pack`](../fp/internal/pack.h) and
 [the free conversions](../fp/kernel/ops/arrays.h) use the individual
 predicates to distinguish fixed and dynamic inputs. The combined concept
 preserves the structure of its alternatives for overload resolution.
@@ -275,44 +283,84 @@ See the [styleguide](styleguide.md) for the composition rule.
 
 `meta::string::is_c_str` and `IsCStr` check whether decay gives
 `char*` or `const char*`. Character buffers can therefore satisfy both the
-fixed-array and C-string predicates. Box deduction gives text precedence.
-The element conversion in `toArray` and `toVector` also recognises text.
+fixed-array and C-string predicates. `pack` gives text precedence.
+Use `toArray` to retain every character, including the terminator.
 
 ```cpp
-static_assert(meta::string::IsCStr<const char (&)[6]>);
-static_assert(meta::array::IsFixedArray<const char (&)[6]>);
-static_assert(!meta::string::IsCStr<fp::Array<char, 6>>);
-static_assert(!meta::string::IsCStr<char**>);
+static_assert(meta::string::is_c_str<const char (&)[6]>);
+static_assert(meta::array::is_fixed_array<const char (&)[6]>);
+static_assert(!meta::string::is_c_str<fp::Array<char, 6>>);
+static_assert(!meta::string::is_c_str<char**>);
 ```
+
+## Pointers and products
+
+[Pointer predicates](../fp/internal/meta/pointer.h) distinguish raw
+data pointers from smart pointers. A character pointer also qualifies
+as a C string. A function pointer remains a callable.
+[Product predicates](../fp/internal/meta/product.h) identify the types
+whose fields FP++ checks individually.
+
+```cpp
+static_assert(meta::pointer::is_data_ptr<const char*>);
+static_assert(!meta::pointer::is_data_ptr<fp::Unit (*)(fp::Unit)>);
+static_assert(meta::pointer::is_smart_ptr<const std::shared_ptr<int>&>);
+static_assert(meta::product::is_tuple<fp::Tuple<>>);
+static_assert(meta::product::is_pair<fp::Pair<int, fp::String>>);
+static_assert(!meta::product::is_product<fp::Array<int, 2>>);
+```
+
+See the [pointer tests](../test/src/internal/meta/pointer.cpp) and
+[product tests](../test/src/internal/meta/product.cpp).
 
 ## NonVolatile
 
 [volatile.h](../fp/internal/meta/volatile.h) ·
 [Examples](../test/src/internal/meta/volatile.cpp) ·
-[Rejected inputs](../test/failure/internal/storage/box)
+[Rejected inputs](../test/failure/internal/pack)
 
 `is_non_volatile<A>` and `NonVolatile<A>` check the referred type before
-deduction can discard qualifiers. [Box](storage.md#box-deduction-and-construction)
-uses this check to reject [volatile inputs](type-system.md#volatile-inputs).
+deduction can discard qualifiers. [`pack`](../fp/internal/pack.h) uses
+this check to reject [volatile inputs](type-system.md#volatile-inputs).
 The array and string predicates still classify the input independently.
 
 ```cpp
-static_assert(meta::NonVolatile<const int&>);
-static_assert(!meta::NonVolatile<int* volatile&>);
-static_assert(!meta::NonVolatile<fp::Array<volatile int*, 2>>);
-static_assert(meta::NonVolatile<fp::Shared<volatile int>>);
+static_assert(meta::is_non_volatile<const int&>);
+static_assert(!meta::is_non_volatile<int* volatile&>);
+static_assert(!meta::is_non_volatile<fp::Array<volatile int*, 2>>);
+static_assert(!meta::is_non_volatile<fp::Tuple<int, volatile int&>>);
 ```
 
-## Forwarding
+## Accepting an input
 
-[forward.h](../fp/internal/meta/forward.h) ·
-[Examples](../test/src/kernel/ops/pure.cpp) ·
-[Rejected inputs](../test/failure/kernel/mixins/with_pure)
+A station sends a move-only reading paired with its name as a C string.
+We want to keep the reading and own a copy of the name.
 
-`meta::forward::CanForwardTo<T, A>` checks that both types are non-volatile
-and that `T&&` converts implicitly to `A`. `meta::forward::to<A>(x)` preserves
-the argument's type and value category so that storage can
-[construct the payload in place](storage.md#constructing-a-fresh-payload).
+```cpp
+struct Reading {
+    int value;
+    explicit Reading(int n) : value(n) {}
+    Reading(const Reading&) = delete;
+    Reading(Reading&&) = default;
+};
+
+using Input = fp::Pair<Reading, const char*>;
+using Row = fp::Pair<Reading, fp::String>;
+```
+
+[`CanAccept<T>`](../fp/internal/meta/acceptable.h) checks both fields
+of the pair. FP++ accepts `Reading` as an ordinary class and recognises
+the C string as text. The deleted copy constructor matters later.
+
+```cpp
+static_assert(meta::can_accept<Input&>);
+static_assert(meta::can_accept<Input&&>);
+static_assert(!meta::can_accept<fp::Array<int*, 0>>);
+```
+
+The last check rejects a forbidden element type even in an empty array.
+See the [input tests](../test/src/internal/meta/acceptable.cpp) for the
+rules on qualifiers, pointers and incomplete types.
 
 ## Cast
 
@@ -320,30 +368,91 @@ the argument's type and value category so that storage can
 [Examples](../test/src/internal/meta/cast.cpp) ·
 [Mapping reference](type-system.md#cast-reference)
 
-`cast<A>` takes one type and asks which `kind` a box would deduce from
-a value of that type. No object is constructed. The default argument is
-`void`, so `cast<>`, `cast<void>` and cv-qualified forms of `void` all
-give `Nothing`. To group values, pass a single tuple type.
+`cast<T>` determines the result type. The reading keeps its type and the
+station name becomes a `String`. Both ways of passing the pair give the
+same result type.
 
 ```cpp
-static_assert(std::same_as<fp::cast<>, fp::Nothing>);
-static_assert(std::same_as<fp::cast<void>, fp::Nothing>);
-static_assert(std::same_as<fp::cast<const char*>, fp::String>);
-static_assert(std::same_as<fp::cast<int[3]>, fp::Array<int, 3>>);
-int main() {}
+static_assert(std::is_same_v<fp::cast<Input&>, Row>);
+static_assert(std::is_same_v<fp::cast<Input&&>, Row>);
+static_assert(std::is_same_v<fp::cast<Reading&>, Reading>);
 ```
 
-[`pure`](../fp/kernel/ops/pure.h), the generic functor, `HasMap` and
-the [Either factories and instances](../fp/data/either.h) use this
-normalisation. Successful deduction alone cannot establish that a
-constructor body can copy or move a value. See [storage](storage.md).
+`IsFPValue<A>` asks whether `A` can serve as an FP++ value type as
+declared. An accepted type qualifies when it agrees with `cast<A>`
+after removing top-level `const`.
+
+```cpp
+static_assert(!meta::is_fp_value<Input>);
+static_assert(meta::is_fp_value<Row>);
+```
+
+The type-only cases `cast<>`, `cast<void>` and cv-qualified forms of
+`void` yield `Nothing`. There is no `void` value to pass to `pack`.
+
+```cpp
+static_assert(std::is_same_v<fp::cast<>, fp::Nothing>);
+static_assert(std::is_same_v<fp::cast<void>, fp::Nothing>);
+static_assert(!meta::can_accept<void>);
+```
+
+## Packing
+
+[packing.h](../fp/internal/meta/packing.h) ·
+[Examples](../test/src/internal/meta/packing.cpp) ·
+[Rejected calls](../test/failure/internal/pack)
+
+`NeedsPacking<T>` compares the decayed input type with `cast<T>`. The
+station name in `Input` has to become a `String`. In `Row` it already is one.
+
+```cpp
+static_assert(meta::needs_packing<Input&>);
+static_assert(!meta::needs_packing<Row&>);
+```
+
+`CanPack<T>` asks whether this argument can supply the result. Packing
+an lvalue would require the deleted copy constructor. Passing an rvalue
+lets `pack` move the reading and copy the name into a `String`.
+
+```cpp
+static_assert(!meta::can_pack<Input&>);
+static_assert(meta::can_pack<Input&&>);
+
+int main() {
+    Input input{Reading{42}, "north"};
+    auto row = fp::pack(std::move(input));
+    static_assert(std::is_same_v<decltype(row), Row>);
+    assert(row.first.value == 42);
+    assert(row.second == "north");
+}
+```
+
+For collections, the check follows the elements that construction reads.
+An initializer list supplies const elements. Moving an unchanged vector
+can transfer its buffer without moving individual elements.
+
+## Forwarding
+
+[packing.h](../fp/internal/meta/packing.h) ·
+[pack.h](../fp/internal/pack.h) ·
+[Examples](../test/src/kernel/ops/pure.cpp) ·
+[Rejected inputs](../test/failure/kernel/mixins/with_pure)
+
+When `NeedsPacking<T>` holds, the private helper `__pack_or_forward`
+returns a new `cast<T>` value from `pack`. Otherwise it forwards the argument
+by reference, preserving its value category. This lets [storage](storage.md)
+construct `A` in place. [WithPure](../fp/kernel/mixins/with_pure.h)
+checks that the result converts implicitly to `A`.
+This lets an implicit constructor build an
+[immovable FP++ value](storage.md#constructing-a-fresh-payload) directly
+in storage.
 
 ## Where the tools meet
 
 For `fmap(classify)(reading)` in the [README](../README.md), the compiler
 finds the payload `int` with `type_arg`, verifies `IsArrow` and obtains
 `const char*` from `arrow_result`. The selected instance asks `cast` for
-the stored result type. Box deduction recognises the C string, and
-`Reading<String>::pure` chooses shared storage. The method probe
+the stored result type. The C string packs into a `String` and
+`Backend<String>` selects shared storage. The method probe
 `HasMap` independently checks that the result agrees with
 `rebind<Reading<int>, String>`.

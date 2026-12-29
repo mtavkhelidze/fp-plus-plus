@@ -22,7 +22,7 @@ namespace fp::kernel::ops {
 // Direct application forwards the argument in its original value category.
 template <typename Fn, typename A>
     requires std::invocable<Fn, A>
-          && (!std::is_void_v<std::invoke_result_t<Fn, A>>)
+          && (!std::same_as<std::invoke_result_t<Fn, A>, void>)
 constexpr auto dollar(Fn&& f, A&& a) -> decltype(auto) {
     return std::invoke(std::forward<Fn>(f), std::forward<A>(a));
 }

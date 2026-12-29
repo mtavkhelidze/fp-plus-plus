@@ -31,7 +31,8 @@ Use `L` and `R` for the two branches of `Either<L, R>`.
 
 - Typeclasses take PascalCase nouns, as in `Functor<F>` and `Monad<F>`.
 - Mixins take the applied type, as in `WithFunctor<FA>`.
-- Boolean traits use snake_case, as in `is_fixed_array<A>`.
+- Boolean traits use snake_case. Use `is_` for properties such as
+  `is_fp_value<A>` and `can_` for capabilities such as `can_pack<T>`.
 - `IsFunctor<F>` describes a constructor. `HasMap<FA>` checks an instance
   method. Internal concepts such as `IsArrow<Fn, A>` name type predicates.
 - Use lower camel case for operations such as `flatMap`, `zipWith` and
@@ -45,6 +46,7 @@ Use `L` and `R` for the two branches of `Either<L, R>`.
 
 | Namespace | Responsibility | Example |
 | --- | --- | --- |
+| `fp` | Public names exposed by the umbrella header | [fp.h](../fp/fp.h) |
 | `fp::data` | Types and aliases | [types.h](../fp/data/types.h) |
 | `fp::core` | Typeclasses and their specialisations | [functor.h](../fp/core/functor.h) |
 | `fp::kernel::ctor` | Value constructors | [string.h](../fp/kernel/ctor/string.h) |
@@ -53,9 +55,11 @@ Use `L` and `R` for the two branches of `Either<L, R>`.
 | `fp::kernel::mixins` | Instance methods and storage support | [with_functor.h](../fp/kernel/mixins/with_functor.h) |
 | `fp::syntax` | Opt-in operators | [pipe_op.h](../fp/syntax/pipe_op.h) |
 | `fp::internal::meta` | Compile-time type machinery | [meta.h](../fp/internal/meta/meta.h) |
-| `fp::internal::meta::forward` | Input validation and forwarding | [forward.h](../fp/internal/meta/forward.h) |
+| `fp::internal::meta::pointer` | Data and smart pointer recognition | [pointer.h](../fp/internal/meta/pointer.h) |
+| `fp::internal::meta::product` | Tuple and pair recognition | [product.h](../fp/internal/meta/product.h) |
 | `fp::internal::meta::string` | C string recognition | [string.h](../fp/internal/meta/string.h) |
-| `fp::internal::storage` | Storage and ownership | [box.h](../fp/internal/storage/box.h) |
+| `fp::internal::pack` | Value conversion | [pack.h](../fp/internal/pack.h) |
+| `fp::internal::storage` | Storage and ownership | [storage.h](../fp/internal/storage/storage.h) |
 | `fp::laws` | Reusable laws for tests | [laws.h](../fp/laws/laws.h) |
 
 Keep concrete instances next to the data type where practical. For example,
@@ -64,8 +68,9 @@ factories in `fp::kernel::ops` and its specialisations in `fp::core`.
 
 Use `#include <fp/fp.h>` in client programs and tests. The
 [umbrella header](../fp/fp.h) exposes types, typeclasses, value constructors
-and free operations in `fp` along with `fp::cast`. Import operators explicitly
-from `fp::syntax`. Qualify mixins and traits or import only the names needed.
+and free operations in `fp` along with `fp::cast` and `fp::pack`. Import
+operators explicitly from `fp::syntax`. Qualify mixins and traits or import
+only the names needed.
 
 Inside the library, include the headers a definition relies on. Add new
 headers to the appropriate group header. Keep the copyright and MIT SPDX
@@ -78,8 +83,13 @@ namespaces for translation-unit-local declarations in `.cpp` files. Avoid
 global `using namespace` directives in headers. Public examples should use
 the API and leave implementation names private.
 
-Some existing include guards and helper names contain double underscores.
-C++ reserves these identifiers for the implementation.
+Put private helpers in the owning namespace's `__internal` namespace.
+Use the `__` prefix and snake_case, as in `__pack_or_forward`. Expose only
+the public operation in `fp`.
+
+Keep predicates and concepts in `meta`. Define type mappings in
+[cast.h](../fp/internal/meta/cast.h) and use constrained overloads for
+the corresponding [value conversions](../fp/internal/pack.h).
 
 ## Signatures and comments
 
@@ -136,6 +146,19 @@ method or assuming that every type satisfying `HasMap` uses this mixin.
 
 ## Traits, concepts and overloads
 
+**Use predicates for values and concepts for constraints.** Use boolean
+predicates in `if constexpr`, `static_assert`, boolean expressions and
+boolean template arguments. Use concepts to constrain template parameters,
+in `requires` clauses and in nested and compound requirements.
+
+| Context | Example |
+| --- | --- |
+| Branch | `if constexpr (string::is_c_str<T>)` |
+| Assertion | `static_assert(std::is_same_v<decltype(x), String>);` |
+| Template parameter | `template <string::IsCStr T>` |
+| Constraint | `requires string::IsCStr<T>` |
+| Result requirement | `{ f(x) } -> std::same_as<String>;` |
+
 **One predicate, one concept.** Define a boolean predicate once as an
 `inline constexpr bool` variable template. Give it a matching concept
 that names the predicate directly.
@@ -162,8 +185,8 @@ inline constexpr bool is_array_like = is_fixed_array<A> || is_init_list<A>;
 template <typename A>
 concept IsArrayLike = IsFixedArray<A> || IsInitList<A>;
 
-static_assert(IsArrayLike<int[3]>);
-static_assert(!IsArrayLike<int*>);
+static_assert(is_array_like<int[3]>);
+static_assert(!is_array_like<int*>);
 ```
 
 The compiler can recognise the shared constraints when ranking overloads.

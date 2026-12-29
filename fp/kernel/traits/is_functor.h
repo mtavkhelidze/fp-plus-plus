@@ -32,16 +32,30 @@ inline constexpr bool is_functor = requires {
 template <template <typename...> typename F>
 concept IsFunctor = is_functor<F>;
 
-template <typename FA, typename Fn = decltype([](auto x) -> auto { return x; })>
+namespace __internal {
+    using __map_witness = decltype([](auto x) -> auto { return x; });
+
+    template <typename FA, typename Fn>
+    inline constexpr bool __has_map = requires(FA fa, Fn fn) {
+        {
+            fa.map(fn)
+        } -> std::same_as<internal::meta::rebind<
+          FA, internal::meta::cast<internal::meta::arrow::arrow_result<
+                Fn, internal::meta::applied::type_arg<FA>>>>>;
+    };
+}  // namespace __internal
+
+template <typename FA, typename Fn = __internal::__map_witness>
+inline constexpr bool has_map = requires {
+    requires internal::meta::arrow::IsArrow<
+               Fn, internal::meta::applied::type_arg<FA>>
+               && __internal::__has_map<FA, Fn>;
+};
+
+template <typename FA, typename Fn = __internal::__map_witness>
 concept HasMap =
   internal::meta::arrow::IsArrow<Fn, internal::meta::applied::type_arg<FA>>
-  && requires(FA fa, Fn fn) {
-         {
-             fa.map(fn)
-         } -> std::same_as<internal::meta::rebind<
-           FA, internal::meta::cast<internal::meta::arrow::arrow_result<
-                 Fn, internal::meta::applied::type_arg<FA>>>>>;
-     };
+  && __internal::__has_map<FA, Fn>;
 }  // namespace fp::kernel::traits
 
 #endif  // __FP_KERNEL_TRAITS_IS_FUNCTOR_H

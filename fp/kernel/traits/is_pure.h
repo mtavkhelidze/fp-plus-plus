@@ -12,9 +12,11 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/data/types.h>
-#include <fp/internal/meta/meta.h>
+#include <fp/internal/meta/applied.h>
+#include <fp/internal/meta/cast.h>
 
 #include <concepts>
+#include <utility>
 
 namespace fp::kernel::traits {
 template <template <typename> typename F>
@@ -24,19 +26,41 @@ inline constexpr bool is_with_pure =
 template <template <typename> typename F>
 concept IsWithPure = is_with_pure<F>;
 
+namespace __internal {
+    template <typename FA>
+    using __payload = internal::meta::applied::
+      type_arg<FA, internal::meta::applied::applied_arity<FA>>;
+
+    template <typename FA>
+    inline constexpr bool __has_extract = requires(const FA& fa) {
+        { FA::extract(fa) } -> std::same_as<const __payload<FA>&>;
+    };
+
+    template <typename FA, typename T>
+    inline constexpr bool __has_pure = requires {
+        { FA::pure(std::declval<T>()) } -> std::same_as<FA>;
+    };
+}  // namespace __internal
+
+// Check the payload before instantiating a context that cannot store it.
 template <typename FA>
-concept HasExtract = requires(FA fa) {
-    {
-        FA::extract(fa)
-    } -> std::same_as<const internal::meta::applied::type_arg<
-      FA, internal::meta::applied::applied_arity<FA>>&>;
+inline constexpr bool has_extract = requires {
+    requires internal::meta::IsFPValue<__internal::__payload<FA>>
+               && __internal::__has_extract<FA>;
 };
 
 template <typename FA>
-concept HasPure =
-  requires(internal::meta::applied::
-             type_arg<FA, internal::meta::applied::applied_arity<FA>> arg) {
-      { FA::pure(arg) } -> std::same_as<FA>;
-  };
+concept HasExtract = internal::meta::IsFPValue<__internal::__payload<FA>>
+                  && __internal::__has_extract<FA>;
+
+template <typename FA, typename T = __internal::__payload<FA>>
+inline constexpr bool has_pure = requires {
+    requires internal::meta::IsFPValue<__internal::__payload<FA>>
+               && __internal::__has_pure<FA, T>;
+};
+
+template <typename FA, typename T = __internal::__payload<FA>>
+concept HasPure = internal::meta::IsFPValue<__internal::__payload<FA>>
+               && __internal::__has_pure<FA, T>;
 }  // namespace fp::kernel::traits
 #endif  // __FP_KERNEL_TRAITS_IS_PURE_H

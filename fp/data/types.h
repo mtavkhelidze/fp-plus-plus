@@ -16,6 +16,7 @@
 #include <memory>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -37,21 +38,13 @@ namespace __internal {
 }  // namespace __internal
 using __internal::Nothing;
 
-using Null = std::nullptr_t;
-
-template <typename A>
-using Ptr = const A*;
-
-template <typename A>
-using Shared = std::shared_ptr<A>;
+template <typename A, typename B>
+using Pair = std::pair<A, B>;
 
 using String = std::basic_string<char, std::char_traits<char>, Alloc<char>>;
 
 template <typename... Ts>
 using Tuple = std::tuple<Ts...>;
-
-template <typename A>
-using Unique = std::unique_ptr<A>;
 
 using Unit = std::monostate;
 

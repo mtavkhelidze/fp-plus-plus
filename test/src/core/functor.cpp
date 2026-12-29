@@ -8,9 +8,9 @@
 #include <gtest/gtest.h>
 #include <rapidcheck/gtest.h>
 
-#include <concepts>
 #include <cstddef>
 #include <string>
+#include <type_traits>
 
 using namespace fp;
 using namespace fp::laws;
@@ -23,7 +23,7 @@ TEST(Core_Functor, map_lifts_morphism_A_to_B_into_FA_to_FB) {
     // arrow is F<A> → F<B> — a reusable first-class value
     auto result1 = arrow(fa);
     auto result2 = arrow(fa);
-    static_assert(std::same_as<decltype(result1), StructWithPure<int>>);
+    static_assert(std::is_same_v<decltype(result1), StructWithPure<int>>);
     ASSERT_EQ(extract(result1), 43);
     // same arrow, same result — pure
     ASSERT_EQ(extract(result2), 43);

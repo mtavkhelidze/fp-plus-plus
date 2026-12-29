@@ -7,8 +7,8 @@
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
-#include <concepts>
 #include <string>
+#include <type_traits>
 
 using namespace fp;
 using namespace fp::test;
@@ -25,7 +25,7 @@ TEST(Kernel_Ops_Ap, applies_wrapped_function_to_wrapped_value) {
     auto ff = pure<StructWithPure>(f);
     auto fa = pure<StructWithPure>(21);
     auto result = ap(ff)(fa);
-    static_assert(std::same_as<decltype(result), StructWithPure<int>>);
+    static_assert(std::is_same_v<decltype(result), StructWithPure<int>>);
     ASSERT_EQ(extract(result), 42);
 }
 
@@ -42,7 +42,7 @@ TEST(Kernel_Ops_Ap, changes_value_type) {
       pure<StructWithPure>([](int x) -> String { return std::to_string(x); });
     auto fa = pure<StructWithPure>(42);
     auto result = ap(ff)(fa);
-    static_assert(std::same_as<decltype(result), StructWithPure<String>>);
+    static_assert(std::is_same_v<decltype(result), StructWithPure<String>>);
     ASSERT_EQ(extract(result), "42");
 }
 
@@ -51,7 +51,7 @@ TEST(Kernel_Ops_Ap, cstring_normalised_to_string) {
     auto ff = pure<StructWithPure>([](int) -> const char* { return "hello"; });
     auto fa = pure<StructWithPure>(42);
     auto result = ap(ff)(fa);
-    static_assert(std::same_as<decltype(result), StructWithPure<String>>);
+    static_assert(std::is_same_v<decltype(result), StructWithPure<String>>);
     ASSERT_EQ(extract(result), String("hello"));
 }
 

@@ -11,91 +11,34 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
-#include <fp/data/types.h>
 #include <fp/internal/meta/array.h>
+#include <fp/internal/meta/packing.h>
 #include <fp/internal/meta/string.h>
-#include <fp/kernel/ctor/string.h>
+#include <fp/internal/pack.h>
 
 #include <array>
-#include <concepts>
-#include <cstddef>
 #include <initializer_list>
-#include <ranges>
-#include <span>
-#include <type_traits>
 #include <utility>
 
 namespace fp::kernel::ops {
-namespace __internal {
-    template <typename A>
-    constexpr auto element(A&& x) -> decltype(auto);
-
-    template <typename A>
-    using element_type =
-      std::remove_cvref_t<decltype(__internal::element(std::declval<A>()))>;
-}  // namespace __internal
-
-// @sig: toArray :: IsFixedArray A => A -> Array<E, N>
-template <typename A>
-    requires internal::meta::array::IsFixedArray<A>
-[[nodiscard]] constexpr auto toArray(A&& xs) -> data::Array<
-  __internal::element_type<std::ranges::range_value_t<A>>,
-  decltype(std::span(xs))::extent> {
-    using E = __internal::element_type<std::ranges::range_value_t<A>>;
-    constexpr auto n = decltype(std::span(xs))::extent;
-    if constexpr (std::same_as<std::remove_cvref_t<A>, data::Array<E, n>>) {
-        return std::forward<A>(xs);
-    } else if constexpr (
-      std::is_bounded_array_v<std::remove_cvref_t<A>>
-      && std::same_as<E, std::ranges::range_value_t<A>>
-    ) {
-        return std::to_array(std::forward<A>(xs));
+// @sig: toArray :: IsFixedArray T => T -> Array<A, N>
+template <internal::meta::array::IsFixedArray T>
+    requires internal::meta::CanPack<T>
+[[nodiscard]] constexpr auto toArray(T&& xs) {
+    if constexpr (internal::meta::string::is_c_str<T>) {
+        // Explicit array construction keeps every character, including nulls.
+        return std::to_array(std::forward<T>(xs));
     } else {
-        using Ref = std::conditional_t<
-          std::is_lvalue_reference_v<A>, std::ranges::range_reference_t<A>,
-          std::ranges::range_rvalue_reference_t<A>>;
-        return [&]<std::size_t... I>(std::index_sequence<I...>) {
-            return data::Array<E, n>{
-              __internal::element(std::forward<Ref>(xs[I]))...
-            };
-        }(std::make_index_sequence<n>{});
+        return internal::pack::pack(std::forward<T>(xs));
     }
 }
 
-// @sig: toVector :: initializer_list<A> -> Vector<E>
-template <typename A>
-[[nodiscard]] constexpr auto toVector(std::initializer_list<A> xs)
-  -> data::Vector<__internal::element_type<A>> {
-    using E = __internal::element_type<A>;
-    if constexpr (std::same_as<A, E>) {
-        return data::Vector<E>(xs);
-    } else {
-        data::Vector<E> result;
-        result.reserve(xs.size());
-        for (const auto& x : xs) {
-            result.emplace_back(__internal::element(x));
-        }
-        return result;
-    }
+// @sig: toVector :: initializer_list<T> -> Vector<A>
+template <typename T>
+    requires internal::meta::CanPack<std::initializer_list<T>>
+[[nodiscard]] constexpr auto toVector(std::initializer_list<T> xs) {
+    return internal::pack::pack(xs);
 }
-
-namespace __internal {
-    template <typename A>
-    constexpr auto element(A&& x) -> decltype(auto) {
-        if constexpr (internal::meta::string::IsCStr<A>) {
-            return ctor::string(x);
-        } else if constexpr (std::is_pointer_v<std::remove_reference_t<A>>) {
-            using T = std::remove_pointer_t<std::remove_reference_t<A>>;
-            return static_cast<data::Ptr<T>>(x);
-        } else if constexpr (internal::meta::array::IsFixedArray<A>) {
-            return ops::toArray(std::forward<A>(x));
-        } else if constexpr (internal::meta::array::IsInitList<A>) {
-            return ops::toVector(x);
-        } else {
-            return std::forward<A>(x);
-        }
-    }
-}  // namespace __internal
 }  // namespace fp::kernel::ops
 
 #endif  // __FP_KERNEL_OPS_ARRAYS_H

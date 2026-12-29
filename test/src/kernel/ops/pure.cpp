@@ -7,7 +7,6 @@
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
-#include <concepts>
 #include <initializer_list>
 #include <memory>
 #include <type_traits>
@@ -30,7 +29,7 @@ TEST(Kernel_Ops_Pure, converts_an_input_to_the_inline_type) {
     };
 
     auto reading = StructWithPure<int>::pure(Sample{42});
-    static_assert(std::same_as<decltype(reading), StructWithPure<int>>);
+    static_assert(std::is_same_v<decltype(reading), StructWithPure<int>>);
     EXPECT_EQ(extract(reading), 42);
 }
 
@@ -44,16 +43,27 @@ TEST(Kernel_Ops_Pure, constructs_an_immovable_value_in_place) {
     };
 
     auto sample = StructWithPure<Sample>::pure(42);
-    static_assert(std::same_as<decltype(sample), StructWithPure<Sample>>);
+    static_assert(std::is_same_v<decltype(sample), StructWithPure<Sample>>);
     EXPECT_EQ(extract(sample).value, 42);
 }
 
-TEST(Kernel_Ops_Pure, raw_pointers_are_read_only_after_extraction) {
-    int value = 42;
-    auto b = pure<StructWithPure>(&value);
-    static_assert(std::is_same_v<decltype(b), StructWithPure<Ptr<int>>>);
-    static_assert(std::is_same_v<decltype(extract(b)), const int* const&>);
-    EXPECT_EQ(extract(b), &value);
+TEST(Kernel_Ops_Pure, unchanged_arrays_go_directly_into_storage) {
+    struct Item {
+        int copies = 0;
+        int moves = 0;
+
+        Item() = default;
+        Item(const Item& x) : copies(x.copies + 1), moves(x.moves) {}
+        Item(Item&& x) noexcept : copies(x.copies), moves(x.moves + 1) {}
+    };
+
+    Array<Item, 1> xs{};
+    auto copied = pure<StructWithPure>(xs);
+    auto moved = pure<StructWithPure>(std::move(xs));
+    EXPECT_EQ(extract(copied)[0].copies, 1);
+    EXPECT_EQ(extract(copied)[0].moves, 0);
+    EXPECT_EQ(extract(moved)[0].copies, 0);
+    EXPECT_EQ(extract(moved)[0].moves, 1);
 }
 
 TEST(Kernel_Ops_Pure, fixed_matrix_survives_storage_and_extraction) {
@@ -75,37 +85,40 @@ TEST(Kernel_Ops_Pure, initializer_lists_survive_storage_as_vectors) {
     EXPECT_EQ(extract(b), (Vector<int>{1, 2, 3}));
 }
 
-TEST(Kernel_Ops_Pure, explicit_pointer_type_preserves_the_declared_pointee) {
-    int value = 42;
-    auto b = StructWithPure<int*>::pure(&value);
-    static_assert(std::is_same_v<decltype(b), StructWithPure<int*>>);
-    static_assert(std::is_same_v<decltype(extract(b)), int* const&>);
-    EXPECT_EQ(extract(b), &value);
-}
-
-TEST(Kernel_Ops_Pure, string_copies_characters_and_pointer_copies_the_address) {
+TEST(Kernel_Ops_Pure, inferred_and_explicit_strings_own_their_characters) {
     char text[] = "warm";
     const char* p = text;
     auto inferred = pure<StructWithPure>(p);
-    auto pointer = StructWithPure<const char*>::pure(p);
-    static_assert(std::same_as<decltype(inferred), StructWithPure<String>>);
-    static_assert(std::same_as<decltype(pointer), StructWithPure<Ptr<char>>>);
-
-    p = nullptr;
+    auto specified = StructWithPure<String>::pure(text);
+    static_assert(std::is_same_v<decltype(inferred), StructWithPure<String>>);
     text[0] = 'W';
     EXPECT_EQ(extract(inferred), "warm");
-    EXPECT_EQ(extract(pointer), &text[0]);
-    EXPECT_STREQ(extract(pointer), "Warm");
+    EXPECT_EQ(extract(specified), "warm");
 }
 
-TEST(Kernel_Ops_Pure, moving_a_unique_pointer_transfers_ownership) {
-    auto p = std::make_unique<int>(42);
-    const auto* address = p.get();
-    auto stored = pure<StructWithPure>(std::move(p));
-    static_assert(std::same_as<decltype(stored), StructWithPure<Unique<int>>>);
+TEST(Kernel_Ops_Pure, lifts_a_null_c_string_as_empty_text) {
+    const char* pointer = nullptr;
+    auto text = pure<StructWithPure>(pointer);
+    static_assert(std::is_same_v<decltype(text), StructWithPure<String>>);
+    EXPECT_TRUE(extract(text).empty());
+}
 
-    EXPECT_EQ(p, nullptr);
-    EXPECT_EQ(extract(stored).get(), address);
+TEST(Kernel_Ops_Pure, packs_the_fields_of_an_existing_vector) {
+    char text[] = "warm";
+    using Input = Pair<int, const char*>;
+    Vector<Input> input{
+      Input{1, text   },
+      Input{2, nullptr}
+    };
+    auto readings = pure<StructWithPure>(input);
+    using Row = Pair<int, String>;
+    static_assert(
+      std::is_same_v<decltype(readings), StructWithPure<Vector<Row>>>
+    );
+    text[0] = 'X';
+    ASSERT_EQ(extract(readings).size(), 2u);
+    EXPECT_EQ(extract(readings)[0], (Row{1, "warm"}));
+    EXPECT_EQ(extract(readings)[1], (Row{2, ""}));
 }
 
 TEST(Kernel_Ops_Pure, preserves_a_move_only_lambda) {
@@ -114,9 +127,11 @@ TEST(Kernel_Ops_Pure, preserves_a_move_only_lambda) {
     };
     auto stored = pure<StructWithPure>(std::move(add));
     static_assert(
-      std::same_as<decltype(stored), StructWithPure<decltype(add)>>
+      std::is_same_v<decltype(stored), StructWithPure<decltype(add)>>
     );
     EXPECT_EQ(extract(stored)(40), 42);
+    auto copy = stored;
+    EXPECT_EQ(&extract(copy), &extract(stored));
 }
 
 TEST(Kernel_Ops_Pure, trivial_string) {

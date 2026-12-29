@@ -12,23 +12,16 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/data/types.h>
-#include <fp/internal/meta/array.h>
 #include <fp/internal/meta/string.h>
-
-#include <algorithm>
+#include <fp/internal/meta/volatile.h>
+#include <fp/internal/pack.h>
 
 namespace fp::kernel::ctor {
 // @sig: string :: IsCStr T => T -> String
-template <typename T>
+template <internal::meta::NonVolatile T>
     requires internal::meta::string::IsCStr<T>
 [[nodiscard]] constexpr auto string(const T& str) -> data::String {
-    if constexpr (internal::meta::array::IsFixedArray<T>) {
-        return {str, std::ranges::find(str, '\0')};
-    } else {
-        // Non-null pointers and arrays of unknown bound need a terminator.
-        const char* p = str;
-        return p ? p : "";
-    }
+    return internal::pack::pack(str);
 }
 }  // namespace fp::kernel::ctor
 

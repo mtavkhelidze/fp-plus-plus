@@ -65,10 +65,10 @@ build/test/fp++_test \
 build/test/fp++_test --gtest_filter='Data_Either*.*'
 build/test/fp++_test --gtest_filter='Core_Functor_Laws.*'
 build/test/fp++_test \
-    --gtest_filter='Internal_Meta_*.*:fp_cast.*:Internal_Storage_*.*'
+    --gtest_filter='Internal_Meta_*.*:fp_cast.*:fp_pack.*:Internal_Storage_*.*'
 ```
 
-The last command includes `fp_cast` and both storage backends. Filters
+The last command includes `fp_cast`, `fp_pack` and both storage backends. Filters
 select which tests run. Every `static_assert` in a compiled test source
 is checked when the compiler processes it, regardless of the filter.
 
@@ -82,7 +82,7 @@ using the project's [test fixtures](../test/include/fp_test.h).
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
-#include <concepts>
+#include <type_traits>
 
 TEST(Kernel_Ops_Fmap, stores_the_label_as_an_owned_string) {
     using fp::test::StructWithPure;
@@ -91,7 +91,7 @@ TEST(Kernel_Ops_Fmap, stores_the_label_as_an_owned_string) {
 
     auto result = fp::fmap(label)(reading);
 
-    static_assert(std::same_as<decltype(result), StructWithPure<fp::String>>);
+    static_assert(std::is_same_v<decltype(result), StructWithPure<fp::String>>);
     EXPECT_EQ(fp::extract(result), "freezing");
 }
 ```
@@ -117,26 +117,29 @@ callback, check that the callback didn't run.
 | Which function does an operator express? | [Operators](../test/src/syntax/operators.cpp) |
 | Which types satisfy a predicate, and which overload wins? | [Array concepts](../test/src/internal/meta/array.cpp) |
 | Which type does deduction select? | [Cast mappings](../test/src/internal/meta/cast.cpp) |
-| What gets copied, shared or kept alive? | [Box](../test/src/internal/storage/box.cpp) |
+| Can each field be copied or moved? | [Packing constraints](../test/src/internal/meta/packing.cpp) |
+| How are values and their fields converted? | [Packing](../test/src/internal/pack.cpp) |
+| Which storage class does a payload use? | [Backend](../test/src/internal/storage/backend.cpp) |
+| What gets copied, shared or kept alive? | [StorageBox](../test/src/internal/storage/box_storage.cpp) |
 
 Add regular sources to `TEST_SRC` in
 [test/CMakeLists.txt](../test/CMakeLists.txt).
 The test targets define `FP_PLUS_PLUS_TESTING`, which exposes the laws
-through `<fp/fp.h>` and enables test-only storage queries. The fixtures
+through `<fp/fp.h>`. The fixtures
 provide small constructors such as `StructWithPure` and `StructMonad`.
 For an isolated meta test, prefer a local declaration like
 `template <typename A> struct F;` when only the type matters.
 
 ### Compile-time contracts
 
-Use `static_assert` and `std::same_as` for exact results, including references,
+Use `static_assert` and `std::is_same_v` for exact results, including references,
 qualifiers and array bounds. A predicate returning `false` is a valid program.
-Keep checks such as `static_assert(!IsFixedArray<int*>);` in the regular
+Keep checks such as `static_assert(!is_fixed_array<int*>);` in the regular
 suite. Exercise overload selection as well as truth values when the ordering
 of constraints matters. See the [styleguide](styleguide.md).
 
 For a public conversion, put the same `// @cast` mapping beside the deduction
-rule in [box.h](../fp/internal/storage/box.h) and the test in
+rule in [cast.h](../fp/internal/meta/cast.h) and the test in
 [cast.cpp](../test/src/internal/meta/cast.cpp). Group spellings of the same
 rule together. Follow up with a construction test for conversions that
 change ownership, move elements or depend on the input's lifetime.

@@ -7,20 +7,20 @@
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
-#include <concepts>
 #include <string>
+#include <type_traits>
 
 using namespace fp;
 using namespace fp::kernel::traits;
 using namespace fp::test;
 
 TEST(Kernel_Mixins_WithMonad, makes_a_monad_with_flat_map) {
-    static_assert(IsMonad<StructMonad>, "StructMonad must be a monad");
+    static_assert(is_monad<StructMonad>, "StructMonad must be a monad");
     static_assert(
-      HasFlatMap<StructMonad<Unit>>, "StructMonad<A> must have flatMap"
+      has_flat_map<StructMonad<Unit>>, "StructMonad<A> must have flatMap"
     );
     static_assert(
-      !HasFlatMap<StructApplicative<Unit>>,
+      !has_flat_map<StructApplicative<Unit>>,
       "StructApplicative<A> must not have flatMap"
     );
 }
@@ -32,6 +32,6 @@ TEST(Kernel_Mixins_WithMonad_FlatMap, is_callable_and_changes_value_type) {
     };
 
     auto result = value.flatMap(to_string);
-    static_assert(std::same_as<decltype(result), StructMonad<String>>);
+    static_assert(std::is_same_v<decltype(result), StructMonad<String>>);
     EXPECT_EQ(extract(result), "41");
 }

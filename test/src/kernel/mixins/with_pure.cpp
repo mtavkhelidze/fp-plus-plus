@@ -7,6 +7,8 @@
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
+#include <cstddef>
+#include <type_traits>
 #include <utility>
 
 using namespace fp;
@@ -23,78 +25,52 @@ struct PureOnly {
 };
 }  // namespace
 
-static_assert(IsWithPure<StructWithPure>, "StructWithPure must have ::pure");
-static_assert(
-  HasPure<StructWithPure<Unit>>, "StructWithPure<int> must have ::pure"
-);
-static_assert(
-  HasPure<StructWithPure<String>>, "StructWithPure<String> must have a ::pure"
-);
-static_assert(HasPure<PureOnly<int>>);
-static_assert(!HasExtract<PureOnly<int>>);
+TEST(Kernel_Mixins_WithPure, construction_and_extraction_are_independent) {
+    static_assert(is_with_pure<StructWithPure>);
+    static_assert(has_pure<StructWithPure<Unit>>);
+    static_assert(has_pure<StructWithPure<String>>);
+    static_assert(has_pure<PureOnly<int>>);
+    static_assert(!has_extract<PureOnly<int>>);
+}
+
+TEST(Kernel_Mixins_WithPure, invalid_payloads_fail_the_capability_check) {
+    static_assert(!has_pure<StructWithPure<int&>, int&>);
+    static_assert(!has_extract<StructWithPure<int&>>);
+    static_assert(!has_pure<StructWithPure<void>, int>);
+    static_assert(!has_pure<StructWithPure<const char*>>);
+}
 
 TEST(Kernel_Mixins_WithPure, preserves_an_explicit_const_value_type) {
     using FA = StructWithPure<const int>;
-    static_assert(HasPure<FA>);
+    static_assert(has_pure<FA>);
     auto fa = FA::pure(42);
-    static_assert(std::same_as<decltype(fa), FA>);
+    static_assert(std::is_same_v<decltype(fa), FA>);
     ASSERT_EQ(extract(fa), 42);
 }
 
-TEST(Kernel_Mixins_WithPure, uses_stack_for_trivial_type_const_int) {
-    const int x = 42;
-    auto val = StructWithPure<int>::pure(x);
-    ASSERT_EQ(extract(val), 42);
-    ASSERT_TRUE(val.is_stack());
+TEST(Kernel_Mixins_WithPure, accepts_only_implicit_conversions) {
+    static_assert(has_pure<StructWithPure<int>, short>);
+    static_assert(!has_pure<StructWithPure<Vector<int>>, int>);
 }
 
-TEST(Kernel_Mixins_WithPure, uses_box_for_non_trivial_type_const_string) {
-    const auto str = String("string");
-    auto val = StructWithPure<String>::pure(str);
-    ASSERT_EQ(extract(val), "string");
-    ASSERT_TRUE(val.is_box());
+TEST(Kernel_Mixins_WithPure, lifting_uses_the_requested_payload) {
+    using Entry = Pair<int, String>;
+    using Reading = StructWithPure<Entry>;
+    static_assert(!has_pure<Reading, Pair<int, std::nullptr_t>>);
+    Pair<short, const char*> input{42, nullptr};
+    auto fa = Reading::pure(input);
+    static_assert(std::is_same_v<decltype(fa), Reading>);
+    static_assert(std::is_same_v<decltype(extract(fa)), const Entry&>);
+    EXPECT_EQ(extract(fa), (Entry{42, ""}));
 }
 
-TEST(Kernel_Mixins_WithPure, uses_stack_for_trivial_type_int_rvalue) {
-    auto val = StructWithPure<int>::pure(42);
-    ASSERT_EQ(extract(val), 42);
-    ASSERT_TRUE(val.is_stack());
-}
+TEST(Kernel_Mixins_WithPure, copying_follows_the_selected_backend) {
+    auto count = StructWithPure<int>::pure(42);
+    auto other = count;
+    EXPECT_EQ(extract(other), extract(count));
+    EXPECT_NE(&extract(other), &extract(count));
 
-TEST(Kernel_Mixins_WithPure, uses_stack_for_trivial_type_double) {
-    auto val = StructWithPure<double>::pure(3.14);
-    ASSERT_DOUBLE_EQ(extract(val), 3.14);
-    ASSERT_TRUE(val.is_stack());
-}
-
-TEST(Kernel_Mixins_WithPure, strips_const_ref_to_fundamental) {
-    const int& x = 42;
-    auto val = StructWithPure<int>::pure(x);
-    ASSERT_EQ(extract(val), 42);
-    ASSERT_TRUE(val.is_stack());
-}
-
-TEST(Kernel_Mixins_WithPure, uses_box_for_string_literal) {
-    auto val = StructWithPure<String>::pure("hello");
-    ASSERT_EQ(extract(val), "hello");
-    ASSERT_TRUE(val.is_box());
-}
-
-TEST(Kernel_Mixins_WithPure, uses_box_for_vector) {
-    Vector<int> v = {1, 2, 3};
-    auto val = StructWithPure<Vector<int>>::pure(v);
-    ASSERT_EQ(extract(val), v);
-    ASSERT_TRUE(val.is_box());
-}
-
-TEST(Kernel_Mixins_WithPure, copy_shares_data) {
-    auto a = StructWithPure<String>::pure(String("shared"));
-    auto b = a;
-    ASSERT_EQ(extract(a), extract(b));
-    ASSERT_EQ(&extract(a), &extract(b));  // same underlying data
-}
-
-TEST(Kernel_Mixins_WithPure, unit_value_uses_box) {
-    auto val = StructWithPure<fp::Unit>::pure(fp::unit());
-    ASSERT_TRUE(val.is_box());
+    auto text = StructWithPure<String>::pure("shared");
+    auto copy = text;
+    EXPECT_EQ(&extract(copy), &extract(text));
 }

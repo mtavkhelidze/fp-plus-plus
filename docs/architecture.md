@@ -39,11 +39,31 @@ flowchart TD
     generic --> result["Choose result type with cast"]
     specific --> result
     result --> make["Construct the result"]
-    make --> storage["WithPure storage for the payload"]
+    make --> lift["Lift the value with WithPure"]
+    lift --> storage["Store it in the selected backend"]
 ```
 
 The diagram traces two implementations shipped with FP++. A custom instance can
 provide its own construction and storage.
+
+## From a type to a stored value
+
+| Component | Responsibility |
+| --- | --- |
+| [`CanAccept<T>`](../fp/internal/meta/acceptable.h) | Check the input type and the declared types of its elements and fields. |
+| [`cast<T>`](../fp/internal/meta/cast.h) | Determine the FP++ type of an input. |
+| [`CanPack<T>`](../fp/internal/meta/packing.h) | Check whether this argument can construct the result. |
+| [`pack(x)`](../fp/internal/pack.h) | Produce a value of that type. |
+| [`WithPure<FA>`](../fp/kernel/mixins/with_pure.h) | Lift a value into `F<A>` and provide access through `extract`. |
+| [`Backend<A>`](../fp/internal/storage/backend.h) | Select the storage class for `A` at compile time. |
+| [`StorageStack` and `StorageBox`](storage.md) | Own the payload and implement copying and access. |
+
+For example, `cast<const char*>` is `String`, `pack("north")` produces
+a `String`, and `pure<Reading>("north")` produces a `Reading<String>`.
+The caller can pass the literal directly. For an existing `String`,
+the library can construct the stored value directly from the argument.
+The [move-only example](meta-tools.md#accepting-an-input) follows the
+same steps for a pair whose first field can only be moved.
 
 ## Follow one call
 
@@ -55,13 +75,12 @@ auto reading = fp::pure<Reading>(-3);
 auto classify = [](int c) { return c <= 0 ? "freezing" : "above freezing"; };
 
 auto status = reading.map(classify);
-static_assert(std::same_as<decltype(status), Reading<fp::String>>);
+static_assert(std::is_same_v<decltype(status), Reading<fp::String>>);
 ```
 
 1. **Choose the input type.** [`pure<Reading>`](../fp/kernel/ops/pure.h) deduces
    `int`, computes `cast<int>` and calls `Reading<int>::pure`.
-   [`WithPure`](../fp/kernel/mixins/with_pure.h) selects inline storage for the
-   fundamental payload.
+   `Backend<int>` selects inline storage for the fundamental payload.
 2. **Enter through the method.**
    [`WithFunctor`](../fp/kernel/mixins/with_functor.h) obtains a
    `const Reading<int>&` and delegates to `fmap(classify)(reading)`. Calling the
@@ -74,13 +93,12 @@ static_assert(std::same_as<decltype(status), Reading<fp::String>>);
    [`Functor<Reading>::map`](../fp/core/functor.h), the default unary
    implementation. It extracts the stored `int` and invokes `classify`.
 5. **Choose the output type.** `arrow_result` preserves the exact C++ result,
-   `const char*`. [`cast`](../fp/internal/meta/cast.h) asks which `Box` would be
-   deduced for that result. Its stored type is `String`. This is a type
-   computation. It allocates nothing.
+   `const char*`. The type rule `cast<const char*>` gives `String`.
+   This step creates no string.
 6. **Construct the output.** `Reading<String>::pure` receives the actual
-   character pointer. `WithPure` now selects `StorageBox`. The box calls
-   [`fp::string`](../fp/kernel/ctor/string.h) to create an owned string. Copies
-   of the returned object share that storage.
+   character pointer. `pack` copies its characters into a `String`.
+   `WithPure` lifts it into a `Reading<String>`. Its backend, `StorageBox`,
+   shares the stored string across copies of the reading.
 
 Steps 3 and 5 describe compile-time decisions. Invocation and construction do
 real work when the expression runs. The input remains a `Reading<int>`.
@@ -131,7 +149,7 @@ to construct the string.
 
 | Mixin                                                           | What it supplies                                                                              |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [`WithPure<FA>`](../fp/kernel/mixins/with_pure.h)               | Storage selection, static `pure` and `extract`. This base carries the actual state.           |
+| [`WithPure<FA>`](../fp/kernel/mixins/with_pure.h)               | Static `pure` and `extract` through the selected backend.                                      |
 | [`WithFunctor<FA>`](../fp/kernel/mixins/with_functor.h)         | `.map`, `.as`, `.discard` and `.fproduct`.                                                    |
 | [`WithApplicative<FA>`](../fp/kernel/mixins/with_applicative.h) | `.ap`, `.map2`, `.product`, `.zip`, `.zipWith`, `.andThen` and `.before`.                     |
 | [`WithMonad<FA>`](../fp/kernel/mixins/with_monad.h)             | Both method families above and `.flatMap`. Add `WithPure` separately for the default storage. |
@@ -157,8 +175,8 @@ pipeline. See [error handling](user-manual.md#either).
 ## Finding the implementation
 
 Include [`<fp/fp.h>`](../fp/fp.h). It brings `core`, `data`, `kernel::ctor` and
-`kernel::ops` into `fp` and exposes `fp::cast`. Operators are opt-in through
-`fp::syntax`. Traits and mixins retain their namespaces.
+`kernel::ops` into `fp` and exposes `fp::cast` and `fp::pack`. Operators are
+opt-in through `fp::syntax`. Traits and mixins retain their namespaces.
 
 | Question                      | Where to look                                                                       |
 | ----------------------------- | ----------------------------------------------------------------------------------- |
@@ -168,10 +186,9 @@ Include [`<fp/fp.h>`](../fp/fp.h). It brings `core`, `data`, `kernel::ctor` and
 | What does the value become?   | [Type system](type-system.md) and [storage](storage.md)                             |
 | How do I add behaviour?       | [Typeclass HOWTO](typeclass-howto.md) and [testing](testing.md)                     |
 
-Value constructors in [`kernel::ctor`](../fp/kernel/ctor/ctor.h) are free
-functions that build values directly from their arguments. Keep the dependency
-one-way. `cast` uses `Box` deduction, and `Box` can call a value constructor.
-The constructor can use types and meta predicates directly and must stay
-independent of both `Box` and `cast`. For example, callers, `Box` and the
-collection operations all use the same `string` function. See
+The [type rules](../fp/internal/meta/cast.h) are independent of value
+construction and storage. Each [`pack` overload](../fp/internal/pack.h)
+declares `cast<T>` as its return type. [`string`](../fp/kernel/ctor/string.h)
+and the [collection helpers](../fp/kernel/ops/arrays.h) reuse these
+conversions. See
 [where the tools meet](meta-tools.md#where-the-tools-meet).

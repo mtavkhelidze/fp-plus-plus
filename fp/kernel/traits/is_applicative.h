@@ -20,24 +20,32 @@
 
 namespace fp::kernel::traits {
 
+namespace __internal {
+    template <template <typename> typename F>
+    inline constexpr bool __has_ap_instance = requires(
+      F<data::Unit> fa, F<decltype([](data::Unit a) -> auto { return a; })> ff
+    ) { core::Applicative<F>::ap(ff)(fa); };
+
+    template <typename FA>
+    inline constexpr bool __has_ap = requires(
+      FA fa,
+      internal::meta::rebind<FA, std::remove_const_t<decltype(ops::identity)>>
+        ff
+    ) { fa.ap(ff); };
+}  // namespace __internal
+
 template <template <typename> typename F>
 inline constexpr bool is_applicative =
-  IsFunctor<F>
-  && IsWithPure<F>
-  && requires(
-    F<data::Unit> fa, F<decltype([](data::Unit a) -> auto { return a; })> ff
-  ) { core::Applicative<F>::ap(ff)(fa); };
+  is_functor<F> && is_with_pure<F> && __internal::__has_ap_instance<F>;
 
 template <template <typename> typename F>
-concept IsApplicative = is_applicative<F>;
+concept IsApplicative =
+  IsFunctor<F> && IsWithPure<F> && __internal::__has_ap_instance<F>;
 
 template <typename FA>
-concept HasAp =
-  HasMap<FA>
-  && requires(
-    FA fa,
-    internal::meta::rebind<FA, std::remove_const_t<decltype(ops::identity)>> ff
-  ) { fa.ap(ff); };
+inline constexpr bool has_ap = has_map<FA> && __internal::__has_ap<FA>;
 
+template <typename FA>
+concept HasAp = HasMap<FA> && __internal::__has_ap<FA>;
 }  // namespace fp::kernel::traits
 #endif  // __FP_KERNEL_TRAITS_IS_APPLICATIVE_H

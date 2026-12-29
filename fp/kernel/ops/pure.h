@@ -11,26 +11,17 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/meta/meta.h>
+#include <fp/internal/meta/cast.h>
 #include <fp/kernel/traits/is_pure.h>
+
+#include <utility>
 
 namespace fp::kernel::ops {
 
-/**
- * Lift a value into the context of a type constructor `F`.
- *
- * `pure<F>(x)` wraps the raw C++ value `x` (type `T`) into the
- * FP-normalized (fp::cast-ed) type `A` and then calls `F<A>::pure(x)`.
- *
- * Here:
- *   - `T` is the original C++ type of the value.
- *   - `A` is the FP-normalized type used inside the type constructor `F`.
- *
- *   auto idValue = pure<Id>(x);  // Id<cast<T>> for x of type T
- */
+// Infer the payload while preserving the original argument for F<A>::pure.
 // @sig: pure :: WithPure F, A = fp::cast<T> => T -> F<A>
 template <template <typename> typename F, typename T>
-    requires traits::HasPure<F<internal::meta::cast<T>>>
+    requires traits::HasPure<F<internal::meta::cast<T>>, T>
 inline auto pure(T&& value) -> F<internal::meta::cast<T>> {
     return F<internal::meta::cast<T>>::pure(std::forward<T>(value));
 }

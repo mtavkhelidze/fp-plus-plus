@@ -8,6 +8,8 @@
 - Modify files only when the user explicitly requests changes. Treat
   questions, reviews and design discussions as read-only by default.
 - Be laconic. Use direct technical language. Avoid belletristics.
+- Always prefer abbreviations and short forms when their meaning is
+  obvious in context, e.g. `ptr` for `pointer` and `fn` for `function`.
 - Read the relevant [documentation](README.md#documentation), code and
   tests before proposing changes. Follow the [styleguide](docs/styleguide.md).
 - Challenge incorrect assumptions, including the user's. Cite the code

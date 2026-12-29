@@ -23,8 +23,8 @@ chapter, insert each example in order at the end of `main`.
 #include <fp/fp.h>
 
 #include <cassert>
-#include <concepts>
 #include <tuple>
+#include <type_traits>
 
 namespace mixins = fp::kernel::mixins;
 
@@ -37,7 +37,7 @@ int main() {
     using namespace fp::syntax;
 
     auto outdoor = pure<Reading>(-3);
-    static_assert(std::same_as<decltype(outdoor), Reading<int>>);
+    static_assert(std::is_same_v<decltype(outdoor), Reading<int>>);
     assert(extract(outdoor) == -3);
 
     // Add the following examples here.
@@ -55,6 +55,22 @@ returns a const reference to that value. If the result has to survive
 the reading, take a copy with `auto value = extract(outdoor)`. See
 [ownership and extract](storage.md#ownership-and-extract).
 
+To work with a plain value, use `pack`. It converts the fields of a
+tuple, including any nested arrays, vectors or pairs.
+
+```cpp
+char name[] = "north";
+auto entry = pack(Tuple{7, name});
+static_assert(std::is_same_v<decltype(entry), Tuple<int, String>>);
+name[0] = 'N';
+assert(std::get<1>(entry) == "north");
+```
+
+Pass the same tuple directly to `pure<Reading>` to get a
+`Reading<Tuple<int, String>>`. FP++ copies the characters into a `String`.
+For other [data pointers](type-system.md#data-pointers), including smart
+pointers, check for absence at the C++ interface and pass the value itself.
+
 ## Turn a function into a reusable operation
 
 Start with two functions that know nothing about readings.
@@ -65,7 +81,7 @@ auto report = [](const String& state) { return "Sensor: " + state; };
 
 auto classifyReading = fmap(classify);
 auto status = classifyReading(outdoor);
-static_assert(std::same_as<decltype(status), Reading<String>>);
+static_assert(std::is_same_v<decltype(status), Reading<String>>);
 assert(extract(status) == "freezing");
 
 auto indoor = pure<Reading>(19);
@@ -184,11 +200,11 @@ auto lookup = [](const String& name) {
 };
 
 auto nested = fmap(lookup)(station);
-static_assert(std::same_as<decltype(nested), Reading<Reading<int>>>);
+static_assert(std::is_same_v<decltype(nested), Reading<Reading<int>>>);
 assert(extract(extract(nested)) == -3);
 
 auto temperature = flatMap(lookup)(station);
-static_assert(std::same_as<decltype(temperature), Reading<int>>);
+static_assert(std::is_same_v<decltype(temperature), Reading<int>>);
 assert(extract(temperature) == -3);
 assert(extract(station.flatMap(lookup).map(classify)) == "freezing");
 ```
@@ -206,12 +222,12 @@ error and Right carries the successful value.
 ```cpp
 auto online = right<String>(-3);
 auto offline = left<int>("offline");
-static_assert(std::same_as<decltype(online), Either<String, int>>);
-static_assert(std::same_as<decltype(offline), decltype(online)>);
+static_assert(std::is_same_v<decltype(online), Either<String, int>>);
+static_assert(std::is_same_v<decltype(offline), decltype(online)>);
 
 auto success = describe(online);
 auto failure = describe(offline);
-static_assert(std::same_as<decltype(success), Either<String, String>>);
+static_assert(std::is_same_v<decltype(success), Either<String, String>>);
 assert(is_right(success));
 assert(is_left(failure));
 ```
@@ -232,9 +248,10 @@ the successful branch.
 - `Left<L, R>` and `Right<L, R>` name the same `Either<L, R>` type.
   Check the active branch with `is_left` or `is_right`.
 
-The free factories infer the branch type with `cast`. The static factory
-also requires conversion to the chosen type. For a native numeric array,
-first use `toArray(xs)`. See [choosing a payload](type-system.md#choosing-a-payload).
+The free factories infer the active branch type with `cast`. For example,
+given `int xs[3]`, `right<String>(xs)` produces an
+`Either<String, Array<int, 3>>`. The static factories use the same
+[packing rules](type-system.md#choosing-a-payload) for the specified type.
 
 ### Consume both branches with `fold`
 

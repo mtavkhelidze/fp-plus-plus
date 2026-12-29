@@ -7,8 +7,8 @@
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
-#include <concepts>
 #include <string>
+#include <type_traits>
 
 using namespace fp;
 using namespace fp::test;
@@ -39,6 +39,6 @@ TEST(Kernel_Ops_FlatMap, chains_computations_and_changes_value_type) {
     };
 
     auto result = flatMap(to_string)(flatMap(increment)(value));
-    static_assert(std::same_as<decltype(result), StructMonad<String>>);
+    static_assert(std::is_same_v<decltype(result), StructMonad<String>>);
     EXPECT_EQ(extract(result), "42");
 }

@@ -13,6 +13,7 @@
 #include <fp/core/core.h>
 #include <fp/data/data.h>
 #include <fp/internal/meta/meta.h>
+#include <fp/internal/pack.h>
 #include <fp/internal/storage/storage.h>
 #include <fp/kernel/ctor/ctor.h>
 #include <fp/kernel/mixins/mixins.h>
@@ -33,8 +34,9 @@ using namespace fp::data;
 using namespace fp::kernel::ctor;
 using namespace fp::kernel::ops;
 
-// C++ type to FP++ type transformation tool
+// Type and value conversions
 using fp::internal::meta::cast;
+using fp::internal::pack::pack;
 }  // namespace fp
 
 #endif  // __FP_FP_H

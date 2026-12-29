@@ -30,13 +30,14 @@ For `Reading` and `Right`, the pipeline applies `classify` and then
 
 ## One computation, three ways
 
-`Reading` gets storage from `WithPure` and method syntax from `WithFunctor`.
+`WithPure` supplies `Reading` with `pure` and `extract`. `WithFunctor`
+supplies method syntax.
 
 ```cpp
 #include <fp/fp.h>
 
-#include <concepts>
 #include <iostream>
+#include <type_traits>
 
 namespace mixins = fp::kernel::mixins;
 
@@ -63,7 +64,7 @@ int main() {
     // Instance methods
     auto c = reading.map(classify).map(report);
 
-    static_assert(std::same_as<decltype(a), Reading<String>>);
+    static_assert(std::is_same_v<decltype(a), Reading<String>>);
     std::cout << extract(a) << '\n'
               << extract(b) << '\n'
               << extract(c) << '\n';
@@ -79,6 +80,12 @@ Sensor: freezing
 `classify` returns a `const char*`. The default functor stores the result
 as an owned `String` in `Reading<String>`. `report` receives a reference
 to that string.
+
+The same conversion works on plain values. For example,
+`fp::pack(fp::Tuple{42, "Misha"})` returns a `Tuple<int, String>`.
+It also works inside arrays, vectors and pairs. Use value fields in your
+own records and let the compiler handle copying, moving and destruction.
+See the [Rule of Zero](docs/type-system.md#where-conversion-stops).
 
 **Free functions are the primary interface.** `fmap(classify)` returns a
 function you can save, compose or apply to different contexts.
@@ -142,12 +149,13 @@ and how it works.
 
 | Guide | Start here when you want to… |
 | --- | --- |
+| [Possible Use Cases](docs/use-cases.md) | Explore seven applications of functional programming in C++, from compilers to game engines. |
 | [User manual](docs/user-manual.md) | Build a pipeline, combine values and handle failure with `Either`. |
 | [Operations](docs/operations.md) | Look up a free function, its signature, call syntax and examples. |
 | [Type system](docs/type-system.md) | Predict stored types and see how FP++ interoperates with the STL. |
 | [Architecture](docs/architecture.md) | Follow a public call from a mixin through dispatch to storage. |
 | [Typeclass HOWTO](docs/typeclass-howto.md) | Add an instance or introduce a new typeclass and its laws. |
-| [Storage](docs/storage.md) | Understand `Box`, ownership, copying and the lifetime of extracted values. |
+| [Storage](docs/storage.md) | Understand inline and shared storage, copying and the lifetime of extracted values. |
 | [Meta tools](docs/meta-tools.md) | Trace type arguments, arrows, rebinding and their callers. |
 | [Testing](docs/testing.md) | Run the suite, check expected compilation failures and write executable examples. |
 | [Styleguide](docs/styleguide.md) | Follow the project's conventions for headers, concepts, signatures and tests. |

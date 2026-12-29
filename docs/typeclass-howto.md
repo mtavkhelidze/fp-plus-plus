@@ -49,8 +49,8 @@ Suppose a type owns its payload directly and deliberately offers no
 #include <fp/fp.h>
 
 #include <cassert>
-#include <concepts>
 #include <functional>
+#include <type_traits>
 #include <utility>
 
 namespace app {
@@ -82,15 +82,15 @@ struct Functor<app::Sample> {
 int main() {
     namespace traits = fp::kernel::traits;
     using app::Sample;
-    static_assert(traits::IsFunctor<Sample>);
-    static_assert(traits::HasMap<Sample<int>>);
-    static_assert(!traits::HasPure<Sample<int>>);
-    static_assert(!traits::HasExtract<Sample<int>>);
+    static_assert(traits::is_functor<Sample>);
+    static_assert(traits::has_map<Sample<int>>);
+    static_assert(!traits::has_pure<Sample<int>>);
+    static_assert(!traits::has_extract<Sample<int>>);
 
     Sample<int> input{-3};
     auto classify = [](int c) { return c <= 0 ? "freezing" : "warm"; };
     auto output = fp::fmap(classify)(input);
-    static_assert(std::same_as<decltype(output), Sample<fp::String>>);
+    static_assert(std::is_same_v<decltype(output), Sample<fp::String>>);
     assert(output.payload == "freezing");
     assert(input.map(classify).payload == output.payload);
     assert(fp::as(42)(input).payload == 42);
@@ -162,6 +162,7 @@ implementation.
 
 #include <cassert>
 #include <concepts>
+#include <type_traits>
 #include <utility>
 
 namespace demo {
@@ -195,6 +196,11 @@ inline constexpr bool has_duplicate_instance = requires(const F<fp::Unit>& fa) {
 
 template <template <typename> typename F>
 concept HasDuplicateInstance = has_duplicate_instance<F>;
+
+template <template <typename> typename F>
+inline constexpr bool is_comonad = fp::kernel::traits::is_functor<F>
+                               && fp::kernel::traits::has_extract<F<fp::Unit>>
+                               && has_duplicate_instance<F>;
 
 template <template <typename> typename F>
 concept IsComonad = fp::kernel::traits::IsFunctor<F>
@@ -239,9 +245,12 @@ struct Reading : fp::kernel::mixins::WithPure<Reading<A>>,
                  WithComonad<Reading<A>> {};
 
 template <typename FA>
-concept HasDuplicate = requires(const FA& fa) {
+inline constexpr bool has_duplicate = requires(const FA& fa) {
     { fa.duplicate() } -> std::same_as<fp::internal::meta::rebind<FA, FA>>;
 };
+
+template <typename FA>
+concept HasDuplicate = has_duplicate<FA>;
 ```
 
 `extend` composes `duplicate` with `fmap`. It needs neither another
@@ -279,19 +288,19 @@ struct ComonadLaws {
 
 int main() {
     using demo::Reading;
-    static_assert(demo::IsComonad<Reading>);
-    static_assert(demo::HasDuplicate<Reading<int>>);
+    static_assert(demo::is_comonad<Reading>);
+    static_assert(demo::has_duplicate<Reading<int>>);
 
     auto input = fp::pure<Reading>(-3);
     auto nested = demo::duplicate(input);
-    static_assert(std::same_as<decltype(nested), Reading<Reading<int>>>);
+    static_assert(std::is_same_v<decltype(nested), Reading<Reading<int>>>);
     assert(fp::extract(fp::extract(input.duplicate())) == -3);
 
     auto classify = [](const Reading<int>& r) {
         return fp::extract(r) <= 0 ? "freezing" : "warm";
     };
     auto result = demo::extend(classify)(input);
-    static_assert(std::same_as<decltype(result), Reading<fp::String>>);
+    static_assert(std::is_same_v<decltype(result), Reading<fp::String>>);
     assert(fp::extract(result) == "freezing");
     assert(demo::ComonadLaws<Reading>::laws(input));
     assert(demo::ComonadLaws<Reading>::laws(result));

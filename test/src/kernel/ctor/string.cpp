@@ -6,12 +6,12 @@
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
-#include <concepts>
+#include <type_traits>
 
 TEST(Kernel_Ctor_String, copies_a_buffer_without_a_terminator) {
     char buffer[3] = {'a', 'b', 'c'};
     auto text = fp::string(buffer);
-    static_assert(std::same_as<decltype(text), fp::String>);
+    static_assert(std::is_same_v<decltype(text), fp::String>);
     buffer[0] = 'x';
     EXPECT_EQ(text, "abc");
 }

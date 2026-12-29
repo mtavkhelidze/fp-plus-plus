@@ -7,8 +7,8 @@
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
-#include <concepts>
 #include <functional>
+#include <type_traits>
 #include <utility>
 
 using namespace fp;
@@ -44,15 +44,15 @@ struct Functor<test::OpaqueFunctor> {
 };
 }  // namespace fp::core
 
-static_assert(IsFunctor<OpaqueFunctor>);
-static_assert(HasMap<OpaqueFunctor<int>>);
-static_assert(!HasPure<OpaqueFunctor<int>>);
-static_assert(!HasExtract<OpaqueFunctor<int>>);
+static_assert(is_functor<OpaqueFunctor>);
+static_assert(has_map<OpaqueFunctor<int>>);
+static_assert(!has_pure<OpaqueFunctor<int>>);
+static_assert(!has_extract<OpaqueFunctor<int>>);
 
 TEST(Kernel_Mixins_WithFunctor, makes_functor_with_map) {
-    static_assert(IsFunctor<StructFunctor>, "StructFunctor must be functor");
+    static_assert(is_functor<StructFunctor>, "StructFunctor must be functor");
     static_assert(
-      HasMap<StructFunctor<Unit>>, "StructFunctor<A> must have map"
+      has_map<StructFunctor<Unit>>, "StructFunctor<A> must have map"
     );
 }
 
@@ -81,7 +81,7 @@ TEST(Kernel_Mixins_WithFunctor, fproduct_is_callable) {
     auto val = pure<StructFunctor>(42);
     auto result = val.fproduct([](int x) -> int { return x * 2; });
     static_assert(
-      std::same_as<decltype(result), StructFunctor<Tuple<int, int>>>
+      std::is_same_v<decltype(result), StructFunctor<Tuple<int, int>>>
     );
     ASSERT_EQ(std::get<0>(extract(result)), 42);
     ASSERT_EQ(std::get<1>(extract(result)), 84);

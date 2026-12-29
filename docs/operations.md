@@ -29,6 +29,7 @@ virtual dispatch or per-instance state for `map`. A type can also support
 ## Reading the signatures
 
 This reference follows the `@sig` annotations in
+[pack.h](../fp/internal/pack.h),
 [value constructors](../fp/kernel/ctor/ctor.h),
 [operations](../fp/kernel/ops/ops.h), [types.h](../fp/data/types.h) and
 [either.h](../fp/data/either.h). The public header exposes these functions
@@ -54,7 +55,7 @@ Use nested lambdas for curried functions and `flatMap` for sequencing.
 ## Example setup
 
 The examples below use a small user-defined type with the default instances.
-`WithPure` provides storage and construction. `WithMonad` includes the functor
+`WithPure` supplies `pure` and `extract`. `WithMonad` includes the functor
 and applicative mixins. You can paste the remaining C++ blocks in order inside
 `main`.
 
@@ -62,10 +63,10 @@ and applicative mixins. You can paste the remaining C++ blocks in order inside
 #include <fp/fp.h>
 
 #include <cassert>
-#include <concepts>
 #include <initializer_list>
 #include <string>
 #include <tuple>
+#include <type_traits>
 
 template <typename A>
 struct Sample
@@ -146,6 +147,7 @@ See the tests for [always](../test/src/kernel/ops/always.cpp),
 
 ```text
 unit    :: () -> Unit
+pack    :: CanPack T => T -> cast<T>
 string  :: IsCStr T => T -> String
 pure    :: WithPure F, A = fp::cast<T> => T -> F<A>
 extract :: WithPure F => F<A> -> A
@@ -153,6 +155,26 @@ lift    :: WithPure F => (A -> B) -> A -> F<B>
 ```
 
 [`unit()`](../fp/data/types.h) returns a value of type `Unit`.
+
+[`pack(x)`](../fp/internal/pack.h) returns the ordinary value described
+by [`cast<T>`](type-system.md#cast-reference). It packs fields and
+elements recursively. Here a pair keeps its integer and gains an owned
+string.
+
+```cpp
+char name[] = "north";
+auto station = pack(Pair<int, const char*>{7, name});
+static_assert(std::is_same_v<decltype(station), Pair<int, String>>);
+name[0] = 'N';
+assert(station.first == 7);
+assert(station.second == "north");
+```
+
+Use `pack(x)` when you need the value itself. Use `pure<F>(x)` directly
+when you need a value in a context. See the
+[packing tests](../test/src/internal/pack.cpp) and
+[copying and moving](type-system.md#copying-and-moving).
+
 [`fp::string`](../fp/kernel/ctor/string.h) copies a C string into an owned
 `String`. It respects the bound of a character array even when the buffer
 has no terminator. See
@@ -162,19 +184,19 @@ and the [constructor tests](../test/src/kernel/ctor/string.cpp).
 ```cpp
 char buffer[2] = {'h', 'i'};
 auto greeting = fp::string(buffer);
-static_assert(std::same_as<decltype(greeting), String>);
+static_assert(std::is_same_v<decltype(greeting), String>);
 buffer[0] = 'H';
 assert(greeting == "hi");
 ```
 
-[`pure<F>(x)`](../fp/kernel/ops/pure.h) selects `F<cast<T>>` and requires
-`HasPure` for that type. [`lift<F>(f)`](../fp/kernel/ops/lift.h) builds a
+[`pure<F>(x)`](../fp/kernel/ops/pure.h) selects `F<cast<T>>` and forwards
+the argument to its `pure`. [`lift<F>(f)`](../fp/kernel/ops/lift.h) builds a
 function that calls `f` on an ordinary input, then passes the result to
 `pure<F>`. These factories take a unary type constructor.
 
 ```cpp
 auto text = pure<Sample>("ready");
-static_assert(std::same_as<decltype(text), Sample<String>>);
+static_assert(std::is_same_v<decltype(text), Sample<String>>);
 assert(extract(text) == "ready");
 assert(extract(pure<Sample>(unit())) == unit());
 
@@ -196,7 +218,7 @@ assert(ref == copy);
 See [ownership and extract](storage.md#ownership-and-extract),
 [construction tests](../test/src/kernel/ops/pure.cpp),
 [lifting tests](../test/src/kernel/ops/lift.cpp) and
-[storage selection tests](../test/src/kernel/mixins/with_pure.cpp).
+[storage selection tests](../test/src/internal/storage/backend.cpp).
 
 ## Mapping
 
@@ -235,11 +257,18 @@ assert(extract(pair) == extract(mapped));
 assert((extract(pair) == Tuple<int, int>{10, 20}));
 ```
 
+The default functor packs both elements of the tuple. A function
+returning a C string therefore contributes a `String`.
+
+```cpp
+auto tagged = fproduct([](int) { return "indoor"; })(x);
+static_assert(std::is_same_v<decltype(tagged), Sample<Tuple<int, String>>>);
+assert(std::get<1>(extract(tagged)) == "indoor");
+```
+
 See the tests for [fmap](../test/src/kernel/ops/fmap.cpp),
 [as](../test/src/kernel/ops/as.cpp), [discard](../test/src/kernel/ops/discard.cpp)
-and [fproduct](../test/src/kernel/ops/fproduct.cpp). A tuple element of
-type `const char*` remains a pointer. Return `String` for owned text. See
-[where conversion stops](type-system.md#where-conversion-stops).
+and [fproduct](../test/src/kernel/ops/fproduct.cpp).
 
 ## Applying and combining
 
@@ -319,8 +348,8 @@ same function with `fmap` would wrap its result again.
 const auto label = [](int n) { return pure<Sample>(std::to_string(n)); };
 auto nested = fmap(label)(x);
 auto single = flatMap(label)(x);
-static_assert(std::same_as<decltype(nested), Sample<Sample<String>>>);
-static_assert(std::same_as<decltype(single), Sample<String>>);
+static_assert(std::is_same_v<decltype(nested), Sample<Sample<String>>>);
+static_assert(std::is_same_v<decltype(single), Sample<String>>);
 assert(extract(single) == "10");
 assert(extract(y.flatMap(label)) == "3");
 ```
@@ -347,8 +376,8 @@ exercise three laws through the free operations.
 ## Either
 
 ```text
-left     :: L -> Left<cast<L>, R>
-right    :: R -> Right<L, cast<R>>
+left     :: CanPack L => L -> Left<cast<L>, R>
+right    :: CanPack R => R -> Right<L, cast<R>>
 is_left  :: Either<L, R> -> Bool
 is_right :: Either<L, R> -> Bool
 ```
@@ -361,17 +390,18 @@ aliases for `Either<L, R>`. The predicates return C++ `bool`.
 ```cpp
 auto ok = right<String>(10);
 auto bad = left<int>("missing");
-static_assert(std::same_as<decltype(ok), Either<String, int>>);
-static_assert(std::same_as<decltype(bad), decltype(ok)>);
+static_assert(std::is_same_v<decltype(ok), Either<String, int>>);
+static_assert(std::is_same_v<decltype(bad), decltype(ok)>);
 assert(is_right(ok) && ok.is_right());
 assert(is_left(bad) && bad.is_left());
 ```
 
-The factories forward to the explicitly typed `Either<L, R>::left` and
-`Either<L, R>::right`. The input must also be implicitly convertible to the
-corresponding branch's const reference. For native arrays, convert first
-with `toArray`. When passing text to `Either`, supply a valid C string or
-an owned `String`.
+Both branch types must be valid payloads, including the inactive one.
+For example, `right<int*>(42)` fails because the error type is a
+[data pointer](type-system.md#data-pointers).
+The factories forward the original argument to the explicitly typed
+`Either<L, R>::left` or `Either<L, R>::right`. Native arrays retain their
+bounds. See [arrays and matrices](type-system.md#arrays-and-matrices).
 
 ### Which branch can change type?
 
@@ -394,8 +424,8 @@ FP++ never implicitly widens the opposite type.
 auto halve = [](int n) { return n / 2.0; };
 auto half = fmap(halve)(ok);
 auto error = fmap(halve)(bad);
-static_assert(std::same_as<decltype(half), Either<String, double>>);
-static_assert(std::same_as<decltype(error), Either<String, double>>);
+static_assert(std::is_same_v<decltype(half), Either<String, double>>);
+static_assert(std::is_same_v<decltype(error), Either<String, double>>);
 assert(is_right(half));
 assert(is_left(error));
 ```
@@ -447,16 +477,19 @@ and let dynamic rows keep their own sizes.
 int raw[]{10, 3};
 auto fixed = toArray(raw);
 auto names = toVector({"indoor", "outdoor"});
-static_assert(std::same_as<decltype(fixed), Array<int, 2>>);
-static_assert(std::same_as<decltype(names), Vector<String>>);
+static_assert(std::is_same_v<decltype(fixed), Array<int, 2>>);
+static_assert(std::is_same_v<decltype(names), Vector<String>>);
 raw[0] = 0;
 assert(fixed[0] == 10);
 assert(names[1] == "outdoor");
-assert(is_right(right<String>(toArray(raw))));
+auto row = right<String>(raw);
+static_assert(std::is_same_v<decltype(row), Either<String, Array<int, 2>>>);
+assert(is_right(row));
 ```
 
 Calling `toArray("hi")` keeps all three characters, including the terminator.
-`fp::string("hi")` and `pure<Sample>("hi")` use the two characters before it.
+`pack("hi")`, `fp::string("hi")` and `pure<Sample>("hi")` use the two
+characters before it.
 For a list passed to `pure`, give it a type, for example
 `pure<Sample>(std::initializer_list<int>{10, 3})`. See the
 [conversion tests](../test/src/kernel/ops/arrays.cpp) and

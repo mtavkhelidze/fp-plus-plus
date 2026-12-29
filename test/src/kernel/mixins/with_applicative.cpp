@@ -7,8 +7,8 @@
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
-#include <concepts>
 #include <string>
+#include <type_traits>
 
 using namespace fp;
 using namespace fp::kernel::traits;
@@ -16,10 +16,10 @@ using namespace fp::test;
 
 TEST(Kernel_Mixins_WithApplicative, makes_applicative_with_ap) {
     static_assert(
-      IsApplicative<StructApplicative>, "WithApplicative must be applicative"
+      is_applicative<StructApplicative>, "WithApplicative must be applicative"
     );
     static_assert(
-      HasAp<StructApplicative<Unit>>, "WithApplicative<A> must have .ap"
+      has_ap<StructApplicative<Unit>>, "WithApplicative<A> must have .ap"
     );
 }
 
@@ -54,7 +54,7 @@ TEST(Kernel_Mixins_WithApplicative_Map2, combines_different_types) {
     });
     auto fb = pure<StructApplicative>(String("hello"));
     auto result = ffa(fb);
-    static_assert(std::same_as<decltype(result), StructApplicative<String>>);
+    static_assert(std::is_same_v<decltype(result), StructApplicative<String>>);
     ASSERT_EQ(extract(result), "hello42");
 }
 

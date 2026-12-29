@@ -7,8 +7,8 @@
 #include <fp_test.h>
 #include <gtest/gtest.h>
 
-#include <concepts>
 #include <string>
+#include <type_traits>
 
 using namespace fp;
 using namespace fp::test;
@@ -42,6 +42,6 @@ TEST(Kernel_Ops_Map2, combines_different_types) {
     auto result = map2([](int a) -> auto {
         return [a](const String& b) -> auto { return b + std::to_string(a); };
     })(fa)(fb);
-    static_assert(std::same_as<decltype(result), StructWithPure<String>>);
+    static_assert(std::is_same_v<decltype(result), StructWithPure<String>>);
     ASSERT_EQ(extract(result), "hello42");
 }

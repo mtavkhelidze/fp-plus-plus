@@ -6,17 +6,73 @@
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
-#include <concepts>
+#include <memory>
 #include <string>
+#include <type_traits>
+#include <utility>
 
 using namespace fp::data;
 using namespace fp::kernel::ops;
 
-TEST(Data_Either, fold_preserves_explicit_branch_types) {
-    auto size = [](const char* s) { return String::traits_type::length(s); };
-    using Text = Either<const char*, const char*>;
-    EXPECT_EQ(Text::left("left").fold(size, size), 4u);
-    EXPECT_EQ(Text::right("right").fold(size, size), 5u);
+TEST(Data_Either, both_branches_pack_text_before_storage) {
+    using Text = Either<String, String>;
+    char word[] = {'o', 'k'};
+    auto l = Text::left(word);
+    auto r = Text::right(word);
+    word[0] = 'X';
+
+    auto read = [](const String& s) { return s; };
+    EXPECT_EQ(l.fold(read, read), "ok");
+    EXPECT_EQ(r.fold(read, read), "ok");
+}
+
+TEST(Data_Either, right_packs_native_arrays) {
+    int xs[] = {1, 2};
+    auto result = right<String>(xs);
+    using Row = Array<int, 2>;
+    static_assert(std::is_same_v<decltype(result), Either<String, Row>>);
+    xs[0] = 0;
+    EXPECT_EQ(
+      result.fold(
+        [](const String&) { return 0; }, [](const Row& row) { return row[0]; }
+      ),
+      1
+    );
+}
+
+TEST(Data_Either, right_moves_a_callable_into_storage) {
+    auto answer = [x = std::make_unique<int>(42)] { return *x; };
+    constexpr auto acceptsLeft = []<typename T>(T& x) {
+        return requires { left<String>(x); };
+    };
+    constexpr auto acceptsRight = []<typename T>(T& x) {
+        return requires { right<String>(x); };
+    };
+    static_assert(!acceptsLeft(answer));
+    static_assert(!acceptsRight(answer));
+
+    auto result = right<String>(std::move(answer));
+    static_assert(
+      std::is_same_v<decltype(result), Either<String, decltype(answer)>>
+    );
+    auto onError = [](const String&) { return 0; };
+    auto call = [](const auto& f) { return f(); };
+    EXPECT_EQ(result.fold(onError, call), 42);
+}
+
+TEST(Data_Either, factories_check_the_input_before_implicit_conversion) {
+    using Result = Either<int, String>;
+    constexpr auto acceptsLeft = []<typename T>(T&& x) {
+        return requires { Result::left(x); };
+    };
+    constexpr auto acceptsRight = []<typename T>(T&& x) {
+        return requires { Result::right(x); };
+    };
+
+    volatile short number = 42;
+    const char* volatile text = "hello";
+    static_assert(!acceptsLeft(number));
+    static_assert(!acceptsRight(text));
 }
 
 TEST(Data_Either_Functor, maps_right_value_and_changes_type) {
@@ -24,7 +80,7 @@ TEST(Data_Either_Functor, maps_right_value_and_changes_type) {
     auto map = fmap([](int value) -> String { return std::to_string(value); });
     auto result = map(either);
 
-    static_assert(std::same_as<decltype(result), Either<String, String>>);
+    static_assert(std::is_same_v<decltype(result), Either<String, String>>);
     EXPECT_TRUE(result.is_right());
     EXPECT_EQ(
       result.fold(
@@ -40,7 +96,7 @@ TEST(Data_Either_Functor, preserves_left_value) {
     auto map = fmap([](int value) -> String { return std::to_string(value); });
     auto result = map(either);
 
-    static_assert(std::same_as<decltype(result), Either<String, String>>);
+    static_assert(std::is_same_v<decltype(result), Either<String, String>>);
     EXPECT_TRUE(result.is_left());
     EXPECT_EQ(
       result.fold(
@@ -57,7 +113,7 @@ TEST(Data_Either_Applicative, applies_right_function_to_right_value) {
     auto fa = Either<String, int>::right(42);
     auto result = ap(ff)(fa);
 
-    static_assert(std::same_as<decltype(result), Either<String, String>>);
+    static_assert(std::is_same_v<decltype(result), Either<String, String>>);
     EXPECT_TRUE(result.is_right());
     EXPECT_EQ(
       result.fold(
@@ -100,23 +156,29 @@ TEST(Data_Either_Applicative, propagates_left_value) {
     );
 }
 
-static_assert(std::same_as<Left<int, Nothing>, Either<int, Nothing>>);
-static_assert(std::same_as<Right<Nothing, String>, Either<Nothing, String>>);
-static_assert(std::same_as<Left<int, String>, Either<int, String>>);
-static_assert(std::same_as<Right<int, String>, Either<int, String>>);
-static_assert(std::same_as<decltype(left(7)), Left<int, Nothing>>);
-static_assert(std::same_as<decltype(left(7)), Either<int, Nothing>>);
-static_assert(std::same_as<decltype(right("right")), Right<Nothing, String>>);
-static_assert(std::same_as<decltype(right("right")), Either<Nothing, String>>);
-static_assert(std::same_as<decltype(left<String>(7)), Left<int, String>>);
-static_assert(std::same_as<decltype(left<String>(7)), Either<int, String>>);
-static_assert(std::same_as<decltype(right<int>("right")), Right<int, String>>);
-static_assert(std::same_as<decltype(right<int>("right")), Either<int, String>>);
+static_assert(std::is_same_v<Left<int, Nothing>, Either<int, Nothing>>);
+static_assert(std::is_same_v<Right<Nothing, String>, Either<Nothing, String>>);
+static_assert(std::is_same_v<Left<int, String>, Either<int, String>>);
+static_assert(std::is_same_v<Right<int, String>, Either<int, String>>);
+static_assert(std::is_same_v<decltype(left(7)), Left<int, Nothing>>);
+static_assert(std::is_same_v<decltype(left(7)), Either<int, Nothing>>);
+static_assert(std::is_same_v<decltype(right("right")), Right<Nothing, String>>);
+static_assert(
+  std::is_same_v<decltype(right("right")), Either<Nothing, String>>
+);
+static_assert(std::is_same_v<decltype(left<String>(7)), Left<int, String>>);
+static_assert(std::is_same_v<decltype(left<String>(7)), Either<int, String>>);
+static_assert(
+  std::is_same_v<decltype(right<int>("right")), Right<int, String>>
+);
+static_assert(
+  std::is_same_v<decltype(right<int>("right")), Either<int, String>>
+);
 
 TEST(Data_Either, left_factory_defaults_right_type_to_nothing) {
     auto either = left(10);
-    static_assert(std::same_as<decltype(either), Left<int, Nothing>>);
-    static_assert(std::same_as<decltype(either), Either<int, Nothing>>);
+    static_assert(std::is_same_v<decltype(either), Left<int, Nothing>>);
+    static_assert(std::is_same_v<decltype(either), Either<int, Nothing>>);
 
     EXPECT_TRUE(is_left(either));
     EXPECT_FALSE(is_right(either));
@@ -131,8 +193,8 @@ TEST(Data_Either, left_factory_defaults_right_type_to_nothing) {
 
 TEST(Data_Either, right_factory_defaults_left_type_to_nothing) {
     auto either = right("misha");
-    static_assert(std::same_as<decltype(either), Right<Nothing, String>>);
-    static_assert(std::same_as<decltype(either), Either<Nothing, String>>);
+    static_assert(std::is_same_v<decltype(either), Right<Nothing, String>>);
+    static_assert(std::is_same_v<decltype(either), Either<Nothing, String>>);
 
     EXPECT_FALSE(is_left(either));
     EXPECT_TRUE(is_right(either));

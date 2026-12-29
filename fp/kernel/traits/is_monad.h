@@ -37,26 +37,41 @@ namespace __internal {
         // @sig: operator() :: Unit -> F<String>
         auto operator()(data::Unit) const -> F<data::String>;
     };
+
+    template <template <typename> typename F>
+    inline constexpr bool __has_flat_map_instance =
+      requires(F<data::Unit> fa, unit_to_string<F> f) {
+          { core::Monad<F>::flatMap(f)(fa) } -> std::same_as<F<data::String>>;
+      };
+
+    template <typename FA>
+    inline constexpr bool __has_flat_map =
+      requires(FA fa, flat_map_witness<FA> f) {
+          { fa.flatMap(f) } -> std::same_as<FA>;
+      };
 }  // namespace __internal
 
 template <template <typename> typename F>
 inline constexpr bool is_monad =
-  IsApplicative<F>
+  is_applicative<F>
   && internal::meta::kleisli::
-    IsKleisliArrow<F, __internal::unit_to_string<F>, data::Unit>
-  && requires(F<data::Unit> fa, __internal::unit_to_string<F> f) {
-         { core::Monad<F>::flatMap(f)(fa) } -> std::same_as<F<data::String>>;
-     };
+    is_kleisli_arrow<F, __internal::unit_to_string<F>, data::Unit>
+  && __internal::__has_flat_map_instance<F>;
 
 template <template <typename> typename F>
-concept IsMonad = is_monad<F>;
+concept IsMonad = IsApplicative<F>
+               && internal::meta::kleisli::
+                    IsKleisliArrow<F, __internal::unit_to_string<F>, data::Unit>
+               && __internal::__has_flat_map_instance<F>;
 
 template <typename FA>
-concept HasFlatMap = internal::meta::applied::is_unary_applied<FA>
-                  && requires(FA fa, __internal::flat_map_witness<FA> f) {
-                         { fa.flatMap(f) } -> std::same_as<FA>;
-                     };
+inline constexpr bool has_flat_map =
+  internal::meta::applied::is_unary_applied<FA>
+  && __internal::__has_flat_map<FA>;
 
+template <typename FA>
+concept HasFlatMap =
+  internal::meta::applied::IsUnaryApplied<FA> && __internal::__has_flat_map<FA>;
 }  // namespace fp::kernel::traits
 
 #endif  // __FP_KERNEL_TRAITS_IS_MONAD_H
