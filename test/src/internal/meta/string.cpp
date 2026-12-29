@@ -7,27 +7,27 @@
 #include <gtest/gtest.h>
 
 using namespace fp::data;
-using fp::internal::meta::string::IsCStr;
+using fp::internal::meta::string::is_c_str;
 
 TEST(Internal_Meta_String, recognises_character_pointers) {
-    static_assert(IsCStr<char*>);
-    static_assert(IsCStr<char* const&>);
-    static_assert(IsCStr<const char*>);
-    static_assert(IsCStr<const char* const&>);
+    static_assert(is_c_str<char*>);
+    static_assert(is_c_str<char* const&>);
+    static_assert(is_c_str<const char*>);
+    static_assert(is_c_str<const char* const&>);
 }
 
 TEST(Internal_Meta_String, recognises_character_arrays_and_literals) {
-    static_assert(IsCStr<char (&)[3]>);
-    static_assert(IsCStr<const char (&)[]>);
-    static_assert(IsCStr<decltype("text")>);
+    static_assert(is_c_str<char (&)[3]>);
+    static_assert(is_c_str<const char (&)[]>);
+    static_assert(is_c_str<decltype("text")>);
 }
 
 TEST(Internal_Meta_String, rejects_non_c_strings) {
-    static_assert(!IsCStr<char>);
-    static_assert(!IsCStr<unsigned char*>);
-    static_assert(!IsCStr<char[2][3]>);
-    static_assert(!IsCStr<char**>);
-    static_assert(!IsCStr<char* [2]>);
-    static_assert(!IsCStr<Array<char, 3>>);
-    static_assert(!IsCStr<String>);
+    static_assert(!is_c_str<char>);
+    static_assert(!is_c_str<unsigned char*>);
+    static_assert(!is_c_str<char[2][3]>);
+    static_assert(!is_c_str<char**>);
+    static_assert(!is_c_str<char* [2]>);
+    static_assert(!is_c_str<Array<char, 3>>);
+    static_assert(!is_c_str<String>);
 }

@@ -6,8 +6,8 @@
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
-#include <concepts>
 #include <initializer_list>
+#include <type_traits>
 
 using namespace fp::data;
 using namespace fp::internal::meta::applied;
@@ -61,27 +61,27 @@ TEST(Internal_Meta_Applied, counts_defaulted_arguments) {
 TEST(Internal_Meta_Applied, treats_string_as_an_atomic_type) {
     static_assert(applied_arity<String> == 0);
     static_assert(!is_applied<const String&>);
-    static_assert(std::same_as<type_arg<F<String>>, String>);
+    static_assert(std::is_same_v<type_arg<F<String>>, String>);
 }
 
 TEST(Internal_Meta_Applied, vector_exposes_only_its_element_type) {
     static_assert(applied_arity<Vector<int>> == 1);
     static_assert(is_unary_applied<const Vector<int>&>);
-    static_assert(std::same_as<type_arg<Vector<int>>, int>);
-    static_assert(std::same_as<type_arg<Vector<String>, 1>, String>);
+    static_assert(std::is_same_v<type_arg<Vector<int>>, int>);
+    static_assert(std::is_same_v<type_arg<Vector<String>, 1>, String>);
 }
 
 TEST(Internal_Meta_Applied, array_exposes_its_element_type_at_any_extent) {
     static_assert(applied_arity<Array<int, 3>> == 1);
     static_assert(is_unary_applied<Array<int, 0>>);
-    static_assert(std::same_as<type_arg<const Array<int, 3>&>, int>);
-    static_assert(std::same_as<type_arg<Array<const int, 0>>, const int>);
+    static_assert(std::is_same_v<type_arg<const Array<int, 3>&>, int>);
+    static_assert(std::is_same_v<type_arg<Array<const int, 0>>, const int>);
 }
 
 TEST(Internal_Meta_Applied, the_element_of_a_matrix_is_a_row) {
     using Rows = Matrix<int, 2, 3>;
-    static_assert(std::same_as<type_arg<Rows>, Array<int, 3>>);
-    static_assert(std::same_as<type_arg<type_arg<Rows>>, int>);
+    static_assert(std::is_same_v<type_arg<Rows>, Array<int, 3>>);
+    static_assert(std::is_same_v<type_arg<type_arg<Rows>>, int>);
 }
 
 TEST(Internal_Meta_Applied, counts_variadic_arguments) {
@@ -99,61 +99,61 @@ TEST(Internal_Meta_Applied, counts_variadic_arguments) {
 
 TEST(Internal_Meta_Applied, matches_one_application_of_the_given_constructor) {
     static_assert(is_application_of<F, F<Unit>>);
-    static_assert(IsApplicationOf<F, const F<Unit>&>);
-    static_assert(!IsApplicationOf<F, Unit>);
-    static_assert(!IsApplicationOf<F, Vector<Unit>>);
-    static_assert(!IsApplicationOf<F, F<>>);
-    static_assert(!IsApplicationOf<F, F<Unit, Unit>>);
+    static_assert(is_application_of<F, const F<Unit>&>);
+    static_assert(!is_application_of<F, Unit>);
+    static_assert(!is_application_of<F, Vector<Unit>>);
+    static_assert(!is_application_of<F, F<>>);
+    static_assert(!is_application_of<F, F<Unit, Unit>>);
 }
 
 TEST(Internal_Meta_Applied, preserves_fixed_arguments_of_an_alias) {
-    static_assert(IsApplicationOf<WithUnit, F<int, Unit>>);
+    static_assert(is_application_of<WithUnit, F<int, Unit>>);
     static_assert(!is_application_of<WithUnit, F<int, const Unit>>);
 }
 
 TEST(Internal_Meta_Applied, selects_the_only_argument_by_default) {
     using Fn = double (*)(int);
     using FA = F<Fn>;
-    static_assert(std::same_as<type_arg<FA>, Fn>);
-    static_assert(std::same_as<type_arg<FA, 1>, Fn>);
-    static_assert(std::same_as<type_arg<F<FA>>, FA>);
+    static_assert(std::is_same_v<type_arg<FA>, Fn>);
+    static_assert(std::is_same_v<type_arg<FA, 1>, Fn>);
+    static_assert(std::is_same_v<type_arg<F<FA>>, FA>);
 }
 
 TEST(Internal_Meta_Applied, selects_binary_arguments_by_position) {
     using Fn = double (*)(int);
     using FA = F<char, Fn>;
-    static_assert(std::same_as<type_arg<FA, 1>, char>);
-    static_assert(std::same_as<type_arg<FA, 2>, Fn>);
-    static_assert(std::same_as<type_arg<WithDefault<int>, 1>, int>);
-    static_assert(std::same_as<type_arg<WithDefault<int>, 2>, bool>);
+    static_assert(std::is_same_v<type_arg<FA, 1>, char>);
+    static_assert(std::is_same_v<type_arg<FA, 2>, Fn>);
+    static_assert(std::is_same_v<type_arg<WithDefault<int>, 1>, int>);
+    static_assert(std::is_same_v<type_arg<WithDefault<int>, 2>, bool>);
 }
 
 TEST(Internal_Meta_Applied, counts_positions_from_one_for_larger_packs) {
     using FA = F<int, double, bool, char>;
-    static_assert(std::same_as<type_arg<FA, 3>, bool>);
-    static_assert(std::same_as<type_arg<FA, 4>, char>);
+    static_assert(std::is_same_v<type_arg<FA, 3>, bool>);
+    static_assert(std::is_same_v<type_arg<FA, 4>, char>);
 }
 
 TEST(Internal_Meta_Applied, ignores_only_outer_qualifiers_and_references) {
     using FA = F<const int&, double&&>;
-    static_assert(std::same_as<type_arg<const FA&, 1>, const int&>);
-    static_assert(std::same_as<type_arg<volatile FA&&, 2>, double&&>);
-    static_assert(std::same_as<type_arg<F<const int>>, const int>);
+    static_assert(std::is_same_v<type_arg<const FA&, 1>, const int&>);
+    static_assert(std::is_same_v<type_arg<volatile FA&&, 2>, double&&>);
+    static_assert(std::is_same_v<type_arg<F<const int>>, const int>);
 }
 
 TEST(Internal_Meta_Applied, preserves_arrays_and_function_types) {
     using Rows = const int (&)[2][3];
     using FA = WithDefault<int[3], int(double)>;
-    static_assert(std::same_as<type_arg<FA, 1>, int[3]>);
-    static_assert(std::same_as<type_arg<FA, 2>, int(double)>);
-    static_assert(std::same_as<type_arg<F<Rows>>, Rows>);
+    static_assert(std::is_same_v<type_arg<FA, 1>, int[3]>);
+    static_assert(std::is_same_v<type_arg<FA, 2>, int(double)>);
+    static_assert(std::is_same_v<type_arg<F<Rows>>, Rows>);
 }
 
 TEST(Internal_Meta_Applied, preserves_arguments_without_normalisation) {
     using List = std::initializer_list<int>;
     using FA = F<int*, const char*>;
-    static_assert(std::same_as<type_arg<FA, 1>, int*>);
-    static_assert(std::same_as<type_arg<FA, 2>, const char*>);
-    static_assert(std::same_as<type_arg<F<List>>, List>);
-    static_assert(std::same_as<type_arg<F<void>>, void>);
+    static_assert(std::is_same_v<type_arg<FA, 1>, int*>);
+    static_assert(std::is_same_v<type_arg<FA, 2>, const char*>);
+    static_assert(std::is_same_v<type_arg<F<List>>, List>);
+    static_assert(std::is_same_v<type_arg<F<void>>, void>);
 }
