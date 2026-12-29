@@ -11,6 +11,7 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
+#include <fp/data/types.h>
 #include <fp/internal/meta/acceptable.h>
 #include <fp/internal/meta/array.h>
 #include <fp/internal/meta/cast.h>
@@ -41,47 +42,59 @@ namespace __internal {
       std::ranges::range_reference_t<T>,
       std::ranges::range_rvalue_reference_t<T>>;
 
+    template <typename T, typename A, std::size_t... I>
+    consteval auto __can_pack_product(std::index_sequence<I...> /*indices*/)
+      -> bool;
+
     // T retains the source category. A is the result supplied by cast.
     template <typename T, typename A>
     inline constexpr bool __can_pack = []() -> auto {
         using X = std::remove_cvref_t<T>;
         constexpr bool convertible =
           requires { requires std::convertible_to<T&&, A>; };
-        if constexpr (std::is_same_v<X, A> && !convertible) {
+        constexpr bool unchanged = std::is_same_v<X, A>;
+        constexpr bool moves_buffer =
+          array::is_vector<T> && std::is_same_v<T&&, A&&>;
+
+        if constexpr (unchanged && !convertible) {
             // An unchanged collection must support construction as a whole.
             return false;
-        } else if constexpr (string::is_c_str<T>) {  // NOLINT another return
-                                                     // true body is correct
+        } else if constexpr (string::is_c_str<T> || moves_buffer) {
             return true;
-        } else if constexpr (array::is_fixed_array<T>) {
-            if constexpr (std::tuple_size_v<A> == 0) {
-                return true;
-            } else {
-                return __can_pack<__element<T>, typename A::value_type>;
-            }
-        } else if constexpr (array::is_vector<T> && std::is_same_v<T&&, A&&>) {
-            // Moving the buffer does not move individual elements.
-            return true;
-        } else if constexpr (array::is_vector<T> && !std::is_same_v<X, A>) {
-            return __can_pack<__element<T>, typename A::value_type>;
-        } else if constexpr (array::is_init_list<T> || array::is_vector<T>) {
+        } else if constexpr (
+          array::is_init_list<T> || (array::is_vector<T> && unchanged)
+        ) {
             // Lists and vector copies read const elements. A vector declares
             // a copy constructor even when its elements cannot be copied.
             return __can_pack<
               const typename X::value_type&, typename A::value_type>;
+        } else if constexpr (array::is_fixed_array<T> || array::is_vector<T>) {
+            using B = A::value_type;
+            if constexpr (std::is_same_v<A, data::Array<B, 0>>) {
+                return true;
+            } else {
+                return __can_pack<__element<T>, B>;
+            }
         } else if constexpr (product::is_product<T>) {
-            return []<std::size_t... I>(std::index_sequence<I...>) {
-                return (
-                  __can_pack<
-                    decltype(std::get<I>(std::declval<T>())),
-                    std::tuple_element_t<I, A>>
-                  && ...
-                );
-            }(std::make_index_sequence<std::tuple_size_v<X>>{});
+            return __can_pack_product<T, A>(
+              std::make_index_sequence<std::tuple_size_v<X>>{}
+            );
         } else {
             return convertible;
         }
     }();
+
+    // @sig: __can_pack_product :: IndexSequence -> Bool
+    template <typename T, typename A, std::size_t... I>
+    consteval auto __can_pack_product(std::index_sequence<I...> /*indices*/)
+      -> bool {
+        return (
+          __can_pack<
+            decltype(std::get<I>(std::declval<T>())),
+            std::tuple_element_t<I, A>>
+          && ...
+        );
+    }
 }  // namespace __internal
 
 template <typename T>

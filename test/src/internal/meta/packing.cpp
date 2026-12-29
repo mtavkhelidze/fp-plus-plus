@@ -20,7 +20,7 @@ struct MoveOnly {
 };
 
 struct Immovable {
-    Immovable(int) {}
+    Immovable(int /*value*/) {}
     Immovable(const Immovable&) = delete;
     Immovable(Immovable&&) = delete;
 };
@@ -58,6 +58,14 @@ TEST(Internal_Meta_Packing, checks_the_category_of_each_field) {
     static_assert(!can_pack<Pair<MoveOnly&, const char*>&&>);
     static_assert(can_pack<Pair<MoveOnly&&, const char*>&&>);
     static_assert(!can_pack<Pair<MoveOnly&&, const char*>&>);
+}
+
+TEST(Internal_Meta_Packing, converting_arrays_and_vectors_moves_rvalue_fields) {
+    using Row = Pair<MoveOnly, const char*>;
+    static_assert(!can_pack<Array<Row, 1>&>);
+    static_assert(can_pack<Array<Row, 1>&&>);
+    static_assert(!can_pack<Vector<Row>&>);
+    static_assert(can_pack<Vector<Row>&&>);
 }
 
 TEST(Internal_Meta_Packing, follows_the_elements_a_collection_actually_reads) {
