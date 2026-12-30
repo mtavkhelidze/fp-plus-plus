@@ -57,11 +57,11 @@ during the build.
 
 ## Write a test that teaches
 
-Exercise the smallest useful call with a [fixture](../../test/include/fp_test.h).
+Exercise the smallest useful call.
 
 ```cpp
+#include <fixtures.h>
 #include <fp/fp.h>
-#include <fp_test.h>
 #include <gtest/gtest.h>
 
 #include <type_traits>
@@ -104,8 +104,18 @@ twice. For a branch that skips a callback, check that the callback never ran.
 Add regular sources to `TEST_SRC` in
 [test/CMakeLists.txt](../../test/CMakeLists.txt).
 The test targets define `FP_PLUS_PLUS_TESTING`, which exposes the laws
-through `<fp/fp.h>`. For a meta test that needs only a type, use
-a local declaration such as `template <typename A> struct F;`.
+through `<fp/fp.h>`.
+
+### Choose a fixture
+
+Use the smallest [fixture in `fp::test`](../../test/include/fixtures.h)
+that demonstrates the rule.
+
+- Use `F<...>` when only the type arguments matter.
+- Use `MoveOnly` for ownership transfer and `Immovable` for in-place construction.
+- Use `StructWithPure` for default storage. Add method mixins when testing
+  those methods.
+- Keep a type local when its arity, constraints or overloads matter.
 
 ### Compile-time contracts
 
@@ -128,8 +138,8 @@ Include GoogleTest before the RapidCheck adapter. This property checks
 identity on generated strings.
 
 ```cpp
+#include <fixtures.h>
 #include <fp/fp.h>
-#include <fp_test.h>
 #include <gtest/gtest.h>
 #include <rapidcheck/gtest.h>
 

@@ -2,8 +2,8 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
+#include <fixtures.h>
 #include <fp/fp.h>
-#include <fp_test.h>
 #include <gtest/gtest.h>
 
 #include <initializer_list>
@@ -34,16 +34,8 @@ TEST(Kernel_Ops_Pure, converts_an_input_to_the_inline_type) {
 }
 
 TEST(Kernel_Ops_Pure, constructs_an_immovable_value_in_place) {
-    struct Sample {
-        int value;
-
-        Sample(int x) : value(x) {}
-        Sample(const Sample&) = delete;
-        Sample(Sample&&) = delete;
-    };
-
-    auto sample = StructWithPure<Sample>::pure(42);
-    static_assert(std::is_same_v<decltype(sample), StructWithPure<Sample>>);
+    auto sample = StructWithPure<Immovable>::pure(42);
+    static_assert(std::is_same_v<decltype(sample), StructWithPure<Immovable>>);
     EXPECT_EQ(extract(sample).value, 42);
 }
 

@@ -2,20 +2,16 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
+#include <fixtures.h>
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
 #include <functional>
 #include <initializer_list>
-#include <memory>
 #include <string_view>
 #include <type_traits>
 
-namespace {
-struct MoveOnly {
-    std::unique_ptr<fp::Unit> value;
-};
-}  // namespace
+using fp::test::MoveOnly;
 
 // @cast cast<> -> Nothing
 TEST(fp_cast, no_arguments_deduce_nothing) {

@@ -2,28 +2,18 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
+#include <fixtures.h>
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
 #include <cstddef>
 #include <initializer_list>
-#include <memory>
 #include <type_traits>
 
 using namespace fp::data;
 using namespace fp::internal::meta;
-
-namespace {
-struct MoveOnly {
-    std::unique_ptr<Unit> value;
-};
-
-struct Immovable {
-    Immovable(int /*value*/) {}
-    Immovable(const Immovable&) = delete;
-    Immovable(Immovable&&) = delete;
-};
-}  // namespace
+using fp::test::Immovable;
+using fp::test::MoveOnly;
 
 TEST(Internal_Meta_Packing, a_c_string_becomes_an_fp_value) {
     static_assert(can_accept<const char*>);

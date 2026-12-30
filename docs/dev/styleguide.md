@@ -229,10 +229,7 @@ Keep implementation helpers private and test their observable effect.
 
 Write each test so that its name, input, operation and expected result
 teach one rule. Show both the resulting type and value when either could
-surprise a reader. Use the smallest relevant fixture. The
-[rebind tests](../../test/src/internal/meta/rebind.cpp) only need local
-template declarations. The [fmap tests](../../test/src/kernel/ops/fmap.cpp)
-use a real container.
+surprise a reader. Use the [smallest relevant fixture](testing.md#choose-a-fixture).
 
 Exercise laws through the public free operations. Keep the property about
 the law and test capability checks separately. See [testing](testing.md)

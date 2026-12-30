@@ -2,15 +2,15 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
+#include <fixtures.h>
 #include <fp/fp.h>
-#include <fp_test.h>
 #include <gtest/gtest.h>
 
 #include <type_traits>
 
 using namespace fp;
 using namespace fp::internal::meta::arrow;
-using fp::test::StructFunctor;
+using fp::test::F;
 
 // IsArrow :: A -> B
 
@@ -29,12 +29,12 @@ TEST(Internal_Meta_Arrow, rejects_void_return) {
 }
 
 TEST(Internal_Meta_Arrow, accepts_container_as_argument) {
-    using FA = StructFunctor<int>;
+    using FA = F<int>;
     static_assert(is_arrow<String (*)(const FA&), FA>);
 }
 
 TEST(Internal_Meta_Arrow, does_not_unwrap_argument) {
-    static_assert(!is_arrow<String (*)(int), StructFunctor<int>>);
+    static_assert(!is_arrow<String (*)(int), F<int>>);
 }
 
 TEST(Internal_Meta_Arrow, supplies_a_const_lvalue) {
@@ -79,7 +79,7 @@ TEST(Internal_Meta_Arrow, deduces_the_result_of_the_decayed_callable) {
 TEST(Internal_Meta_Arrow, preserves_the_exact_result_type) {
     using Ref = const String& (*)(int);
     using Text = const char* (*)(int);
-    using Nested = StructFunctor<Vector<int>>;
+    using Nested = F<Vector<int>>;
     static_assert(std::is_same_v<arrow_result<Ref, int>, const String&>);
     static_assert(std::is_same_v<arrow_result<Text, int>, const char*>);
     static_assert(std::is_same_v<arrow_result<Nested (*)(int), int>, Nested>);

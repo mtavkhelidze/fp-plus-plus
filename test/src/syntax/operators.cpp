@@ -2,8 +2,8 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
+#include <fixtures.h>
 #include <fp/fp.h>
-#include <fp_test.h>
 #include <gtest/gtest.h>
 
 #include <cstddef>

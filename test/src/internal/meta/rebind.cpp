@@ -2,6 +2,7 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
+#include <fixtures.h>
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
@@ -13,23 +14,18 @@ using fp::data::Vector;
 using fp::internal::meta::is_same_f;
 using fp::internal::meta::rebind;
 using fp::internal::meta::applied::type_arg;
+using fp::test::F;
 
 namespace {
-template <typename A>
-struct F;
-
 template <typename A>
 struct G;
 
 template <typename A, typename B>
 struct Pair;
-
-template <typename... Args>
-struct Pack;
 }  // namespace
 
 TEST(Internal_Meta_Rebind, replaces_the_only_argument) {
-    static_assert(std::is_same_v<rebind<F<int>, double>, F<double>>);
+    static_assert(std::is_same_v<rebind<G<int>, double>, G<double>>);
 }
 
 TEST(Internal_Meta_Rebind, replaces_a_nested_argument_as_a_whole) {
@@ -60,10 +56,10 @@ TEST(Internal_Meta_Rebind, replaces_both_arguments_in_order) {
 }
 
 TEST(Internal_Meta_Rebind, replaces_every_argument_of_a_variadic_template) {
-    static_assert(std::is_same_v<rebind<Pack<int>, double>, Pack<double>>);
-    using FA = Pack<int, double, bool>;
-    using Result = rebind<FA, bool, F<int>, const double&>;
-    static_assert(std::is_same_v<Result, Pack<bool, F<int>, const double&>>);
+    static_assert(std::is_same_v<rebind<F<int>, double>, F<double>>);
+    using FA = F<int, double, bool>;
+    using Result = rebind<FA, bool, G<int>, const double&>;
+    static_assert(std::is_same_v<Result, F<bool, G<int>, const double&>>);
 }
 
 TEST(Internal_Meta_Rebind, replaces_only_the_vector_element) {
@@ -98,13 +94,13 @@ TEST(Internal_Meta_Rebind, ignores_both_arguments_of_a_binary_template) {
     using FA = Pair<int, bool>;
     static_assert(is_same_f<FA, Pair<double, bool>>);
     static_assert(is_same_f<FA, Pair<double, char>>);
-    static_assert(!is_same_f<FA, Pack<int, bool>>);
+    static_assert(!is_same_f<FA, F<int, bool>>);
     static_assert(!is_same_f<FA, F<int>>);
 }
 
 TEST(Internal_Meta_Rebind, compares_variadic_templates_across_arities) {
-    static_assert(is_same_f<Pack<int>, Pack<bool, int, double>>);
-    static_assert(is_same_f<Pack<>, Pack<int>>);
+    static_assert(is_same_f<F<int>, F<bool, int, double>>);
+    static_assert(is_same_f<F<>, F<int>>);
 }
 
 TEST(Internal_Meta_Rebind, rejects_plain_types) {

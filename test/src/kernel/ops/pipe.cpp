@@ -2,8 +2,8 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
+#include <fixtures.h>
 #include <fp/fp.h>
-#include <fp_test.h>
 #include <gtest/gtest.h>
 #include <rapidcheck/gtest.h>
 
@@ -33,7 +33,7 @@ TEST(Kernel_Ops_Pipe, rejects_void_at_either_stage) {
 }
 
 TEST(Kernel_Ops_Pipe_Laws, usage) {
-    auto liftedSquare = lift<StructFunctor>(square);
+    auto liftedSquare = lift<StructWithPure>(square);
     auto program = pipe(
       identity,      // start with the value as-is
       liftedSquare,  // get value and uses ordinary square to lift result into F

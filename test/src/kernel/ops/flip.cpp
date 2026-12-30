@@ -3,14 +3,12 @@
  */
 
 #include <fp/fp.h>
-#include <fp_test.h>
 #include <gtest/gtest.h>
 
 #include <cstddef>
 #include <string>
 
 using namespace fp;
-using namespace fp::test;
 
 // flip(f)(b)(a) == f(a)(b)
 TEST(Kernel_Ops_Flip, basic_law) {

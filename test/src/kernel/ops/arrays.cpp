@@ -2,6 +2,7 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
+#include <fixtures.h>
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
@@ -11,6 +12,7 @@
 #include <utility>
 
 using namespace fp;
+using fp::test::MoveOnly;
 
 TEST(Kernel_Ops_ToArray, native_rows_keep_their_bounds_and_values) {
     constexpr int xs[2][3] = {
@@ -31,11 +33,8 @@ TEST(Kernel_Ops_ToArray, standard_arrays_return_independent_values) {
 }
 
 TEST(Kernel_Ops_ToArray, moving_mixed_rows_preserves_ownership) {
-    struct Sample {
-        std::unique_ptr<int> value;
-    };
-    Array<Sample[2], 1> xs{};
-    xs[0][1].value = std::make_unique<int>(42);
+    Array<MoveOnly[2], 1> xs{};
+    xs[0][1].value = std::make_unique<Unit>();
     const auto* address = xs[0][1].value.get();
     const auto result = toArray(std::move(xs));
     EXPECT_EQ(xs[0][1].value, nullptr);

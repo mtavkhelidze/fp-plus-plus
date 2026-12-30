@@ -2,6 +2,7 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
+#include <fixtures.h>
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
@@ -10,11 +11,9 @@
 
 using namespace fp::data;
 using namespace fp::internal::meta::applied;
+using fp::test::F;
 
 namespace {
-template <typename... Args>
-struct F {};
-
 template <typename A>
 using WithUnit = F<A, Unit>;
 
