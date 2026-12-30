@@ -16,14 +16,7 @@
 
 ## Hierarchy
 
-Each step adds one capability to the previous contract.
-
-```mermaid
-flowchart LR
-    F["Functor · map"] -->|"+ ap"| A["Apply"]
-    A -->|"+ pure"| P["Applicative"]
-    P -->|"+ flatMap"| M["Monad"]
-```
+Today, `Monad<F>` supplies `flatMap` and requires `IsApplicative<F>`.
 
 | Typeclass | Concept | Free call | Purpose |
 | --- | --- | --- | --- |
@@ -44,6 +37,22 @@ assert(extract(fmap(inc)(fa)) == 42);
 assert(extract(ap(ff)(fa)) == 42);
 assert(extract(flatMap(next)(fa)) == 42);
 ```
+
+### Planned split — FlatMap
+
+```mermaid
+flowchart LR
+    F["Functor · map"] -->|"+ ap"| A["Apply"]
+    A -->|"+ pure"| P["Applicative"]
+    A -->|"+ flatMap"| B["FlatMap"]
+    P --> M["Monad"]
+    B --> M
+```
+
+- `FlatMap<F>` will support associative chaining without requiring `pure`.
+- Free `flatMap` will require `IsFlatMap<F>`. `WithFlatMap<FA>` will supply `.flatMap`.
+- `Monad<F>` will combine `Applicative<F>` and `FlatMap<F>` with no new
+  primitives. Its [identity laws](#laws) require `pure`.
 
 ## Instances and storage
 
