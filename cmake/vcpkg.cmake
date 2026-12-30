@@ -1,5 +1,4 @@
 # Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
-# SPDX-License-Identifier: MIT
 
 function(setup_vcpkg root)
     if(NOT EXISTS "${root}/bootstrap-vcpkg.sh")

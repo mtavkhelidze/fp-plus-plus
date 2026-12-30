@@ -1,5 +1,4 @@
 # Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
-# SPDX-License-Identifier: MIT
 
 cmake_minimum_required(VERSION 3.24)
 
@@ -45,6 +44,7 @@ target_include_directories(
         $<INSTALL_INTERFACE:include>
 )
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/fp DESTINATION include)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" DESTINATION include/fp)
 
 file(
     GLOB_RECURSE FP_CXX_SOURCES

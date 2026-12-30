@@ -1,6 +1,5 @@
 <!--
  Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
- SPDX-License-Identifier: MIT
 -->
 
 # Building FP++
@@ -82,8 +81,8 @@ cmake --build build-weather
 ## Install under a prefix
 
 From the same parent directory, use a fresh build directory to copy the
-headers into `local/include/fp/`. The install step provides no
-`find_package` configuration.
+headers and [LICENSE](../../LICENSE) into `local/include/fp/`.
+The install step provides no `find_package` configuration.
 
 ```sh
 cmake -S fp-plus-plus -B build-fp -DFP_BUILD_TESTING=OFF

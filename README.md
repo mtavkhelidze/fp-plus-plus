@@ -1,6 +1,5 @@
 <!--
  Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
- SPDX-License-Identifier: MIT
 -->
 
 # FP++
@@ -96,9 +95,13 @@ virtual dispatch. [Follow the call](docs/architecture.md) or
 
 ## Install and run
 
+Using FP++ requires [prior written permission](LICENSE).
+[Contact Misha Tavkhelidze](mailto:misha.tavkhelidze@gmail.com) to request it.
+
 FP++ is header-only and depends only on the C++ standard library.
 
-1. Copy the [`fp/`](fp/) directory into your project's include directory.
+1. Copy [`fp/`](fp/) into your project's include directory and place
+   [`LICENSE`](LICENSE) alongside `fp.h`.
 2. Enable C++20.
 3. Include `<fp/fp.h>`.
 
@@ -130,11 +133,9 @@ Start with the [user manual](docs/user-manual.md) or explore
 [Testing](docs/dev/testing.md) · [Storage](docs/dev/storage.md) ·
 [Typeclass HOWTO](docs/dev/typeclass-howto.md) · [Styleguide](docs/dev/styleguide.md)
 
-## Inspiration and license
+## Inspiration
 
 [Functional Programming in Scala](https://www.amazon.com/dp/1617290653),
 [Haskell in Depth](https://www.amazon.com/dp/1617297572),
 [Cats](https://typelevel.org/cats/) and
 [Cats Effect](https://typelevel.org/cats-effect/).
-
-FP++ is distributed under the [MIT License](LICENSE).

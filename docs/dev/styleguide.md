@@ -1,6 +1,5 @@
 <!--
  Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
- SPDX-License-Identifier: MIT
 -->
 
 # FP++ styleguide
@@ -72,11 +71,14 @@ and free operations in `fp` along with `fp::cast` and `fp::pack`. Import
 operators explicitly from `fp::syntax`. Qualify mixins and traits or import
 only the names needed.
 
+Keep only the copyright notice in file headers. The terms of use live
+in [LICENSE](../../LICENSE).
+
 Inside the library, include the headers a definition relies on. Add new
-headers to the appropriate group header. Keep the copyright and MIT SPDX
-notice, include guard, `#pragma once` and direct-include check consistent
-with neighbouring headers. The umbrella controls `__FP_INTERNAL_INCLUDES`.
-The test target controls `FP_PLUS_PLUS_TESTING`.
+headers to the appropriate group header. Keep the include guard,
+`#pragma once` and direct-include check consistent with neighbouring headers.
+The umbrella controls `__FP_INTERNAL_INCLUDES`. The test target controls
+`FP_PLUS_PLUS_TESTING`.
 
 Use named implementation namespaces in headers. Reserve anonymous
 namespaces for translation-unit-local declarations in `.cpp` files. Avoid

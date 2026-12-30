@@ -1,5 +1,4 @@
 # Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
-# SPDX-License-Identifier: MIT
 
 add_vcpkg_update_target()
 

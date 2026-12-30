@@ -1,6 +1,5 @@
 /**
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
- * SPDX-License-Identifier: MIT
  */
 
 #ifndef __FP_KERNEL_OPS_ARRAYS_H

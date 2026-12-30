@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
-# SPDX-License-Identifier: MIT
 
 set -eu
 export LC_ALL=C

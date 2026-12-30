@@ -1,5 +1,4 @@
 # Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
-# SPDX-License-Identifier: MIT
 
 function(enable_failure sources)
     add_custom_target(

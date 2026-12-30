@@ -1,5 +1,4 @@
 # Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
-# SPDX-License-Identifier: MIT
 
 function(enable_cppcheck sources)
     find_program(CPPCHECK_EXECUTABLE NAMES cppcheck)

@@ -1,6 +1,5 @@
 /**
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
- * SPDX-License-Identifier: MIT
  */
 
 #ifndef __FP_INTERNAL_STORAGE_BACKEND_H
