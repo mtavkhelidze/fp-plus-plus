@@ -8,7 +8,7 @@
 > **Draft**
 
 [FP++](../README.md) · [Operations](operations.md) ·
-[Type system](type-system.md)
+[Value system](value-system.md) · [Type system](type-system.md)
 
 Suppose a weather station reports a temperature in degrees Celsius. A
 local sensor always has a reading. A remote sensor can be offline. We want
@@ -44,13 +44,13 @@ int main() {
 }
 ```
 
-`Reading` uses two [mixins](typeclasses.md#concepts-and-mixins).
+`Reading` uses two [mixins](type-system.md#concepts-and-mixins).
 `WithPure` stores the value. `WithMonad` supplies the methods used below.
 
 `pure<Reading>(x)` creates a reading that owns its value. `extract`
 returns a const reference to that value. If the result has to survive
 the reading, take a copy with `auto value = extract(outdoor)`. See
-[ownership and extract](storage.md#ownership-and-extract).
+[ownership and extract](value-system.md#ownership-and-extract).
 
 To work with a plain value, use `pack`. It converts the fields of a
 tuple, including any nested arrays, vectors or pairs.
@@ -65,7 +65,7 @@ assert(std::get<1>(entry) == "north");
 
 Pass the same tuple directly to `pure<Reading>` to get a
 `Reading<Tuple<int, String>>`. FP++ copies the characters into a `String`.
-For other [data pointers](type-system.md#data-pointers), including smart
+For other [data pointers](value-system.md#data-pointers), including smart
 pointers, check for absence at the C++ interface and pass the value itself.
 
 ## Turn a function into a reusable operation
@@ -134,7 +134,7 @@ assert(extract(outdoor.map(classify).map(report)) == extract(message));
 Here `|` joins two functions and `&=` applies a function to a value.
 FP++'s overload of `&=` leaves the pipeline reusable. The name of the
 free operation for application is `dollar(f, x)`. See
-[function operations](operations.md#functions) for reference semantics.
+[operators](operations.md#operators) for reference semantics.
 
 ## Combine two readings
 
@@ -248,7 +248,7 @@ the successful branch.
 The free factories infer the active branch type with `cast`. For example,
 given `int xs[3]`, `right<String>(xs)` produces an
 `Either<String, Array<int, 3>>`. The static factories use the same
-[packing rules](type-system.md#choosing-a-payload) for the specified type.
+[packing rules](value-system.md#choosing-a-payload) for the specified type.
 
 ### Consume both branches with `fold`
 
@@ -293,9 +293,10 @@ current `map2`, `product` and `flatMap` paths are unary.
 ## Where to go next
 
 - [Operations](operations.md) lists the available functions and argument order.
-- [Type system](type-system.md) explains which inputs become owned values.
+- [Value system](value-system.md) explains which inputs become owned values.
+- [Type system](type-system.md) explains the behaviour of each typeclass.
 - [Architecture](architecture.md) follows the path from a call to storage.
-- [Typeclass HOWTO](typeclass-howto.md) shows how to give a type new behaviour.
+- [Typeclass HOWTO](dev/typeclass-howto.md) shows how to give a type new behaviour.
 - The tests for [operators](../test/src/syntax/operators.cpp),
   [map2](../test/src/kernel/ops/map2.cpp) and [Either](../test/src/data/either.cpp)
   give more examples with expected results.

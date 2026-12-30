@@ -127,7 +127,7 @@ Keeping hardware access at the two ends lets a developer replay recorded
 samples through the middle stages on a laptop. On the device, measure
 allocations and worst-case latency per control cycle. A fixed-size
 `Array` keeps its elements inline, but the enclosing
-[storage strategy](storage.md#how-backend-selects-storage) can still
+[storage strategy](dev/storage.md#how-backend-selects-storage) can still
 allocate.
 
 ## Simulations and game engines
@@ -164,4 +164,4 @@ the result back to a host collection or error. The ranking code can stay
 independent of Python, the JVM and WebAssembly. Measure the cost of moving
 a whole batch across the boundary as well as the time spent scoring it.
 
-[README](../README.md) · [Type system](type-system.md) · [Storage](storage.md)
+[README](../README.md) · [Value system](value-system.md) · [Storage](dev/storage.md)

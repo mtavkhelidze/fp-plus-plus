@@ -7,12 +7,12 @@
 
 > **Draft**
 
-[FP++](../README.md) · [Testing](testing.md) ·
+[FP++](../../README.md) · [Testing](testing.md) ·
 [Typeclass HOWTO](typeclass-howto.md)
 
 Start with the call a user will write. Give the operation a signature, an
 example and a test that agree on its inputs, result and constraints. Follow
-the same operation through the [architecture](architecture.md) when adding
+the same operation through the [architecture](../architecture.md) when adding
 a typeclass, a specialisation or an instance method.
 
 ## Names
@@ -46,28 +46,28 @@ Use `L` and `R` for the two branches of `Either<L, R>`.
 
 | Namespace | Responsibility | Example |
 | --- | --- | --- |
-| `fp` | Public names exposed by the umbrella header | [fp.h](../fp/fp.h) |
-| `fp::data` | Types and aliases | [types.h](../fp/data/types.h) |
-| `fp::core` | Typeclasses and their specialisations | [functor.h](../fp/core/functor.h) |
-| `fp::kernel::ctor` | Value constructors | [string.h](../fp/kernel/ctor/string.h) |
-| `fp::kernel::ops` | Free operations | [fmap.h](../fp/kernel/ops/fmap.h) |
-| `fp::kernel::traits` | Capability checks | [is_functor.h](../fp/kernel/traits/is_functor.h) |
-| `fp::kernel::mixins` | Instance methods and storage support | [with_functor.h](../fp/kernel/mixins/with_functor.h) |
-| `fp::syntax` | Opt-in operators | [pipe_op.h](../fp/syntax/pipe_op.h) |
-| `fp::internal::meta` | Compile-time type machinery | [meta.h](../fp/internal/meta/meta.h) |
-| `fp::internal::meta::pointer` | Data and smart pointer recognition | [pointer.h](../fp/internal/meta/pointer.h) |
-| `fp::internal::meta::product` | Tuple and pair recognition | [product.h](../fp/internal/meta/product.h) |
-| `fp::internal::meta::string` | C string and string view recognition | [string.h](../fp/internal/meta/string.h) |
-| `fp::internal::pack` | Value conversion | [pack.h](../fp/internal/pack.h) |
-| `fp::internal::storage` | Storage and ownership | [storage.h](../fp/internal/storage/storage.h) |
-| `fp::laws` | Reusable laws for tests | [laws.h](../fp/laws/laws.h) |
+| `fp` | Public names exposed by the umbrella header | [fp.h](../../fp/fp.h) |
+| `fp::data` | Types and aliases | [types.h](../../fp/data/types.h) |
+| `fp::core` | Typeclasses and their specialisations | [functor.h](../../fp/core/functor.h) |
+| `fp::kernel::ctor` | Value constructors | [string.h](../../fp/kernel/ctor/string.h) |
+| `fp::kernel::ops` | Free operations | [fmap.h](../../fp/kernel/ops/fmap.h) |
+| `fp::kernel::traits` | Capability checks | [is_functor.h](../../fp/kernel/traits/is_functor.h) |
+| `fp::kernel::mixins` | Instance methods and storage support | [with_functor.h](../../fp/kernel/mixins/with_functor.h) |
+| `fp::syntax` | Opt-in operators | [pipe_op.h](../../fp/syntax/pipe_op.h) |
+| `fp::internal::meta` | Compile-time type machinery | [meta.h](../../fp/internal/meta/meta.h) |
+| `fp::internal::meta::pointer` | Data and smart pointer recognition | [pointer.h](../../fp/internal/meta/pointer.h) |
+| `fp::internal::meta::product` | Tuple and pair recognition | [product.h](../../fp/internal/meta/product.h) |
+| `fp::internal::meta::string` | C string and string view recognition | [string.h](../../fp/internal/meta/string.h) |
+| `fp::internal::pack` | Value conversion | [pack.h](../../fp/internal/pack.h) |
+| `fp::internal::storage` | Storage and ownership | [storage.h](../../fp/internal/storage/storage.h) |
+| `fp::laws` | Reusable laws for tests | [laws.h](../../fp/laws/laws.h) |
 
 Keep concrete instances next to the data type where practical. For example,
-[either.h](../fp/data/either.h) defines `Either` in `fp::data`, its free
+[either.h](../../fp/data/either.h) defines `Either` in `fp::data`, its free
 factories in `fp::kernel::ops` and its specialisations in `fp::core`.
 
 Use `#include <fp/fp.h>` in client programs and tests. The
-[umbrella header](../fp/fp.h) exposes types, typeclasses, value constructors
+[umbrella header](../../fp/fp.h) exposes types, typeclasses, value constructors
 and free operations in `fp` along with `fp::cast` and `fp::pack`. Import
 operators explicitly from `fp::syntax`. Qualify mixins and traits or import
 only the names needed.
@@ -88,8 +88,8 @@ Use the `__` prefix and snake_case, as in `__can_pack_product`. Expose only
 the public operation in `fp`.
 
 Keep predicates and concepts in `meta`. Define type mappings in
-[cast.h](../fp/internal/meta/cast.h) and use constrained overloads for
-the corresponding [value conversions](../fp/internal/pack.h).
+[cast.h](../../fp/internal/meta/cast.h) and use constrained overloads for
+the corresponding [value conversions](../../fp/internal/pack.h).
 
 ## Signatures and comments
 
@@ -105,7 +105,7 @@ a curried function and differ in what they do with it.
 Use `::` to separate a name from its type, `=>` for requirements, and
 `->` for the functional signature. Arrows associate to the right.
 Parentheses group a function passed as a value. Document actual C++ calls
-alongside the signatures in [operations](operations.md). For example,
+alongside the signatures in [operations](../operations.md). For example,
 `map2(f)(fa)(fb)` takes three calls and `dollar(f, a)` takes one.
 
 Use `// @cast` for deduction rules and `// @fail` for expected diagnostics.
@@ -124,10 +124,10 @@ that constructs or reads a value.
    inner lambda when the container determines the input type. For free
    function templates, express constraints in a `requires` clause.
 2. Keep constructor requirements on the implementation that needs them.
-   Use the weakest [typeclass](typeclasses.md#hierarchy) that suffices.
-   Keep storage requirements local to the [instance](typeclasses.md#instances-and-storage).
+   Use the weakest [typeclass](../type-system.md#hierarchy) that suffices.
+   Keep storage requirements local to the [instance](../type-system.md#instances-and-storage).
 3. Build derivatives from existing operations. For example,
-   [map2](../fp/kernel/ops/map2.h) computes `ap(fmap(f)(fa))(fb)`.
+   [map2](../../fp/kernel/ops/map2.h) computes `ap(fmap(f)(fa))(fb)`.
    The two calls check their respective arrows as each input becomes
    available. Avoid repeating their constraints in the derivative.
 4. Implement methods as thin delegates to free functions. A CRTP mixin
@@ -137,7 +137,7 @@ that constructs or reads a value.
    The operation itself can still allocate, copy or invoke a callback.
 
 Keep the capability checks precise. `HasMap<FA>` tests a particular
-`.map` expression. The [WithFunctor mixin](../fp/kernel/mixins/with_functor.h)
+`.map` expression. The [WithFunctor mixin](../../fp/kernel/mixins/with_functor.h)
 also supplies `.as`, `.discard` and `.fproduct`. A user-defined type can
 provide just `.map`. Avoid adding redundant `Has*` traits for each derived
 method or assuming that every type satisfying `HasMap` uses this mixin.
@@ -163,7 +163,7 @@ that names the predicate directly.
 
 **Combined predicates, combined concepts.** Mirror `&&`, `||` and their
 grouping using the constituent concepts. Here is the pattern from
-[array.h](../fp/internal/meta/array.h).
+[array.h](../../fp/internal/meta/array.h).
 
 ```cpp
 #include <fp/fp.h>
@@ -190,12 +190,12 @@ static_assert(!is_array_like<int*>);
 The compiler can recognise the shared constraints when ranking overloads.
 Defining `IsArrayLike = is_array_like<A>` would hide the disjunction behind
 a single atomic constraint. Equal truth values alone cannot establish the
-ordering. The [array tests](../test/src/internal/meta/array.cpp) check both
+ordering. The [array tests](../../test/src/internal/meta/array.cpp) check both
 trait agreement and selection of the more specific overload.
 
 Use named witnesses when a `requires` expression needs a representative
 callable. The `unit_to_string` witness in
-[is_monad.h](../fp/kernel/traits/is_monad.h) checks a change of value type.
+[is_monad.h](../../fp/kernel/traits/is_monad.h) checks a change of value type.
 Keep implementation helpers private and test their observable effect.
 
 ## Arguments, arrows and exact types
@@ -215,21 +215,21 @@ Keep implementation helpers private and test their observable effect.
   a non-mutable lambda is a const lvalue when invoked. `dollar`, `pipe`
   and `compose` also need to respect the input's actual value category.
 - Write curried binary functions with nested lambdas, as in
-  [the map2 tests](../test/src/kernel/ops/map2.cpp). Capture the first
+  [the map2 tests](../../test/src/kernel/ops/map2.cpp). Capture the first
   argument by value if the second call can outlive it.
 - Keep extraction of type arguments and substitution exact. For an
   ordinary unary template, `rebind<F<int>, int[3]>` gives `F<int[3]>`.
   Request `cast<int[3]>` explicitly when the boundary calls for an
-  `Array<int, 3>`. See [meta tools](meta-tools.md) and the
-  [type system](type-system.md).
+  `Array<int, 3>`. See [meta tools](../meta-tools.md) and the
+  [value system](../value-system.md).
 
 ## Tests as documentation
 
 Write each test so that its name, input, operation and expected result
 teach one rule. Show both the resulting type and value when either could
 surprise a reader. Use the smallest relevant fixture. The
-[rebind tests](../test/src/internal/meta/rebind.cpp) only need local
-template declarations. The [fmap tests](../test/src/kernel/ops/fmap.cpp)
+[rebind tests](../../test/src/internal/meta/rebind.cpp) only need local
+template declarations. The [fmap tests](../../test/src/kernel/ops/fmap.cpp)
 use a real container.
 
 Exercise laws through the public free operations. Keep the property about
@@ -238,24 +238,11 @@ for examples, compile-failure diagnostics and test registration.
 
 ## Formatting and checks
 
-[.editorconfig](../.editorconfig) specifies UTF-8, LF, four spaces,
+[.editorconfig](../../.editorconfig) specifies UTF-8, LF, four spaces,
 an 80-column target and a final newline. Use
-[.clang-format](../.clang-format) for C++ layout. It uses two-space
+[.clang-format](../../.clang-format) for C++ layout. It uses two-space
 continuation indents and puts template declarations on their own lines.
 
-Run these targets from the repository root after
-[configuring the test build](testing.md).
-
-```bash
-# Edits C++ files in place, including compile-failure sources
-cmake --build build --target format
-
-# Analyse the regular sources
-cmake --build build --target tidy
-cmake --build build --target cppcheck
-```
-
-The first two targets need `clang-format` and `clang-tidy` respectively.
-The `cppcheck` target exists when CMake finds Cppcheck at configuration.
+See [Format and check](build.md#format-and-check) for the CMake targets.
 After formatting, check that each `@fail` marker is still on the line the
 compiler diagnoses.

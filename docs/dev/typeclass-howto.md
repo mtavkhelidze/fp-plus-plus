@@ -7,13 +7,13 @@
 
 > **Draft**
 
-[Typeclasses](typeclasses.md) · [Architecture](architecture.md) ·
+[Type system](../type-system.md) · [Architecture](../architecture.md) ·
 [Styleguide](styleguide.md) · [Testing](testing.md)
 
 ## Add an instance
 
-Try the [default instances](typeclasses.md#instances-and-storage) first.
-Use a type-changing call such as the [README example](../README.md#one-computation-three-ways).
+Try the [default instances](../type-system.md#instances-and-storage) first.
+Use a type-changing call such as the [README example](../../README.md#one-computation-three-ways).
 Specialise when your type needs different behaviour.
 
 ### Supply custom behaviour
@@ -89,12 +89,12 @@ int main() {
 }
 ```
 
-`Apply<Sample>::ap` reuses `map`. Add [`WithApply`](typeclasses.md#concepts-and-mixins)
+`Apply<Sample>::ap` reuses `map`. Add [`WithApply`](../type-system.md#concepts-and-mixins)
 for `input.ap(fn)`.
 
 ### Test the meaning of the instance
 
-Add these [Functor law](typeclasses.md#laws) checks inside `main`.
+Add these [Functor law](../type-system.md#laws) checks inside `main`.
 
 ```cpp
 assert(fp::fmap(fp::identity)(input).payload == input.payload);
@@ -110,8 +110,8 @@ Compare `payload` directly. For a type with `extract`, use the
 
 ### A binary instance
 
-For [`Either<L, A>`](../fp/data/either.h), keep `L` fixed when testing a
-change of right type. Check [both branches](../test/src/data/either.cpp).
+For [`Either<L, A>`](../../fp/data/either.h), keep `L` fixed when testing a
+change of right type. Check [both branches](../../test/src/data/either.cpp).
 Verify that the free operation, traits and laws accept the constructor's
 arity before adding an instance.
 
@@ -279,20 +279,20 @@ int main() {
 ## Integrate a typeclass into FP++
 
 When a typeclass belongs in the library, split the pieces by responsibility.
-Use the [real Functor implementation](../fp/core/functor.h) as a model.
+Use the [real Functor implementation](../../fp/core/functor.h) as a model.
 
 | Piece | Home | Verification |
 | --- | --- | --- |
-| Typeclass and default behaviour | [core](../fp/core) | Test the public primitive and its laws. |
-| Concrete type and instance | [data](../fp/data) | Check type changes and each branch. |
-| Constructor and method concepts | [kernel/traits](../fp/kernel/traits) | Include positive and negative witnesses. |
-| Primitive and derivative free operations | [kernel/ops](../fp/kernel/ops) | Check argument order, partial application and returned types. |
-| Optional methods | [kernel/mixins](../fp/kernel/mixins) | Compare method and free call on the same input. |
-| Laws | [laws](../fp/laws) | Exercise free operations over generated inputs. |
+| Typeclass and default behaviour | [core](../../fp/core) | Test the public primitive and its laws. |
+| Concrete type and instance | [data](../../fp/data) | Check type changes and each branch. |
+| Constructor and method concepts | [kernel/traits](../../fp/kernel/traits) | Include positive and negative witnesses. |
+| Primitive and derivative free operations | [kernel/ops](../../fp/kernel/ops) | Check argument order, partial application and returned types. |
+| Optional methods | [kernel/mixins](../../fp/kernel/mixins) | Compare method and free call on the same input. |
+| Laws | [laws](../../fp/laws) | Exercise free operations over generated inputs. |
 
 Add headers to their group headers and register tests in
-[test/CMakeLists.txt](../test/CMakeLists.txt). Exercise the public
+[test/CMakeLists.txt](../../test/CMakeLists.txt). Exercise the public
 include from a separate program. Add `@sig` entries to the
-[operation reference](operations.md) and link working tests. The
+[operation reference](../operations.md) and link working tests. The
 [testing guide](testing.md) shows how to run properties and use `@fail`
 for deliberately ill-formed calls.

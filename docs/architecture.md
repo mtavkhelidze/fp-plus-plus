@@ -7,13 +7,13 @@
 
 > **Draft**
 
-[FP++](../README.md) · [Typeclasses](typeclasses.md) ·
-[Operations](operations.md) · [Typeclass HOWTO](typeclass-howto.md)
+[FP++](../README.md) · [Type system](type-system.md) ·
+[Operations](operations.md) · [Typeclass HOWTO](dev/typeclass-howto.md)
 
 ## Free functions are the centre
 
 `fmap(classify)` captures the function. Supplying the context in
-`fmap(classify)(fa)` selects the [instance](typeclasses.md).
+`fmap(classify)(fa)` selects the [instance](type-system.md).
 The same pipeline accepts `Reading<int>` and `Either<String, int>`.
 
 ```mermaid
@@ -45,7 +45,7 @@ provide its own construction and storage.
 | [`pack(x)`](../fp/internal/pack.h) | Produce a value of that type. |
 | [`WithPure<FA>`](../fp/kernel/mixins/with_pure.h) | Lift a value into `F<A>` and provide access through `extract`. |
 | [`Backend<A>`](../fp/internal/storage/backend.h) | Select the storage class for `A` at compile time. |
-| [`StorageStack` and `StorageBox`](storage.md) | Own the payload and implement copying and access. |
+| [`StorageStack` and `StorageBox`](dev/storage.md) | Own the payload and implement copying and access. |
 
 For example, `cast<const char*>` is `String`, `pack("north")` produces
 a `String`, and `pure<Reading>("north")` produces a `Reading<String>`.
@@ -104,12 +104,12 @@ Free functions connect the type checks to the selected implementation.
 | [`flatMap(f)(fa)`](../fp/kernel/ops/flatMap.h) | Checks the unary constructor and the [Kleisli arrow](meta-tools.md#kleisli).  | `Monad<F>::flatMap` returns the context produced by the function.        |
 | [`extract(fa)`](../fp/kernel/ops/extract.h)    | Checks the extraction contract.                                               | Returns `const A&` to the stored value.                                  |
 
-See [typeclass requirements](typeclasses.md#hierarchy) and
+See [typeclass requirements](type-system.md#hierarchy) and
 [derived operations](operations.md#applying-and-combining).
 
 ## Mixins and the cost of method syntax
 
-[Method mixins](typeclasses.md#concepts-and-mixins) use the curiously
+[Method mixins](type-system.md#concepts-and-mixins) use the curiously
 recurring template pattern (CRTP). `WithFunctor<Reading<A>>` knows its
 derived type at compile time. Its `.map(f)` method reduces to
 
@@ -150,8 +150,8 @@ opt-in through `fp::syntax`. Traits and mixins retain their namespaces.
 | What can I call?              | [Operations](operations.md) and [operator tests](../test/src/syntax/operators.cpp)  |
 | How is the call checked?      | [Traits](../fp/kernel/traits) and [meta tools](meta-tools.md)                       |
 | Which instance does the work? | [Core](../fp/core) for defaults and [data](../fp/data) for concrete specializations |
-| What does the value become?   | [Type system](type-system.md) and [storage](storage.md)                             |
-| How do I add behaviour?       | [Typeclass HOWTO](typeclass-howto.md) and [testing](testing.md)                     |
+| What does the value become?   | [Value system](value-system.md) and [storage](dev/storage.md)                             |
+| How do I add behaviour?       | [Typeclass HOWTO](dev/typeclass-howto.md) and [testing](dev/testing.md)                     |
 
 The [type rules](../fp/internal/meta/cast.h) are independent of value
 construction and storage. Each [`pack` overload](../fp/internal/pack.h)

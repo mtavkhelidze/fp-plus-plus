@@ -5,8 +5,8 @@
 
 # Storage
 
-Read the [storage guide](../../../docs/storage.md) for `WithPure`,
-`StorageStack`, `StorageBox` and the lifetime of extracted values.
-The [type system](../../../docs/type-system.md#cast-reference) documents
-the deduction rules. See [the storage tests](../../../test/src/internal/storage)
-for examples.
+The [storage guide](../../../docs/dev/storage.md) covers `WithPure`,
+`StorageStack` and `StorageBox`. The value system explains
+[type deduction](../../../docs/value-system.md#cast-reference) and
+[the lifetime of extracted values](../../../docs/value-system.md#ownership-and-extract).
+See the [storage tests](../../../test/src/internal/storage) for examples.

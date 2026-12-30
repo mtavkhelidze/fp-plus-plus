@@ -3,31 +3,37 @@
  SPDX-License-Identifier: MIT
 -->
 
-# Free functions
+# Operations
+
+**Everything is curried. The rest is commentary.**
 
 > **Draft**
 
-[Typeclasses](typeclasses.md) · [Dispatch](architecture.md) ·
-[User manual](user-manual.md)
+[Value system](value-system.md) · [Type system](type-system.md) ·
+[Meta tools](meta-tools.md)
+
+[Functions](#functions) · [Operators](#operators) ·
+[Construction](#construction-and-access) · [Mapping](#mapping) ·
+[Applying and combining](#applying-and-combining) · [Sequencing](#sequencing) ·
+[`Either`](#either) · [Arrays and lists](#arrays-and-lists)
 
 ## Reading the signatures
 
-This reference follows the `@sig` annotations in
-[pack.h](../fp/internal/pack.h),
-[value constructors](../fp/kernel/ctor/ctor.h),
-[operations](../fp/kernel/ops/ops.h), [types.h](../fp/data/types.h) and
-[either.h](../fp/data/either.h). The public header exposes these functions
-and callable objects in `fp`.
+Most operations take one argument at a time, as in `map2(f)(fa)(fb)`.
+Three functions take their arguments together in C++ — `pipe(f, g)`,
+`compose(g, f)` and `dollar(f, x)`.
+
+The signatures follow the `@sig` annotations in
+[ops](../fp/kernel/ops/ops.h), [types.h](../fp/data/types.h) and
+[either.h](../fp/data/either.h). Use `fp` for free functions and
+[`fp::syntax`](#operators) for operators.
 
 - `name ::` introduces the signature. `A`, `B` and `C` stand for types.
   `F` is a type constructor and `F<A>` is a type such as `Sample<int>`.
-- `Functor F =>` requires a [Functor instance](typeclasses.md#hierarchy) for `F`.
+- `Functor F =>` requires a [Functor instance](type-system.md#hierarchy) for `F`.
 - `A -> B -> C` reads as `A -> (B -> C)`. A curried function takes one
   argument and returns a function waiting for the next. Parentheses in
   `(A -> B) -> C` mean the first argument is itself a function.
-- The signatures describe value flow. Use the examples for C++ argument
-  grouping, template arguments, ownership and references. `pipe(f, g)`
-  and `dollar(f, x)`, for instance, each take two arguments in one call.
 - Where an operation stores a result of type `B`, the stored type may be
   `cast<B>`. For example, mapping a function returning `const char*` can
   produce `Sample<String>`.
@@ -107,16 +113,26 @@ assert(pipe(twice, inc)(10) == 21);
 assert(compose(inc, twice)(10) == 21);
 assert(pipe(inc)(10) == 11);
 assert(compose(inc, twice, inc)(10) == 23);
+```
 
+## Operators
+
+Import [`fp::syntax`](../fp/syntax/syntax.h) to opt in.
+
+| Operator | Free call | Meaning |
+| --- | --- | --- |
+| `f \| g` | `pipe(f, g)` | Apply `f`, then `g`. |
+| `g * f` | `compose(g, f)` | Compose right to left. |
+| `f &= x` | `dollar(f, x)` | Apply `f` to `x` and return by value. |
+
+```cpp
 assert(((twice | inc) &= 10) == 21);
 assert(((inc * twice) &= 10) == 21);
 ```
 
-Import `fp::syntax` to use the operators. `f | g` builds `pipe(f, g)`,
-`g * f` builds `compose(g, f)`, and `f &= x` applies `f` to `x`. The last
-operator returns by value, so use `dollar(f, x)` if a reference result matters.
-Ordinary C++ operator overload rules apply. At least one operand must have
-class or enumeration type. Lambdas work well here.
+Use `dollar(f, x)` directly to preserve a reference result.
+C++ requires at least one operand of an overloaded operator to have
+class or enumeration type. Lambdas qualify.
 
 See the tests for [always](../test/src/kernel/ops/always.cpp),
 [flip](../test/src/kernel/ops/flip.cpp), [pipe](../test/src/kernel/ops/pipe.cpp),
@@ -127,8 +143,6 @@ See the tests for [always](../test/src/kernel/ops/always.cpp),
 
 ```text
 unit    :: () -> Unit
-pack    :: CanPack T => T -> cast<T>
-string  :: IsCStr T => T -> String
 pure    :: HasPure F<A> T, A = fp::cast<T> => T -> F<A>
 extract :: HasExtract F<A> => F<A> -> A
 lift    :: HasPure F<cast<B>> B => (A -> B) -> A -> F<cast<B>>
@@ -136,38 +150,8 @@ lift    :: HasPure F<cast<B>> B => (A -> B) -> A -> F<cast<B>>
 
 [`unit()`](../fp/data/types.h) returns a value of type `Unit`.
 
-[`pack(x)`](../fp/internal/pack.h) returns the ordinary value described
-by [`cast<T>`](type-system.md#cast-reference). It packs fields and
-elements recursively. Here a pair keeps its integer and gains an owned
-string.
-
-```cpp
-char name[] = "north";
-auto station = pack(Pair<int, const char*>{7, name});
-static_assert(std::is_same_v<decltype(station), Pair<int, String>>);
-name[0] = 'N';
-assert(station.first == 7);
-assert(station.second == "north");
-```
-
-Use `pack(x)` when you need the value itself. Use `pure<F>(x)` directly
-when you need a value in a context. See the
-[packing tests](../test/src/internal/pack.cpp) and
-[copying and moving](type-system.md#copying-and-moving).
-
-[`fp::string`](../fp/kernel/ctor/string.h) copies a C string into an owned
-`String`. It respects the bound of a character array even when the buffer
-has no terminator. See
-[character pointers and buffers](type-system.md#character-pointers-and-buffers)
-and the [constructor tests](../test/src/kernel/ctor/string.cpp).
-
-```cpp
-char buffer[2] = {'h', 'i'};
-auto greeting = fp::string(buffer);
-static_assert(std::is_same_v<decltype(greeting), String>);
-buffer[0] = 'H';
-assert(greeting == "hi");
-```
+For plain values, see [`pack`](value-system.md#packing-a-value)
+and [`fp::string`](value-system.md#constructors).
 
 [`pure<F>(x)`](../fp/kernel/ops/pure.h) selects `F<cast<T>>` and forwards
 the argument to its `pure`. [`lift<F>(f)`](../fp/kernel/ops/lift.h) builds a
@@ -185,20 +169,11 @@ assert(extract(measure(10)) == 20);
 ```
 
 [`extract`](../fp/kernel/ops/extract.h) requires `HasExtract` and returns
-`const A&` for `Sample<A>`. Use a named owner when you keep that reference.
-Copy the result if it must outlive the owner. In the assertions above, the
-temporary remains alive until the end of the full expression.
+`const A&` for `Sample<A>`. See [ownership and extract](value-system.md#ownership-and-extract)
+for the lifetime of that reference.
 
-```cpp
-const auto& ref = extract(text);
-const auto copy = extract(pure<Sample>("ready"));
-assert(ref == copy);
-```
-
-See [ownership and extract](storage.md#ownership-and-extract),
-[construction tests](../test/src/kernel/ops/pure.cpp),
-[lifting tests](../test/src/kernel/ops/lift.cpp) and
-[storage selection tests](../test/src/internal/storage/backend.cpp).
+See the [construction tests](../test/src/kernel/ops/pure.cpp) and
+[lifting tests](../test/src/kernel/ops/lift.cpp).
 
 ## Mapping
 
@@ -210,7 +185,7 @@ fproduct :: Functor F => (A -> B) -> F<A> -> F<Tuple<A, B>>
 ```
 
 [`fmap(f)`](../fp/kernel/ops/fmap.h) returns a reusable function.
-`fmap(f)(fa)` and `fa.map(f)` use the same [instance](typeclasses.md#instances-and-storage).
+`fmap(f)(fa)` and `fa.map(f)` use the same [instance](type-system.md#instances-and-storage).
 
 ```cpp
 const auto doubleSample = fmap(twice);
@@ -330,7 +305,7 @@ assert(extract(y.flatMap(label)) == "3");
 The free call checks `IsApplicative<F>` and
 [`IsKleisliArrow<F, Fn, A>`](meta-tools.md#kleisli) for unary `F`.
 
-[Monad laws](typeclasses.md#laws) · [Free calls](../test/src/kernel/ops/flatMap.cpp) ·
+[Monad laws](type-system.md#laws) · [Free calls](../test/src/kernel/ops/flatMap.cpp) ·
 [Methods](../test/src/kernel/mixins/with_monad.cpp)
 
 ## Either
@@ -358,10 +333,10 @@ assert(is_left(bad) && bad.is_left());
 
 Both branch types must be valid payloads, including the inactive one.
 For example, `right<int*>(42)` fails because the error type is a
-[data pointer](type-system.md#data-pointers).
+[data pointer](value-system.md#data-pointers).
 The factories forward the original argument to the explicitly typed
 `Either<L, R>::left` or `Either<L, R>::right`. Native arrays retain their
-bounds. See [arrays and matrices](type-system.md#arrays-and-matrices).
+bounds. See [arrays and matrices](value-system.md#arrays-and-matrices).
 
 ### Which branch can change type?
 
@@ -447,13 +422,9 @@ static_assert(std::is_same_v<decltype(row), Either<String, Array<int, 2>>>);
 assert(is_right(row));
 ```
 
-Calling `toArray("hi")` keeps all three characters, including the terminator.
-`pack("hi")`, `fp::string("hi")` and `pure<Sample>("hi")` use the two
-characters before it.
-For a list passed to `pure`, give it a type, for example
-`pure<Sample>(std::initializer_list<int>{10, 3})`. See the
-[conversion tests](../test/src/kernel/ops/arrays.cpp) and
-[cast reference](type-system.md#cast-reference).
+For character buffers, see [text vs. arrays](value-system.md#constructors).
+See the [conversion tests](../test/src/kernel/ops/arrays.cpp) and
+[cast reference](value-system.md#cast-reference).
 
-[User manual](user-manual.md) · [Typeclass HOWTO](typeclass-howto.md) ·
+[User manual](user-manual.md) · [Typeclass HOWTO](dev/typeclass-howto.md) ·
 [Documentation index](../README.md)

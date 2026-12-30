@@ -5,15 +5,20 @@
 
 # Meta tools
 
+**TMP for mortals**
+
 > **Draft**
 
-[FP++](../README.md) · [Architecture](architecture.md) ·
-[Type system](type-system.md) · [Operations](operations.md)
+[Value system](value-system.md) · [Type system](type-system.md) ·
+[Operations](operations.md)
 
-When you write `fmap(f)(fa)`, what argument will `f` receive? What
-exactly will it return? Which type can hold that result? FP++ answers
-these questions separately. Keeping the answers separate lets an
-operation inspect a type without silently changing it.
+FP++ uses template metaprogramming (TMP) to answer three questions.
+
+| Question | Tools |
+| --- | --- |
+| What type is inside `F<A>`? | [Applied types](#applied-types), [rebind](#rebind) |
+| Can I call `f` with `A`? What does it return? | [Arrow](#arrow), [Kleisli](#kleisli) |
+| Can I keep this input? What will it become? | [Acceptance](#accepting-an-input), [cast](#cast), [packing](#packing) |
 
 ## Namespaces and examples
 
@@ -275,7 +280,7 @@ static_assert(!meta::array::is_fixed_array<int[]>);
 [the free conversions](../fp/kernel/ops/arrays.h) use the individual
 predicates to distinguish fixed and dynamic inputs. The combined concept
 preserves the structure of its alternatives for overload resolution.
-See the [styleguide](styleguide.md) for the composition rule.
+See the [styleguide](dev/styleguide.md) for the composition rule.
 
 ## String
 
@@ -288,7 +293,7 @@ fixed-array and C-string predicates. `pack` gives text precedence.
 Use `toArray` to retain every character, including the terminator.
 
 `is_str_view` and `IsStrView` recognise `std::string_view` through cv/ref
-qualifiers. The [view length](type-system.md#character-pointers-and-buffers)
+qualifiers. The [view length](value-system.md#character-pointers-and-buffers)
 determines how many characters to copy.
 
 ```cpp
@@ -327,7 +332,7 @@ See the [pointer tests](../test/src/internal/meta/pointer.cpp) and
 
 `is_non_volatile<A>` and `NonVolatile<A>` check the referred type before
 deduction can discard qualifiers. [`pack`](../fp/internal/pack.h) uses
-this check to reject [volatile inputs](type-system.md#volatile-inputs).
+this check to reject [volatile inputs](value-system.md#volatile-inputs).
 The array and string predicates still classify the input independently.
 
 ```cpp
@@ -372,7 +377,7 @@ rules on qualifiers, pointers and incomplete types.
 
 [cast.h](../fp/internal/meta/cast.h) ·
 [Examples](../test/src/internal/meta/cast.cpp) ·
-[Mapping reference](type-system.md#cast-reference)
+[Mapping reference](value-system.md#cast-reference)
 
 `cast<T>` determines the result type. The reading keeps its type and the
 station name becomes a `String`. Both ways of passing the pair give the
@@ -450,7 +455,7 @@ category. Both recursive packing and [`WithPure`](../fp/kernel/mixins/with_pure.
 use this operation. Only `pack` is exposed in `fp` and it always returns a value.
 
 `WithPure` checks that the result converts implicitly to the requested
-payload. This lets [storage](storage.md#constructing-a-fresh-payload)
+payload. This lets [storage](dev/storage.md#constructing-a-fresh-payload)
 construct even an immovable value in place.
 
 ## Where the tools meet
