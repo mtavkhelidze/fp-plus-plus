@@ -11,7 +11,7 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/data/types.h>
-#include <fp/internal/meta/acceptable.h>
+#include <fp/internal/meta/accept.h>
 #include <fp/internal/meta/array.h>
 #include <fp/internal/meta/string.h>
 

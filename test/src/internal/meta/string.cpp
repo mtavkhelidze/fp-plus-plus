@@ -19,18 +19,19 @@ TEST(Internal_Meta_String, recognises_character_pointers) {
 }
 
 TEST(Internal_Meta_String, recognises_character_arrays_and_literals) {
+    static_assert(is_c_str<char[3]>);
     static_assert(is_c_str<char (&)[3]>);
     static_assert(is_c_str<const char (&)[]>);
     static_assert(is_c_str<decltype("text")>);
+    static_assert(!is_c_str<char[2][3]>);
+    static_assert(!is_c_str<char* [2]>);
+    static_assert(!is_c_str<Array<char, 3>>);
 }
 
 TEST(Internal_Meta_String, rejects_non_c_strings) {
     static_assert(!is_c_str<char>);
     static_assert(!is_c_str<unsigned char*>);
-    static_assert(!is_c_str<char[2][3]>);
     static_assert(!is_c_str<char**>);
-    static_assert(!is_c_str<char* [2]>);
-    static_assert(!is_c_str<Array<char, 3>>);
     static_assert(!is_c_str<String>);
 }
 

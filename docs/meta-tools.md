@@ -358,7 +358,7 @@ using Input = fp::Pair<Reading, const char*>;
 using Row = fp::Pair<Reading, fp::String>;
 ```
 
-[`CanAccept<T>`](../fp/internal/meta/acceptable.h) checks both fields
+[`CanAccept<T>`](../fp/internal/meta/accept.h) checks both fields
 of the pair. FP++ accepts `Reading` as an ordinary class and recognises
 the C string as text. The deleted copy constructor matters later.
 
@@ -369,7 +369,7 @@ static_assert(!meta::can_accept<fp::Array<int*, 0>>);
 ```
 
 The last check rejects a forbidden element type even in an empty array.
-See the [input tests](../test/src/internal/meta/acceptable.cpp) for the
+See the [input tests](../test/src/internal/meta/accept.cpp) for the
 rules on qualifiers, pointers and incomplete types.
 
 ## Cast

@@ -38,7 +38,7 @@ provide its own construction and storage.
 
 | Component | Responsibility |
 | --- | --- |
-| [`CanAccept<T>`](../fp/internal/meta/acceptable.h) | Check the input type and the declared types of its elements and fields. |
+| [`CanAccept<T>`](../fp/internal/meta/accept.h) | Check the input type and the declared types of its elements and fields. |
 | [`cast<T>`](../fp/internal/meta/cast.h) | Determine the FP++ type of an input. |
 | [`CanPack<T>`](../fp/internal/meta/packing.h) | Check whether this argument can construct the result. |
 | [`pack(x)`](../fp/internal/pack.h) | Produce a value of that type. |

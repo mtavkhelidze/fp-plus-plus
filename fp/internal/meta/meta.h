@@ -10,7 +10,7 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
-#include <fp/internal/meta/acceptable.h>
+#include <fp/internal/meta/accept.h>
 #include <fp/internal/meta/applied.h>
 #include <fp/internal/meta/array.h>
 #include <fp/internal/meta/arrow.h>

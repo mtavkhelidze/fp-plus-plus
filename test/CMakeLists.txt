@@ -13,7 +13,7 @@ set(TEST_SRC
     src/core/monad.cpp
     src/data/either.cpp
     src/data/types.cpp
-    src/internal/meta/acceptable.cpp
+    src/internal/meta/accept.cpp
     src/internal/meta/applied.cpp
     src/internal/meta/array.cpp
     src/internal/meta/arrow.cpp

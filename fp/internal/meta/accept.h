@@ -2,8 +2,8 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
-#ifndef __FP_INTERNAL_META_ACCEPTABLE_H
-#define __FP_INTERNAL_META_ACCEPTABLE_H
+#ifndef __FP_INTERNAL_META_ACCEPT_H
+#define __FP_INTERNAL_META_ACCEPT_H
 #pragma once
 
 #ifndef __FP_INTERNAL_INCLUDES
@@ -55,4 +55,4 @@ template <typename T>
 concept CanAccept = NonVolatile<T> && __internal::__can_accept<T>;
 }  // namespace fp::internal::meta
 
-#endif  // __FP_INTERNAL_META_ACCEPTABLE_H
+#endif  // __FP_INTERNAL_META_ACCEPT_H
