@@ -88,7 +88,7 @@ check behaviour.
 
 | Typeclass | Laws |
 | --- | --- |
-| [Functor](../fp/laws/functor_laws.h) | Identity preserves the value. Mapping twice equals mapping the composition. |
+| [Functor](../fp/laws/functor_laws.h) | Identity preserves the exact type and value. Mapping twice equals mapping the composition. |
 | Apply | Associativity. Combining `(a, b)` with `c` agrees with combining `a` with `(b, c)` after regrouping. |
 | [Applicative](../fp/laws/applicative_laws.h) | Identity, homomorphism, interchange and composition. |
 | [Monad](../fp/laws/monad_laws.h) | `pure` is a left and right identity for `flatMap`. Chaining is associative. |

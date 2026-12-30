@@ -347,10 +347,11 @@ in a context. Pass `x` directly. FP++ handles packing.
 | `fp::pure<Reading>(x)` | Inferred from the argument with `cast<T>`. |
 | `Reading<A>::pure(x)` | Explicit `A`. The input can convert implicitly to `A` after packing. |
 
-This second program uses [`WithPure`](../fp/kernel/mixins/with_pure.h)
-for storage. An explicit payload must already be an
-[FP++ value](meta-tools.md#cast). For example, `Reading<int*>` and
-`Reading<std::string_view>` fail this check.
+[`WithPure`](../fp/kernel/mixins/with_pure.h) and both branches of `Either`
+require [FP++ value types](meta-tools.md#cast). A `const int` input gives
+an `int` payload. Access through `extract` is read-only.
+Explicit payloads such as `Reading<const int>`, `Reading<int*>` and
+`Reading<std::string_view>` fail the check.
 
 ```cpp
 #include <fp/fp.h>
@@ -367,7 +368,11 @@ int main() {
     auto station = fp::pure<Reading>(name);
     static_assert(std::is_same_v<decltype(station), Reading<fp::String>>);
 
-    auto number = Reading<double>::pure(42);
+    const int n = 42;
+    static_assert(std::is_same_v<decltype(fp::pack(n)), int>);
+    static_assert(std::is_same_v<decltype(fp::pure<Reading>(n)), Reading<int>>);
+
+    auto number = Reading<double>::pure(n);
     static_assert(std::is_same_v<decltype(number), Reading<double>>);
     assert(fp::extract(number) == 42.0);
 

@@ -119,14 +119,13 @@ template <typename T = void>
     requires CanAccept<__internal::__input<T>>
 using cast = __internal::__cast_t<__internal::__input<T>>;
 
-// An explicit F<const A> may retain const. References must become values.
+// A payload type must be a fixed point of cast.
 template <typename A>
-inline constexpr bool is_fp_value = requires {
-    requires CanAccept<A> && std::same_as<std::remove_cv_t<A>, cast<A>>;
-};
+inline constexpr bool is_fp_value =
+  requires { requires CanAccept<A> && std::same_as<A, cast<A>>; };
 
 template <typename A>
-concept IsFPValue = CanAccept<A> && std::same_as<std::remove_cv_t<A>, cast<A>>;
+concept IsFPValue = CanAccept<A> && std::same_as<A, cast<A>>;
 }  // namespace fp::internal::meta
 
 #endif  // __FP_INTERNAL_META_CAST_H

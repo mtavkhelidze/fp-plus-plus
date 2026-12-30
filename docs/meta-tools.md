@@ -388,11 +388,13 @@ static_assert(std::is_same_v<fp::cast<Input&&>, Row>);
 static_assert(std::is_same_v<fp::cast<Reading&>, Reading>);
 ```
 
-`IsFPValue<A>` asks whether `A` can serve as an FP++ value type as
-declared. An accepted type qualifies when it agrees with `cast<A>`
-after removing top-level `const`.
+`IsFPValue<A>` requires an accepted type that is a **fixed point of
+`cast`**. The declared type `A` must match `cast<A>` exactly.
 
 ```cpp
+static_assert(meta::can_accept<const int>);
+static_assert(!meta::is_fp_value<const int>);
+static_assert(meta::is_fp_value<int>);
 static_assert(!meta::is_fp_value<Input>);
 static_assert(meta::is_fp_value<Row>);
 ```

@@ -13,6 +13,9 @@
 #include <fp/data/data.h>
 #include <fp/internal/meta/meta.h>
 #include <fp/kernel/ops/ops.h>
+#include <fp/kernel/traits/is_functor.h>
+
+#include <type_traits>
 
 namespace fp::laws {
 
@@ -21,10 +24,9 @@ template <template <typename> typename F>
 struct FunctorLaws {
     template <typename A>
     static auto identity(const F<A>& fa) -> bool {
-        return kernel::ops::extract(
-                 kernel::ops::fmap(kernel::ops::identity)(fa)
-               )
-            == kernel::ops::extract(fa);
+        decltype(auto) mapped = kernel::ops::fmap(kernel::ops::identity)(fa);
+        static_assert(std::is_same_v<decltype(mapped), F<A>>);
+        return kernel::ops::extract(mapped) == kernel::ops::extract(fa);
     }
 
     template <typename A>

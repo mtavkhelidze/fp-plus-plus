@@ -1,0 +1,10 @@
+/**
+ * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
+ */
+
+#include <fp/fp.h>
+
+template <typename A>
+struct Reading : fp::kernel::mixins::WithPure<Reading<A>> {};
+
+template struct Reading<const int>;  // @fail-note IsFPValue

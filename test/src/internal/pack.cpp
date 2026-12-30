@@ -22,6 +22,12 @@ TEST(fp_pack, returns_an_independent_value) {
     EXPECT_EQ(value, 42);
 }
 
+TEST(fp_pack, drops_const_from_the_input) {
+    const int n = 42;
+    static_assert(std::is_same_v<decltype(pack(n)), int>);
+    EXPECT_EQ(pack(n), 42);
+}
+
 TEST(fp_pack, packs_a_null_c_string_as_empty_text) {
     const char* text = nullptr;
     static_assert(std::is_same_v<decltype(pack(text)), String>);

@@ -35,7 +35,8 @@ TEST(Internal_Meta_Packing, a_c_string_becomes_an_fp_value) {
 }
 
 TEST(Internal_Meta_Packing, fp_values_keep_their_declared_type) {
-    static_assert(is_fp_value<const int>);
+    static_assert(is_fp_value<int>);
+    static_assert(!is_fp_value<const int>);
     static_assert(!is_fp_value<int&>);
     static_assert(!is_fp_value<Tuple<int&, const char*>>);
     static_assert(is_fp_value<Tuple<int, String>>);
