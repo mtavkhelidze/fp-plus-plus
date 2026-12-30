@@ -11,7 +11,7 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
-#include <fp/core/applicative.h>
+#include <fp/core/apply.h>
 #include <fp/core/functor.h>
 #include <fp/data/types.h>
 #include <fp/internal/meta/meta.h>
@@ -155,7 +155,7 @@ struct Functor<data::Either> {
 };
 
 template <>
-struct Applicative<data::Either> {
+struct Apply<data::Either> {
     // @sig: ap :: Either<L, A -> B> -> Either<L, A> -> Either<L, B>
     template <typename L, typename Fn>
     static auto ap(const data::Either<L, Fn>& ff) {

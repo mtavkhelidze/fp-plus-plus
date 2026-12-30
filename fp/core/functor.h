@@ -22,14 +22,16 @@ namespace fp::core {
 
 template <template <typename...> typename F>
 struct Functor {
-    // @sig: map :: WithPure F => (A -> B)-> F<A> -> F<B>
+    // @sig: map :: (A -> B) -> F<A> -> F<cast<B>>
     template <typename Fn>
     static auto map(Fn&& f)
         requires kernel::traits::IsWithPure<F>
     {
-        return [f = std::forward<Fn>(f)]<typename A>(
-                 const F<A>& fa
-               ) -> decltype(auto) {
+        return
+          [f =
+             std::forward<Fn>(f)]<typename A>(const F<A>& fa) -> decltype(auto)
+              requires kernel::traits::HasExtract<F<A>>
+        {
             using B = internal::meta::arrow::arrow_result<Fn, A>;
             using BC = internal::meta::cast<B>;
             return F<BC>::pure(std::invoke(f, F<A>::extract(fa)));

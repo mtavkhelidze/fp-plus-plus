@@ -11,24 +11,23 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  //  __FP_INTERNAL_INCLUDES
 
-#include <fp/core/functor.h>
-#include <fp/internal/meta/meta.h>
-#include <fp/kernel/traits/is_functor.h>
+#include <fp/core/apply.h>
+#include <fp/kernel/ops/pure.h>
+#include <fp/kernel/traits/is_applicative.h>
 
-#include <functional>
+#include <utility>
 
 namespace fp::core {
-
-template <template <typename...> typename F>
-    requires kernel::traits::IsFunctor<F>
-struct Applicative {
-    template <typename Fn>
-    static auto ap(const F<Fn>& ff) {
-        return [ff]<typename A>(const F<A>& fa) -> decltype(auto) {
-            return Functor<F>::map(std::cref(F<Fn>::extract(ff)))(fa);
-        };
+template <template <typename> typename F>
+    requires kernel::traits::IsApplicative<F>
+struct Applicative : Apply<F> {
+    // @sig: pure :: T -> F<cast<T>>
+    template <typename T>
+    static auto pure(T&& value)
+      -> decltype(kernel::ops::pure<F>(std::forward<T>(value))) {
+        return kernel::ops::pure<F>(std::forward<T>(value));
     }
 };
-
 }  // namespace fp::core
+
 #endif  // __FP_CORE_APPLICATIVE_H

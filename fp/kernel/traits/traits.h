@@ -12,6 +12,7 @@
 #endif  //  __FP_INTERNAL_INCLUDES
 
 #include <fp/kernel/traits/is_applicative.h>
+#include <fp/kernel/traits/is_apply.h>
 #include <fp/kernel/traits/is_functor.h>
 #include <fp/kernel/traits/is_monad.h>
 #include <fp/kernel/traits/is_pure.h>

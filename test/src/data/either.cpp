@@ -107,7 +107,9 @@ TEST(Data_Either_Functor, preserves_left_value) {
     );
 }
 
-TEST(Data_Either_Applicative, applies_right_function_to_right_value) {
+TEST(Data_Either_Apply, applies_right_function_to_right_value) {
+    static_assert(fp::kernel::traits::is_apply<Either>);
+    static_assert(!fp::kernel::traits::is_applicative<Either>);
     auto f = [](int value) -> String { return std::to_string(value); };
     auto ff = Either<String, decltype(f)>::right(f);
     auto fa = Either<String, int>::right(42);
@@ -124,7 +126,7 @@ TEST(Data_Either_Applicative, applies_right_function_to_right_value) {
     );
 }
 
-TEST(Data_Either_Applicative, propagates_left_function) {
+TEST(Data_Either_Apply, propagates_left_function) {
     auto f = [](int value) -> String { return std::to_string(value); };
     auto ff = Either<String, decltype(f)>::left("function error");
     auto fa = Either<String, int>::right(42);
@@ -140,7 +142,7 @@ TEST(Data_Either_Applicative, propagates_left_function) {
     );
 }
 
-TEST(Data_Either_Applicative, propagates_left_value) {
+TEST(Data_Either_Apply, propagates_left_value) {
     auto f = [](int value) -> String { return std::to_string(value); };
     auto ff = Either<String, decltype(f)>::right(f);
     auto fa = Either<String, int>::left("value error");

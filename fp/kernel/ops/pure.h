@@ -19,7 +19,7 @@
 namespace fp::kernel::ops {
 
 // Infer the payload while preserving the original argument for F<A>::pure.
-// @sig: pure :: WithPure F, A = fp::cast<T> => T -> F<A>
+// @sig: pure :: HasPure F<A> T, A = fp::cast<T> => T -> F<A>
 template <template <typename> typename F, typename T>
     requires traits::HasPure<F<internal::meta::cast<T>>, T>
 inline auto pure(T&& value) -> F<internal::meta::cast<T>> {

@@ -11,16 +11,15 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  //  __FP_INTERNAL_INCLUDES
 
-#include <fp/core/applicative.h>
+#include <fp/core/apply.h>
 #include <fp/internal/meta/meta.h>
-#include <fp/kernel/traits/is_applicative.h>
 
 #include <type_traits>
 #include <utility>
 
 namespace fp::kernel::ops {
 
-// @sig: ap :: Applicative F => F<A -> B> -> F<A> -> F<B>
+// @sig: ap :: Apply F => F<A -> B> -> F<A> -> F<B>
 template <typename FFn>
 constexpr auto ap(FFn&& ff) -> auto {
     namespace meta = internal::meta;
@@ -39,8 +38,8 @@ constexpr auto ap(FFn&& ff) -> auto {
                 && requires(
                      const std::remove_cvref_t<FFn>& ff_arg,
                      const F<Args...>& fa_arg
-                ) { core::Applicative<F>::ap(ff_arg)(fa_arg); }
-    { return core::Applicative<F>::ap(ff)(fa); };
+                ) { core::Apply<F>::ap(ff_arg)(fa_arg); }
+    { return core::Apply<F>::ap(ff)(fa); };
 };
 }  // namespace fp::kernel::ops
 #endif  // __FP_KERNEL_OPS_AP_H

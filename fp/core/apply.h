@@ -1,0 +1,35 @@
+/**
+ * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
+ * SPDX-License-Identifier: MIT
+ */
+
+#ifndef __FP_CORE_APPLY_H
+#define __FP_CORE_APPLY_H
+#pragma once
+
+#ifndef __FP_INTERNAL_INCLUDES
+#error "Do not include this header directly. Use #include <fp/fp.h> instead."
+#endif  //  __FP_INTERNAL_INCLUDES
+
+#include <fp/core/functor.h>
+#include <fp/kernel/traits/is_functor.h>
+#include <fp/kernel/traits/is_pure.h>
+
+#include <functional>
+
+namespace fp::core {
+template <template <typename...> typename F>
+    requires kernel::traits::IsFunctor<F>
+struct Apply {
+    // @sig: ap :: F<A -> B> -> F<A> -> F<B>
+    template <typename Fn>
+        requires kernel::traits::HasExtract<F<Fn>>
+    static auto ap(const F<Fn>& ff) {
+        return [ff]<typename A>(const F<A>& fa) -> decltype(auto) {
+            return Functor<F>::map(std::cref(F<Fn>::extract(ff)))(fa);
+        };
+    }
+};
+}  // namespace fp::core
+
+#endif  // __FP_CORE_APPLY_H

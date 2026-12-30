@@ -25,7 +25,7 @@ namespace fp::kernel::ops {
  *   auto lifted = lift<Id>(fn);
  *   auto result = lifted(x);  // Id<cast<B>> for x of type A
  */
-// @sig: lift :: WithPure F => (A -> B) -> A -> F<B>
+// @sig: lift :: HasPure F<cast<B>> B => (A -> B) -> A -> F<cast<B>>
 template <template <typename> typename F, typename Fn>
 inline auto lift(Fn&& ff) {
     return [ff = std::forward<Fn>(ff)]<typename A>(A&& a) -> decltype(auto) {

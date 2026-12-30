@@ -19,13 +19,6 @@
 #include <utility>
 
 namespace fp::kernel::traits {
-template <template <typename> typename F>
-inline constexpr bool is_with_pure =
-  requires(data::Unit a) { F<data::Unit>::pure(a); };
-
-template <template <typename> typename F>
-concept IsWithPure = is_with_pure<F>;
-
 namespace __internal {
     template <typename FA>
     using __payload = internal::meta::applied::
@@ -62,5 +55,12 @@ inline constexpr bool has_pure = requires {
 template <typename FA, typename T = __internal::__payload<FA>>
 concept HasPure = internal::meta::IsFPValue<__internal::__payload<FA>>
                && __internal::__has_pure<FA, T>;
+
+template <template <typename...> typename F>
+inline constexpr bool is_with_pure =
+  requires { requires HasPure<F<data::Unit>, data::Unit>; };
+
+template <template <typename...> typename F>
+concept IsWithPure = HasPure<F<data::Unit>, data::Unit>;
 }  // namespace fp::kernel::traits
 #endif  // __FP_KERNEL_TRAITS_IS_PURE_H

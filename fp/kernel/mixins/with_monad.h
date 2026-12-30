@@ -11,7 +11,7 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
-#include <fp/kernel/mixins/with_applicative.h>
+#include <fp/kernel/mixins/with_apply.h>
 #include <fp/kernel/mixins/with_functor.h>
 #include <fp/kernel/ops/flatMap.h>
 
@@ -20,7 +20,7 @@ namespace fp::kernel::mixins::monad {
 template <typename FA>
 struct WithMonad
     : fp::kernel::mixins::functor::WithFunctor<FA>
-    , fp::kernel::mixins::applicative::WithApplicative<FA> {
+    , fp::kernel::mixins::apply::WithApply<FA> {
     // @sig: F<A>.flatMap :: (A -> F<B>) -> F<B>
     template <typename Fn>
     auto flatMap(Fn&& f) const -> decltype(auto) {

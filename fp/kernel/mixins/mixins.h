@@ -11,13 +11,13 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  //  __FP_INTERNAL_INCLUDES
 
-#include <fp/kernel/mixins/with_applicative.h>
+#include <fp/kernel/mixins/with_apply.h>
 #include <fp/kernel/mixins/with_functor.h>
 #include <fp/kernel/mixins/with_monad.h>
 #include <fp/kernel/mixins/with_pure.h>
 
 namespace fp::kernel::mixins {
-using namespace fp::kernel::mixins::applicative;
+using namespace fp::kernel::mixins::apply;
 using namespace fp::kernel::mixins::functor;
 using namespace fp::kernel::mixins::monad;
 using namespace fp::kernel::mixins::pure;

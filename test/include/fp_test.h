@@ -29,7 +29,7 @@ template <typename A>
 struct StructApplicative
     : fp::kernel::mixins::WithPure<StructApplicative<A>>
     , fp::kernel::mixins::WithFunctor<StructApplicative<A>>
-    , fp::kernel::mixins::WithApplicative<StructApplicative<A>> {};
+    , fp::kernel::mixins::WithApply<StructApplicative<A>> {};
 
 template <typename A>
 struct StructMonad

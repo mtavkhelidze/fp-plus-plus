@@ -16,7 +16,7 @@
 
 namespace fp::kernel::ops {
 
-// @sig: map2 :: Applicative F => (A -> B -> C) -> F<A> -> F<B> -> F<C>
+// @sig: map2 :: Apply F => (A -> B -> C) -> F<A> -> F<B> -> F<C>
 template <typename Fn>
 constexpr auto map2(Fn&& f) -> auto {
     return

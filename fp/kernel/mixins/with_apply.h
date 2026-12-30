@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#ifndef __FP_KERNEL_MIXINS_WITH_APPLICATIVE_H
-#define __FP_KERNEL_MIXINS_WITH_APPLICATIVE_H
+#ifndef __FP_KERNEL_MIXINS_WITH_APPLY_H
+#define __FP_KERNEL_MIXINS_WITH_APPLY_H
 #pragma once
 
 #ifndef __FP_INTERNAL_INCLUDES
@@ -13,12 +13,17 @@
 
 #include <fp/kernel/ops/ops.h>
 
-namespace fp::kernel::mixins::applicative {
+#include <utility>
+
+namespace fp::kernel::mixins::apply {
 
 template <typename FA>
-struct WithApplicative {
+struct WithApply {
     // @sig: F<A>.ap :: F<A -> B> -> F<B>
     template <typename FFn>
+        requires requires(const FFn& ff, const FA& fa) {
+            kernel::ops::ap(ff)(fa);
+        }
     auto ap(const FFn& ff) const -> auto {
         return kernel::ops::ap(ff)(static_cast<FA const&>(*this));
     }
@@ -29,7 +34,7 @@ struct WithApplicative {
         return kernel::ops::map2(std::forward<FFn>(ff))(
           static_cast<FA const&>(*this)
         );
-    };
+    }
 
     // @sig: F<A>.product :: F<B> -> F<Tuple<A, B>>
     template <typename B>
@@ -50,16 +55,18 @@ struct WithApplicative {
           static_cast<FA const&>(*this)
         );
     }
+
     // @sig: F<A>.andThen :: F<B> -> F<B>
     template <typename FB>
     auto andThen(const FB& fb) const -> auto {
         return kernel::ops::andThen(static_cast<FA const&>(*this))(fb);
     }
+
     // @sig: F<A>.before :: F<B> -> F<A>
     template <typename FB>
     auto before(const FB& fb) const -> auto {
         return kernel::ops::before(static_cast<FA const&>(*this))(fb);
     }
 };
-}  // namespace fp::kernel::mixins::applicative
-#endif  // __FP_KERNEL_MIXINS_WITH_APPLICATIVE_H
+}  // namespace fp::kernel::mixins::apply
+#endif  // __FP_KERNEL_MIXINS_WITH_APPLY_H

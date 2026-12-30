@@ -19,7 +19,7 @@
 
 namespace fp::kernel::ops {
 
-// @sig: fmap :: WithPure F => (A -> B) -> F<A>-> F<B>
+// @sig: fmap :: Functor F => (A -> B) -> F<A>-> F<B>
 constexpr auto fmap = []<typename Fn>(Fn&& f) -> auto {
     namespace meta = internal::meta;
 

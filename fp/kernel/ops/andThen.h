@@ -18,10 +18,10 @@
 
 namespace fp::kernel::ops {
 
-// @sig: andThen :: Applicative F => F<A> -> F<B> -> F<B>
+// @sig: andThen :: Apply F => F<A> -> F<B> -> F<B>
 constexpr auto andThen = map2(always(identity));
 
-// @sig: before :: Applicative F => F<A> -> F<B> -> F<A>
+// @sig: before :: Apply F => F<A> -> F<B> -> F<A>
 constexpr auto before = flip(andThen);
 
 }  // namespace fp::kernel::ops

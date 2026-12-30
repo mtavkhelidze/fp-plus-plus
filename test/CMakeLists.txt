@@ -9,6 +9,7 @@ target_compile_options(rapidcheck INTERFACE -Wno-deprecated-declarations)
 
 set(TEST_SRC
     src/core/applicative.cpp
+    src/core/apply.cpp
     src/core/functor.cpp
     src/core/monad.cpp
     src/data/either.cpp
@@ -30,7 +31,7 @@ set(TEST_SRC
     src/internal/storage/box_storage.cpp
     src/internal/storage/stack_storage.cpp
     src/kernel/ctor/string.cpp
-    src/kernel/mixins/with_applicative.cpp
+    src/kernel/mixins/with_apply.cpp
     src/kernel/mixins/with_functor.cpp
     src/kernel/mixins/with_monad.cpp
     src/kernel/mixins/with_pure.cpp

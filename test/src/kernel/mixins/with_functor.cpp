@@ -45,6 +45,7 @@ struct Functor<test::OpaqueFunctor> {
 }  // namespace fp::core
 
 static_assert(is_functor<OpaqueFunctor>);
+static_assert(!is_apply<OpaqueFunctor>);
 static_assert(has_map<OpaqueFunctor<int>>);
 static_assert(!has_pure<OpaqueFunctor<int>>);
 static_assert(!has_extract<OpaqueFunctor<int>>);
