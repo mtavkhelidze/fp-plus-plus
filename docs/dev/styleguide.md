@@ -123,13 +123,14 @@ and a working test show the ordinary case.
 ## Free functions, typeclasses and mixins
 
 Make the free operation the point of entry. Require the weakest
-[typeclass](../type-system.md#hierarchy) that suffices.
+[typeclass](../type-system.md#hierarchy) that suffices. Follow the
+[`Id` rule for defaults](../type-system.md#id-as-the-reference-for-defaults).
 
 1. **Validate arguments in `kernel::ops`.** Check each argument as soon as
    its type and the required capabilities are known. Use a trailing
    `requires` on the inner lambda when the context determines the input type.
    Keep only [instance prerequisites](../type-system.md#instances-and-storage)
-   in `core`, e.g. access to storage for the default functor.
+   in `core`, e.g. `Pointed` and `Copointed` for the default functor.
 2. **Curry only in `kernel::ops`.** Capture the function once. Pass all
    arguments together to the instance. For example,
    [`fmap(f)(fa)`](../architecture.md#follow-one-call) calls

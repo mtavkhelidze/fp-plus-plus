@@ -11,7 +11,7 @@
 #endif  //  __FP_INTERNAL_INCLUDES
 
 #include <fp/core/functor.h>
-#include <fp/kernel/traits/has_extract.h>
+#include <fp/kernel/ops/extract.h>
 #include <fp/kernel/traits/is_functor.h>
 
 namespace fp::core {
@@ -20,10 +20,10 @@ template <template <typename...> typename F>
 struct Apply {
     // @sig: ap :: F<A -> B> -> F<A> -> F<B>
     template <typename Fn>
-        requires kernel::traits::HasExtract<F<Fn>>
+        requires requires(const F<Fn>& ff) { kernel::ops::extract(ff); }
     static auto ap(const F<Fn>& ff) {
         return [ff]<typename A>(const F<A>& fa) -> decltype(auto) {
-            return Functor<F>::map(F<Fn>::extract(ff), fa);
+            return Functor<F>::map(kernel::ops::extract(ff), fa);
         };
     }
 };

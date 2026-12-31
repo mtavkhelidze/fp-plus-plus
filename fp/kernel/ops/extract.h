@@ -8,16 +8,25 @@
 
 #ifndef __FP_INTERNAL_INCLUDES
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
-#endif  //  __FP_INTERNAL_INCLUDES
+#endif  // __FP_INTERNAL_INCLUDES
 
-#include <fp/kernel/traits/has_extract.h>
+#include <fp/core/copointed.h>
+#include <fp/internal/meta/cast.h>
+#include <fp/kernel/traits/is_copointed.h>
+
+#include <concepts>
 
 namespace fp::kernel::ops {
 
-// @sig: extract :: HasExtract F<A> => F<A> -> A
-constexpr auto extract = []<typename FA>(const FA& fa) -> decltype(auto)
-    requires traits::HasExtract<FA>
-{ return FA::extract(fa); };
+// @sig: extract :: Copointed F => F<A> -> A
+inline constexpr auto extract =
+  []<template <typename> typename F, internal::meta::IsFPValue A>(
+    const F<A>& fa
+  ) -> const A&
+    requires traits::IsCopointed<F> && requires {
+        { core::Copointed<F>::extract(fa) } -> std::same_as<const A&>;
+    }
+{ return core::Copointed<F>::extract(fa); };
 
 }  // namespace fp::kernel::ops
 

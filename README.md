@@ -12,25 +12,25 @@ FP++ is a header-only C++20 library for functional programming, inspired
 by Scala and [Cats](https://typelevel.org/cats/). Free functions such as
 `fmap` and `ap` use typeclasses to select an implementation at compile time.
 
-For example, the same `fmap` pipeline works with a user-defined
-`Reading<int>` and FP++'s `Either<String, int>`.
+The same `fmap` pipeline works with a guaranteed value in `Id<int>`
+and a result that may be an error in `Either<String, int>`.
 
 ```cpp
 auto describe = fmap(classify) | fmap(report);
 
-auto local  = describe(reading);
+auto local  = describe(pure<Id>(-3));
 auto remote = describe(right<String>(-3));
 auto failed = describe(left<int>("offline"));
 ```
 
-For `Reading` and `Right`, the pipeline applies `classify` and then
+For `Id` and `Right`, the pipeline applies `classify` and then
 `report` to the stored value. For `Left`, it preserves the error
 `"offline"` without calling either function.
 
 ## One computation, three ways
 
-`Reading` uses the default `Pointed` instance for construction, defines
-`extract` for access and adds `.map()` through `WithFunctor`.
+[`Id<A>`](docs/type-system.md#instances-and-storage) holds one value of type
+`A`. Use `pure<Id>` to put a value in and `extract` to read it.
 
 ```cpp
 #include <fp/fp.h>
@@ -38,19 +38,11 @@ For `Reading` and `Right`, the pipeline applies `classify` and then
 #include <iostream>
 #include <type_traits>
 
-namespace mixins = fp::kernel::mixins;
-
-template <typename A>
-struct Reading : fp::internal::storage::EnableStorage<Reading<A>>,
-                 mixins::WithFunctor<Reading<A>> {
-    static auto extract(const Reading& fa) -> const A& { return fa.get(); }
-};
-
 int main() {
     using namespace fp;
     using namespace fp::syntax;
 
-    const auto reading = pure<Reading>(-3);
+    const auto reading = pure<Id>(-3);
     const auto classify = [](int c) {
         return c <= 0 ? "freezing" : "above freezing";
     };
@@ -65,10 +57,10 @@ int main() {
     // Instance methods
     auto c = reading.map(classify).map(report);
 
-    static_assert(std::is_same_v<decltype(a), Reading<String>>);
+    static_assert(std::is_same_v<decltype(a), Id<String>>);
     std::cout << extract(a) << '\n'
               << extract(b) << '\n'
-              << extract(c) << '\n';
+              << c.extract() << '\n';
 }
 ```
 
@@ -79,7 +71,7 @@ Sensor: freezing
 ```
 
 `classify` returns a `const char*`. The default functor stores the result
-as an owned `String` in `Reading<String>`. `report` receives a reference
+as an owned `String` in `Id<String>`. `report` receives a reference
 to that string.
 
 The same conversion works on plain values. For example,

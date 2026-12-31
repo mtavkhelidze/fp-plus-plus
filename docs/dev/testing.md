@@ -113,8 +113,9 @@ that demonstrates the rule.
 
 - Use `F<...>` when only the type arguments matter.
 - Use `MoveOnly` for ownership transfer and `Immovable` for values that cannot be copied or moved.
-- Use `StructPointed` for default storage. Add method mixins when testing
-  those methods.
+- Use `StructPointed` for default storage, `pure` and `extract`.
+  Add [method mixins](../../test/src/kernel/mixins/with_copointed.cpp)
+  when testing those methods.
 - Keep a type local when its arity, constraints or overloads matter.
 
 ### Compile-time contracts

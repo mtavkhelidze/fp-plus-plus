@@ -39,7 +39,7 @@ static_assert(is_functor<OpaqueFunctor>);
 static_assert(!is_apply<OpaqueFunctor>);
 static_assert(has_map<OpaqueFunctor<int>>);
 static_assert(!is_pointed<OpaqueFunctor>);
-static_assert(!has_extract<OpaqueFunctor<int>>);
+static_assert(!is_copointed<OpaqueFunctor>);
 
 TEST(Kernel_Mixins_WithFunctor, makes_functor_with_map) {
     static_assert(is_functor<StructFunctor>, "StructFunctor must be functor");

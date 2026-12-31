@@ -25,31 +25,23 @@ chapter, insert each example in order at the end of `main`.
 #include <tuple>
 #include <type_traits>
 
-namespace mixins = fp::kernel::mixins;
-
-template <typename A>
-struct Reading : fp::internal::storage::EnableStorage<Reading<A>>,
-                 mixins::WithMonad<Reading<A>> {
-    static auto extract(const Reading& fa) -> const A& { return fa.get(); }
-};
-
 int main() {
     using namespace fp;
     using namespace fp::syntax;
 
-    auto outdoor = pure<Reading>(-3);
-    static_assert(std::is_same_v<decltype(outdoor), Reading<int>>);
+    auto outdoor = pure<Id>(-3);
+    static_assert(std::is_same_v<decltype(outdoor), Id<int>>);
     assert(extract(outdoor) == -3);
+    assert(outdoor.extract() == -3);
 
     // Add the following examples here.
 }
 ```
 
-`Reading` uses [default storage](dev/storage.md) and defines `extract`.
-The [`WithMonad` mixin](type-system.md#concepts-and-mixins) supplies the
-methods used below.
+[`Id<A>`](type-system.md#instances-and-storage) holds exactly one value.
+Its [mixins](type-system.md#concepts-and-mixins) supply the methods used below.
 
-`pure<Reading>(x)` creates a reading that owns its value. `extract`
+`pure<Id>(x)` creates a reading that owns its value. `extract`
 returns a const reference to that value. If the result has to survive
 the reading, take a copy with `auto value = extract(outdoor)`. See
 [ownership and extract](value-system.md#ownership-and-extract).
@@ -65,8 +57,8 @@ name[0] = 'N';
 assert(std::get<1>(entry) == "north");
 ```
 
-Pass the same tuple directly to `pure<Reading>` to get a
-`Reading<Tuple<int, String>>`. FP++ copies the characters into a `String`.
+Pass the same tuple directly to `pure<Id>` to get an
+`Id<Tuple<int, String>>`. FP++ copies the characters into a `String`.
 For other [data pointers](value-system.md#data-pointers), including smart
 pointers, check for absence at the C++ interface and pass the value itself.
 
@@ -80,15 +72,15 @@ auto report = [](const String& state) { return "Sensor: " + state; };
 
 auto classifyReading = fmap(classify);
 auto status = classifyReading(outdoor);
-static_assert(std::is_same_v<decltype(status), Reading<String>>);
+static_assert(std::is_same_v<decltype(status), Id<String>>);
 assert(extract(status) == "freezing");
 
-auto indoor = pure<Reading>(19);
+auto indoor = pure<Id>(19);
 assert(extract(classifyReading(indoor)) == "above freezing");
 ```
 
 `fmap(classify)` saves the function for later. Giving it a reading runs
-the function on the value inside. The outer type stays `Reading`. The
+the function on the value inside. The outer type stays `Id`. The
 value type changes from `int` to `String` because FP++ normalises the
 returned C string when it constructs the result. The original reading
 is still available.
@@ -97,12 +89,12 @@ The same idea gives three useful operations with different inputs.
 
 | You have | Use | What you get here |
 | --- | --- | --- |
-| A value `-3` | `pure<Reading>(-3)` | `Reading<int>` |
-| A plain function and a value | `lift<Reading>(classify)(-3)` | `Reading<String>` |
-| A plain function and a reading | `fmap(classify)(outdoor)` | `Reading<String>` |
+| A value `-3` | `pure<Id>(-3)` | `Id<int>` |
+| A plain function and a value | `lift<Id>(classify)(-3)` | `Id<String>` |
+| A plain function and a reading | `fmap(classify)(outdoor)` | `Id<String>` |
 
 ```cpp
-auto classifyRaw = lift<Reading>(classify);
+auto classifyRaw = lift<Id>(classify);
 assert(extract(classifyRaw(-3)) == extract(status));
 ```
 
@@ -150,7 +142,7 @@ auto difference = [](int inside) {
 
 auto warmerBy = map2(difference)(indoor);
 assert(extract(warmerBy(outdoor)) == 22);
-assert(extract(warmerBy(pure<Reading>(5))) == 14);
+assert(extract(warmerBy(pure<Id>(5))) == 14);
 ```
 
 `difference` is **curried**. Calling `difference(19)` gives a function
@@ -193,24 +185,24 @@ Suppose we know a station's name and have a lookup function that already
 returns a reading. The next computation depends on the name.
 
 ```cpp
-auto station = pure<Reading>("roof");
+auto station = pure<Id>("roof");
 auto lookup = [](const String& name) {
-    return pure<Reading>(name == "roof" ? -3 : 19);
+    return pure<Id>(name == "roof" ? -3 : 19);
 };
 
 auto nested = fmap(lookup)(station);
-static_assert(std::is_same_v<decltype(nested), Reading<Reading<int>>>);
+static_assert(std::is_same_v<decltype(nested), Id<Id<int>>>);
 assert(extract(extract(nested)) == -3);
 
 auto temperature = flatMap(lookup)(station);
-static_assert(std::is_same_v<decltype(temperature), Reading<int>>);
+static_assert(std::is_same_v<decltype(temperature), Id<int>>);
 assert(extract(temperature) == -3);
 assert(extract(station.flatMap(lookup).map(classify)) == "freezing");
 ```
 
 `fmap` keeps the context around whatever the function returns. Use
 `flatMap` when the function already returns the desired context. The
-current implementation handles unary constructors such as `Reading`.
+current implementation handles unary constructors such as `Id`.
 
 ## Either
 
@@ -231,7 +223,7 @@ assert(is_right(success));
 assert(is_left(failure));
 ```
 
-This is **the same `describe`** we used for `Reading`. We can reuse it
+This is **the same `describe`** we used for `Id`. We can reuse it
 because `fmap` chooses the implementation when the argument arrives.
 On Right it runs the transformation. On Left it skips the function and
 preserves the diagnostic. The result type still reflects the change to

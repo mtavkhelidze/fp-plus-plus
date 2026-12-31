@@ -12,6 +12,7 @@
 
 #include <fp/core/applicative.h>
 #include <fp/core/apply.h>
+#include <fp/core/copointed.h>
 #include <fp/core/functor.h>
 #include <fp/core/pointed.h>
 

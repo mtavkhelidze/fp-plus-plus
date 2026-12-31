@@ -14,6 +14,8 @@
 - Challenge incorrect assumptions, including the user's. Cite the code
   or a reproducible example. State any uncertainty.
 - Discuss architectural decisions explicitly before implementing them.
+- Follow the [`Id` rule for defaults](docs/type-system.md#id-as-the-reference-for-defaults)
+  when implementing or reviewing typeclasses.
 - Check the working tree first. Keep edits within scope and preserve
   unrelated work, including staged changes.
 - Treat [tests](docs/dev/testing.md) as documentation. Show the expected

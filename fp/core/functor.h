@@ -13,7 +13,8 @@
 #include <fp/core/pointed.h>
 #include <fp/internal/meta/arrow.h>
 #include <fp/internal/meta/cast.h>
-#include <fp/kernel/traits/has_extract.h>
+#include <fp/kernel/ops/extract.h>
+#include <fp/kernel/traits/is_copointed.h>
 #include <fp/kernel/traits/is_pointed.h>
 
 #include <concepts>
@@ -26,20 +27,21 @@ template <template <typename...> typename F>
 struct Functor;
 
 template <template <typename...> typename F>
-    requires kernel::traits::IsPointed<F>
+    requires kernel::traits::IsPointed<F> && kernel::traits::IsCopointed<F>
 struct Functor<F> {
     // @sig: map :: (A -> B, F<A>) -> F<cast<B>>
     template <
       typename Fn,
       typename A,
       typename B = internal::meta::arrow::arrow_result<Fn, A>>
-        requires kernel::traits::HasExtract<F<A>> && requires(B&& b) {
+        requires requires(const F<A>& fa, B&& b) {
+            kernel::ops::extract(fa);
             {
                 Pointed<F>::pure(std::forward<B>(b))
             } -> std::same_as<F<internal::meta::cast<B>>>;
         }
     static auto map(const Fn& f, const F<A>& fa) {
-        return Pointed<F>::pure(std::invoke(f, F<A>::extract(fa)));
+        return Pointed<F>::pure(std::invoke(f, kernel::ops::extract(fa)));
     }
 };
 }  // namespace fp::core

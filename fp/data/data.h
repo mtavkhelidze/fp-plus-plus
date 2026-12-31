@@ -11,6 +11,7 @@
 #endif  //  __FP_INTERNAL_INCLUDES
 
 #include <fp/data/either.h>
+#include <fp/data/id.h>
 #include <fp/data/types.h>
 
 #endif  // __FP_DATA_DATA_H

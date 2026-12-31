@@ -29,6 +29,10 @@ struct EnableStorage {
     template <typename FB, typename T>
     friend constexpr auto put(T&& x) -> EnableStorage<FB>;
 
+    template <typename FB>
+    friend constexpr auto get(const EnableStorage<FB>& storage) noexcept
+      -> decltype(auto);
+
   protected:
     // @sig: EnableStorage :: T -> EnableStorage<F<A>>
     template <typename T>
@@ -45,6 +49,13 @@ struct EnableStorage {
 template <typename FA, typename T>
 constexpr auto put(T&& x) -> EnableStorage<FA> {
     return EnableStorage<FA>(std::in_place, std::forward<T>(x));
+}
+
+// @sig: get :: EnableStorage<F<A>> -> A
+template <typename FA>
+constexpr auto get(const EnableStorage<FA>& storage) noexcept
+  -> decltype(auto) {
+    return storage.get();
 }
 }  // namespace fp::internal::storage
 

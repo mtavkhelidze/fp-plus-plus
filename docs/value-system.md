@@ -360,9 +360,7 @@ the value type check.
 #include <type_traits>
 
 template <typename A>
-struct Reading : fp::internal::storage::EnableStorage<Reading<A>> {
-    static auto extract(const Reading& fa) -> const A& { return fa.get(); }
-};
+struct Reading : fp::internal::storage::EnableStorage<Reading<A>> {};
 
 int main() {
     std::string_view name = "north";

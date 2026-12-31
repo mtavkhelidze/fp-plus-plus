@@ -10,7 +10,7 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  //  __FP_INTERNAL_INCLUDES
 
-#include <fp/data/data.h>
+#include <fp/data/types.h>
 #include <fp/kernel/ops/as.h>
 
 namespace fp::kernel::ops {

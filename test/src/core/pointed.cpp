@@ -41,10 +41,8 @@ using namespace fp;
 using namespace fp::kernel::traits;
 using namespace fp::test;
 
-TEST(Core_Pointed, construction_needs_neither_extract_nor_map) {
+TEST(Core_Pointed, default_instance_uses_storage) {
     static_assert(is_pointed<Stored>);
-    static_assert(!has_extract<Stored<Unit>>);
-    static_assert(!is_functor<Stored>);
 
     auto fa = pure<Stored>("north");
     static_assert(std::is_same_v<decltype(fa), Stored<String>>);
@@ -57,8 +55,9 @@ TEST(Core_Pointed, requires_a_unary_instance) {
     static_assert(!is_pointed<Vector>);
 }
 
-TEST(Core_Pointed, custom_instance_owns_its_value) {
+TEST(Core_Pointed, custom_instance_needs_neither_extract_nor_map) {
     static_assert(is_pointed<Sample>);
+    static_assert(!is_copointed<Sample>);
     static_assert(!is_functor<Sample>);
 
     auto fa = pure<Sample>(42);

@@ -12,8 +12,9 @@
 owns a private `Backend<A>`. A data type can use this facility with its own
 constructor and accessors, independently of any typeclass.
 The default [`Pointed<F>`](../../fp/core/pointed.h) constructs an aggregate
-with `EnableStorage<F<A>>` as its first base. `Reading` adds `extract`
-separately so the example can inspect the stored value.
+with `EnableStorage<F<A>>` as its first base. The default
+[`Copointed<F>`](../../fp/core/copointed.h) requires `IsPointed<F>`
+and reads the stored value through `storage::get`.
 
 The addresses below show which copies share storage.
 
@@ -25,10 +26,7 @@ The addresses below show which copies share storage.
 #include <utility>
 
 template <typename A>
-struct Reading : fp::internal::storage::EnableStorage<Reading<A>>,
-                 fp::kernel::mixins::WithFunctor<Reading<A>> {
-    static auto extract(const Reading& fa) -> const A& { return fa.get(); }
-};
+struct Reading : fp::internal::storage::EnableStorage<Reading<A>> {};
 
 struct User {
     fp::String name;
@@ -129,12 +127,12 @@ assert(fp::extract(shared)[0] == 42);
 
 Mapping and copying have different costs. The
 [generic functor](../../fp/core/functor.h) stores the arrow result in a
-fresh reading. Even `map(identity)` on this reading copies the vector's
+fresh reading. Even `fmap(identity)` on this reading copies the vector's
 elements. FP++ uses the [STL collection aliases](../value-system.md#types-and-stl-interoperability),
 so an independently stored vector needs its own buffer for its elements.
 
 ```cpp
-auto mapped = transferred.map(fp::identity);
+auto mapped = fp::fmap(fp::identity)(transferred);
 assert(fp::extract(mapped) == fp::extract(transferred));
 assert(&fp::extract(mapped) != &fp::extract(transferred));
 ```

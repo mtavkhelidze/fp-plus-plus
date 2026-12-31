@@ -67,7 +67,7 @@ int main() {
     static_assert(!traits::is_applicative<Sample>);
     static_assert(traits::has_map<Sample<int>>);
     static_assert(!traits::is_pointed<Sample>);
-    static_assert(!traits::has_extract<Sample<int>>);
+    static_assert(!traits::is_copointed<Sample>);
 
     Sample<int> input{-3};
     auto classify = [](int c) { return c <= 0 ? "freezing" : "warm"; };
@@ -163,12 +163,12 @@ concept HasDuplicateInstance = has_duplicate_instance<F>;
 
 template <template <typename> typename F>
 inline constexpr bool is_comonad = fp::kernel::traits::is_functor<F>
-                               && fp::kernel::traits::has_extract<F<fp::Unit>>
+                               && fp::kernel::traits::is_copointed<F>
                                && has_duplicate_instance<F>;
 
 template <template <typename> typename F>
 concept IsComonad = fp::kernel::traits::IsFunctor<F>
-                 && fp::kernel::traits::HasExtract<F<fp::Unit>>
+                 && fp::kernel::traits::IsCopointed<F>
                  && HasDuplicateInstance<F>;
 
 // @sig: duplicate :: Comonad F => F<A> -> F<F<A>>
@@ -206,9 +206,7 @@ struct WithComonad {
 template <typename A>
 struct Reading : fp::internal::storage::EnableStorage<Reading<A>>,
                  fp::kernel::mixins::WithFunctor<Reading<A>>,
-                 WithComonad<Reading<A>> {
-    static auto extract(const Reading& fa) -> const A& { return fa.get(); }
-};
+                 WithComonad<Reading<A>> {};
 
 template <typename FA>
 inline constexpr bool has_duplicate = requires(const FA& fa) {
@@ -287,9 +285,14 @@ and derivatives. Skip steps that add no behaviour.
 storage. A custom `pure` receives the original argument. Use `fp::pack`
 to produce the value of type `fp::cast<T>`.
 
+For [`Copointed`](../../fp/core/copointed.h), return a `const A&` to a
+value owned by the context. The [custom instance](../../test/src/core/copointed.cpp)
+reads a field directly. Add [`WithCopointed`](../../fp/kernel/mixins/with_copointed.h)
+to offer `fa.extract()` alongside `fp::extract(fa)`.
+
 | Piece | Home | Verification |
 | --- | --- | --- |
-| Typeclass and default behaviour | [core](../../fp/core) | Test the public primitive and its laws. |
+| Typeclass and default behaviour | [core](../../fp/core) | Test the public primitive and its laws with [`Id`](../type-system.md#id-as-the-reference-for-defaults). |
 | Concrete type and instance | [data](../../fp/data) | Check type changes and each branch. |
 | Constructor and method concepts | [kernel/traits](../../fp/kernel/traits) | Include positive and negative witnesses. |
 | Primitive and derivative free operations | [kernel/ops](../../fp/kernel/ops) | Check argument order, partial application and returned types. |

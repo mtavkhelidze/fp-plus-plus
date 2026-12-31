@@ -9,10 +9,12 @@ target_compile_options(rapidcheck INTERFACE -Wno-deprecated-declarations)
 set(TEST_SRC
     src/core/applicative.cpp
     src/core/apply.cpp
+    src/core/copointed.cpp
     src/core/functor.cpp
     src/core/monad.cpp
     src/core/pointed.cpp
     src/data/either.cpp
+    src/data/id.cpp
     src/data/types.cpp
     src/internal/meta/accept.cpp
     src/internal/meta/applied.cpp
@@ -33,6 +35,8 @@ set(TEST_SRC
     src/internal/storage/stack_storage.cpp
     src/kernel/ctor/string.cpp
     src/kernel/mixins/with_apply.cpp
+    src/kernel/mixins/with_copointed.cpp
+    src/kernel/mixins/with_flat_map.cpp
     src/kernel/mixins/with_functor.cpp
     src/kernel/mixins/with_monad.cpp
     src/kernel/ops/always.cpp

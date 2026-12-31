@@ -11,23 +11,16 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/kernel/mixins/with_apply.h>
+#include <fp/kernel/mixins/with_flat_map.h>
 #include <fp/kernel/mixins/with_functor.h>
-#include <fp/kernel/ops/flatMap.h>
 
 namespace fp::kernel::mixins::monad {
 
 template <typename FA>
 struct WithMonad
-    : fp::kernel::mixins::functor::WithFunctor<FA>
-    , fp::kernel::mixins::apply::WithApply<FA> {
-    // @sig: F<A>.flatMap :: (A -> F<B>) -> F<B>
-    template <typename Fn>
-    auto flatMap(Fn&& f) const -> decltype(auto) {
-        return kernel::ops::flatMap(std::forward<Fn>(f))(
-          static_cast<FA const&>(*this)
-        );
-    }
-};
+    : functor::WithFunctor<FA>
+    , apply::WithApply<FA>
+    , flat_map::WithFlatMap<FA> {};
 
 }  // namespace fp::kernel::mixins::monad
 

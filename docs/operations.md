@@ -28,14 +28,14 @@ The signatures follow the `@sig` annotations in
 [`fp::syntax`](#operators) for operators.
 
 - `name ::` introduces the signature. `A`, `B` and `C` stand for types.
-  `F` is a type constructor and `F<A>` is a type such as `Sample<int>`.
+  `F` is a type constructor and `F<A>` is a type such as `Id<int>`.
 - `Functor F =>` requires a [Functor instance](type-system.md#hierarchy) for `F`.
 - `A -> B -> C` reads as `A -> (B -> C)`. A curried function takes one
   argument and returns a function waiting for the next. Parentheses in
   `(A -> B) -> C` mean the first argument is itself a function.
 - Where an operation stores a result of type `B`, the stored type may be
   `cast<B>`. For example, mapping a function returning `const char*` can
-  produce `Sample<String>`.
+  produce `Id<String>`.
 
 The public header exposes no `curry`, `flatten`, `fish` or `>>=`.
 Use nested lambdas for curried functions and `flatMap` for sequencing.
@@ -53,13 +53,6 @@ Insert the remaining C++ examples in order inside `main`.
 #include <tuple>
 #include <type_traits>
 
-template <typename A>
-struct Sample
-    : fp::internal::storage::EnableStorage<Sample<A>>
-    , fp::kernel::mixins::WithMonad<Sample<A>> {
-    static auto extract(const Sample& fa) -> const A& { return fa.get(); }
-};
-
 int main() {
     using namespace fp;
     using namespace fp::syntax;
@@ -69,8 +62,8 @@ int main() {
     const auto sub = [](int a) {
         return [a](int b) { return a - b; };
     };
-    const auto x = pure<Sample>(10);
-    const auto y = pure<Sample>(3);
+    const auto x = pure<Id>(10);
+    const auto y = pure<Id>(3);
 
     // Insert examples here.
 }
@@ -145,7 +138,7 @@ See the tests for [always](../test/src/kernel/ops/always.cpp),
 ```text
 unit    :: () -> Unit
 pure    :: (Pointed F, CanPack T) => T -> F<cast<T>>
-extract :: HasExtract F<A> => F<A> -> A
+extract :: Copointed F => F<A> -> A
 lift    :: Pointed F => (A -> B) -> A -> F<cast<B>>
 ```
 
@@ -161,20 +154,24 @@ It checks that `Pointed<F>::pure(x)` returns exactly `F<cast<T>>`.
 that passes the result of `f` to `pure<F>`.
 
 ```cpp
-auto text = pure<Sample>("ready");
-static_assert(std::is_same_v<decltype(text), Sample<String>>);
+auto text = pure<Id>("ready");
+static_assert(std::is_same_v<decltype(text), Id<String>>);
 assert(extract(text) == "ready");
-assert(extract(pure<Sample>(unit())) == unit());
+assert(&text.extract() == &extract(text));
+assert(extract(pure<Id>(unit())) == unit());
 
-const auto measure = lift<Sample>(twice);
+const auto measure = lift<Id>(twice);
 assert(extract(measure(10)) == 20);
 ```
 
-[`extract`](../fp/kernel/ops/extract.h) requires `HasExtract` and returns
-`const A&` for `Sample<A>`. See [ownership and extract](value-system.md#ownership-and-extract)
-for the lifetime of that reference.
+[`extract(fa)`](../fp/kernel/ops/extract.h) requires `IsCopointed<F>` and
+checks that the instance returns exactly `const A&` for `F<A>`.
+[`WithCopointed`](../fp/kernel/mixins/with_copointed.h) adds `fa.extract()`.
+See [ownership and extract](value-system.md#ownership-and-extract) for the
+lifetime of that reference.
 
-See the [construction tests](../test/src/kernel/ops/pure.cpp) and
+See the [construction](../test/src/kernel/ops/pure.cpp),
+[extraction](../test/src/kernel/ops/extract.cpp) and
 [lifting tests](../test/src/kernel/ops/lift.cpp).
 
 ## Mapping
@@ -192,9 +189,9 @@ function as an rvalue. Its result must be [packable](meta-tools.md#packing).
 `fmap(f)(fa)` and `fa.map(f)` use the same [instance](type-system.md#instances-and-storage).
 
 ```cpp
-const auto doubleSample = fmap(twice);
-assert(extract(doubleSample(x)) == 20);
-assert(extract(doubleSample(y)) == 6);
+const auto doubleValue = fmap(twice);
+assert(extract(doubleValue(x)) == 20);
+assert(extract(doubleValue(y)) == 6);
 assert(extract(x.map(twice)) == 20);
 assert(extract((fmap(twice) | fmap(inc)) &= x) == 21);
 ```
@@ -218,7 +215,7 @@ returning a C string therefore contributes a `String`.
 
 ```cpp
 auto tagged = fproduct([](int) { return "indoor"; })(x);
-static_assert(std::is_same_v<decltype(tagged), Sample<Tuple<int, String>>>);
+static_assert(std::is_same_v<decltype(tagged), Id<Tuple<int, String>>>);
 assert(std::get<1>(extract(tagged)) == "indoor");
 ```
 
@@ -242,7 +239,7 @@ before  :: Apply F => F<A> -> F<B> -> F<A>
 In `fa.ap(ff)`, the value is the receiver.
 
 ```cpp
-const auto wrapped = pure<Sample>(twice);
+const auto wrapped = pure<Id>(twice);
 assert(extract(ap(wrapped)(x)) == 20);
 assert(extract(x.ap(wrapped)) == 20);
 ```
@@ -297,11 +294,11 @@ When `f` returns `F<B>`, [`flatMap(f)(fa)`](../fp/kernel/ops/flatMap.h)
 returns `F<B>`. Mapping the same function yields `F<F<B>>`.
 
 ```cpp
-const auto label = [](int n) { return pure<Sample>(std::to_string(n)); };
+const auto label = [](int n) { return pure<Id>(std::to_string(n)); };
 auto nested = fmap(label)(x);
 auto single = flatMap(label)(x);
-static_assert(std::is_same_v<decltype(nested), Sample<Sample<String>>>);
-static_assert(std::is_same_v<decltype(single), Sample<String>>);
+static_assert(std::is_same_v<decltype(nested), Id<Id<String>>>);
+static_assert(std::is_same_v<decltype(single), Id<String>>);
 assert(extract(single) == "10");
 assert(extract(y.flatMap(label)) == "3");
 ```
@@ -310,7 +307,7 @@ The free call checks `IsApplicative<F>` and
 [`IsKleisliArrow<F, Fn, A>`](meta-tools.md#kleisli) for unary `F`.
 
 [Monad laws](type-system.md#laws) · [Free calls](../test/src/kernel/ops/flatMap.cpp) ·
-[Methods](../test/src/kernel/mixins/with_monad.cpp)
+[Methods](../test/src/kernel/mixins/with_flat_map.cpp)
 
 ## Either
 

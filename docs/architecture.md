@@ -23,16 +23,16 @@ flowchart TD
     derived["as(b)(fa)"] --> op
     op -->|"checks"| checks["Instance, const invocation, packable result"]
     op -->|"dispatches to"| tc["Functor&lt;F&gt;::map(f, fa)"]
-    tc --> generic["Default unary implementation"]
-    tc --> specific["Either specialization"]
-    generic --> result["Choose result type with cast"]
-    specific --> result
-    result --> make["Construct the result"]
-    make --> lift["Construct with Pointed"]
+    tc --> generic["Default · Id"]
+    tc --> specific["Either specialisation"]
+    generic --> read["Read with Copointed"] --> lift["Construct with Pointed"]
     lift --> storage["EnableStorage stores it in the selected backend"]
+    specific --> left["Left · preserve the error"]
+    specific --> right["Right · map the value"]
 ```
 
-The default instance requires `extract` and `pure`. A
+The [default instance](type-system.md#id-as-the-reference-for-defaults)
+requires `extract` and `pure`. A
 [custom instance](dev/typeclass-howto.md#supply-custom-behaviour) can
 provide its own construction and storage. Each instance declares its own
 prerequisites and relies on `fmap` to validate the arguments.
@@ -46,12 +46,13 @@ prerequisites and relies on `fmap` to validate the arguments.
 | [`CanPack<T>`](../fp/internal/meta/packing.h) | Check whether this argument can construct the result. |
 | [`pack(x)`](../fp/internal/pack.h) | Produce a value of that type. |
 | [`Pointed<F>`](../fp/core/pointed.h) | Lift a value into `F<cast<T>>`. |
+| [`Copointed<F>`](../fp/core/copointed.h) | Read the guaranteed value of `F<A>` as `const A&`. |
 | [`EnableStorage<FA>`](../fp/internal/storage/enable_storage.h) | Own one private `Backend<A>`. |
 | [`Backend<A>`](../fp/internal/storage/backend.h) | Select the storage class for `A` at compile time. |
 | [`StorageStack` and `StorageBox`](dev/storage.md) | Own the value and implement copying and access. |
 
 For example, `cast<const char*>` is `String`, `pack("north")` produces
-a `String`, and `pure<Reading>("north")` produces a `Reading<String>`.
+a `String`, and `pure<Id>("north")` produces an `Id<String>`.
 The caller can pass the literal directly. For an existing `String`,
 the library can construct the stored value directly from the argument.
 The [move-only example](meta-tools.md#accepting-an-input) follows the
@@ -63,35 +64,35 @@ Take the [README program](../README.md#one-computation-three-ways) and stop
 after the first transformation.
 
 ```cpp
-auto reading = fp::pure<Reading>(-3);
+auto reading = fp::pure<fp::Id>(-3);
 auto classify = [](int c) { return c <= 0 ? "freezing" : "above freezing"; };
 
 auto status = reading.map(classify);
-static_assert(std::is_same_v<decltype(status), Reading<fp::String>>);
+static_assert(std::is_same_v<decltype(status), fp::Id<fp::String>>);
 ```
 
-1. **Choose the input type.** [`pure<Reading>`](../fp/kernel/ops/pure.h) deduces
-   `int`, computes `cast<int>` and calls `Pointed<Reading>::pure`.
+1. **Choose the input type.** [`pure<Id>`](../fp/kernel/ops/pure.h) deduces
+   `int`, computes `cast<int>` and calls `Pointed<Id>::pure`.
    `Backend<int>` selects inline storage.
 2. **Enter through the method.**
    [`WithFunctor`](../fp/kernel/mixins/with_functor.h) obtains a
-   `const Reading<int>&` and delegates to `fmap(classify)(reading)`. Calling the
+   `const Id<int>&` and delegates to `fmap(classify)(reading)`. Calling the
    free operation directly starts at the next step.
 3. **Check the operation.** [`fmap`](../fp/kernel/ops/fmap.h) checks that
    the captured `classify` can be called as a const lvalue with `const int&`,
-   that its result can be packed and that `Reading` supports the call.
+   that its result can be packed and that `Id` supports the call.
 4. **Dispatch.**
-   [`Functor<Reading>::map(classify, reading)`](../fp/core/functor.h)
+   [`Functor<Id>::map(classify, reading)`](../fp/core/functor.h)
    receives both arguments by const reference. It extracts the stored `int`
    and invokes `classify` without copying the function.
 5. **Choose the output type.** The exact C++ result is `const char*`.
    `cast<const char*>` gives `String`. This step creates no string.
-6. **Construct the output.** `Pointed<Reading>::pure` receives the
+6. **Construct the output.** `Pointed<Id>::pure` receives the
    character pointer. `pack` copies its characters into a `String`.
    `StorageBox` shares the stored string across copies of the reading.
 
 Steps 3 and 5 describe compile-time decisions. Invocation and construction do
-real work when the expression runs. The input remains a `Reading<int>`.
+real work when the expression runs. The input remains an `Id<int>`.
 
 ### Where the pieces meet
 
@@ -103,7 +104,7 @@ Free functions connect the type checks to the selected implementation.
 | [`fmap(f)(fa)`](../fp/kernel/ops/fmap.h)       | Identifies the value type and checks the arrow and functor.                   | The instance maps, selects the result type and constructs it.            |
 | [`ap(ff)(fa)`](../fp/kernel/ops/ap.h)          | Checks the wrapped function against the value type and verifies the call.     | `Apply<F>::ap` combines the contexts according to their semantics.       |
 | [`flatMap(f)(fa)`](../fp/kernel/ops/flatMap.h) | Checks the unary constructor and the [Kleisli arrow](meta-tools.md#kleisli).  | `Monad<F>::flatMap` returns the context produced by the function.        |
-| [`extract(fa)`](../fp/kernel/ops/extract.h)    | Checks the extraction contract.                                               | Returns `const A&` to the stored value.                                  |
+| [`extract(fa)`](../fp/kernel/ops/extract.h)    | Checks `IsCopointed<F>`, the value type and the exact result `const A&`.       | `Copointed<F>::extract` reads the stored value.                          |
 
 See [typeclass requirements](type-system.md#hierarchy) and
 [derived operations](operations.md#applying-and-combining).
@@ -111,7 +112,7 @@ See [typeclass requirements](type-system.md#hierarchy) and
 ## Mixins and the cost of method syntax
 
 [Method mixins](type-system.md#concepts-and-mixins) use the curiously
-recurring template pattern (CRTP). `WithFunctor<Reading<A>>` knows its
+recurring template pattern (CRTP). `WithFunctor<Id<A>>` knows its
 derived type at compile time. Its `.map(f)` method reduces to
 
 ```cpp

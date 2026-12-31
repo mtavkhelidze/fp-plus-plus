@@ -20,22 +20,12 @@
 namespace fp::kernel::traits {
 
 namespace __internal {
-    template <typename FA, bool = internal::meta::applied::is_unary_applied<FA>>
-    struct flat_map_witness {};
-
     template <typename FA>
-    struct flat_map_witness<FA, true> {
-        using A = internal::meta::applied::type_arg<FA>;
-
-        // @sig: operator() :: A -> FA
-        auto operator()(const A&) const -> FA;
-    };
+    using flat_map_witness =
+      FA (*)(const internal::meta::applied::type_arg<FA>&);
 
     template <template <typename> typename F>
-    struct unit_to_string {
-        // @sig: operator() :: Unit -> F<String>
-        auto operator()(data::Unit) const -> F<data::String>;
-    };
+    using unit_to_string = F<data::String> (*)(data::Unit);
 
     template <template <typename> typename F>
     inline constexpr bool __has_flat_map_instance =
