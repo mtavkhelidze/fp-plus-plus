@@ -14,7 +14,7 @@
 #include <fp/internal/meta/cast.h>
 #include <fp/internal/meta/packing.h>
 #include <fp/internal/pack.h>
-#include <fp/internal/storage/backend.h>
+#include <fp/internal/storage/enable_storage.h>
 
 #include <concepts>
 #include <utility>
@@ -22,15 +22,9 @@
 namespace fp::kernel::mixins::pure {
 template <typename FA>
     requires internal::meta::IsFPValue<internal::meta::applied::type_arg<FA>>
-class WithPure {
+struct WithPure : internal::storage::EnableStorage<FA> {
     using A = internal::meta::applied::type_arg<FA>;
-    using Storage = internal::storage::Backend<A>;
-
-    Storage storage;
-
-    template <typename T>
-    explicit constexpr WithPure(std::in_place_t /*unused*/, T&& value)
-        : storage(Storage::put(std::forward<T>(value))) {}
+    using internal::storage::EnableStorage<FA>::EnableStorage;
 
   public:
     // @sig: pure :: (CanPack T, IsFPValue A) => T -> F<A>
@@ -50,7 +44,7 @@ class WithPure {
 
     // @sig: extract :: F<A> -> A
     static constexpr auto extract(const FA& fa) -> const A& {
-        return static_cast<const WithPure&>(fa).storage.get();
+        return static_cast<const WithPure&>(fa).get();
     }
 };
 }  // namespace fp::kernel::mixins::pure

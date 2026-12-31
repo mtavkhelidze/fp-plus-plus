@@ -25,11 +25,14 @@ a typeclass, a specialisation or an instance method.
 | `Fn`, `Gn`, `Hn` | Callable types | `Fn&& f` |
 | `FFn`, `FGn`, `GFn` | Contexts containing functions | `FFn` stands for `F<Fn>` |
 
+In `F<A>`, call `A` the **value type** and an instance of `A` a **value**.
 Use lowercase for corresponding values, e.g. `a`, `fa`, `f` and `ff`.
 Use `L` and `R` for the two branches of `Either<L, R>`.
 
 - Typeclasses take PascalCase nouns, as in `Functor<F>` and `Monad<F>`.
-- Mixins take the applied type, as in `WithFunctor<FA>`.
+- Use `With...` for typeclass mixins, e.g. `WithFunctor<FA>`.
+- Use `Enable...` for optional implementation facilities. Keep
+  [`EnableStorage<FA>`](storage.md) with the backends in `fp::internal::storage`.
 - Boolean traits use snake_case. Use `is_` for properties such as
   `is_fp_value<A>` and `can_` for capabilities such as `can_pack<T>`.
 - `IsFunctor<F>` describes a constructor. `HasMap<FA>` checks an instance
@@ -51,7 +54,7 @@ Use `L` and `R` for the two branches of `Either<L, R>`.
 | `fp::kernel::ctor` | Value constructors | [string.h](../../fp/kernel/ctor/string.h) |
 | `fp::kernel::ops` | Free operations | [fmap.h](../../fp/kernel/ops/fmap.h) |
 | `fp::kernel::traits` | Capability checks | [is_functor.h](../../fp/kernel/traits/is_functor.h) |
-| `fp::kernel::mixins` | Instance methods and storage support | [with_functor.h](../../fp/kernel/mixins/with_functor.h) |
+| `fp::kernel::mixins` | Typeclass mixins | [with_functor.h](../../fp/kernel/mixins/with_functor.h) |
 | `fp::syntax` | Opt-in operators | [pipe_op.h](../../fp/syntax/pipe_op.h) |
 | `fp::internal::meta` | Compile-time type machinery | [meta.h](../../fp/internal/meta/meta.h) |
 | `fp::internal::meta::pointer` | Data and smart pointer recognition | [pointer.h](../../fp/internal/meta/pointer.h) |

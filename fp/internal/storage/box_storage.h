@@ -15,7 +15,8 @@
 
 namespace fp::internal::storage {
 template <typename A>
-class StorageBox {
+struct StorageBox {
+  private:
     std::shared_ptr<const A> value;
 
     explicit StorageBox(std::shared_ptr<const A> x) noexcept

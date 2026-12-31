@@ -74,14 +74,14 @@ to support `fmap`, `ap` and `map2` without `pure`, `extract` or FP++ storage.
 - `pure<F>(a)` needs only `HasPure`. `IsApplicative<F>` requires both
   `IsApply<F>` and `IsWithPure<F>`.
 - Optional [method mixins](architecture.md#mixins-and-the-cost-of-method-syntax)
-  delegate to free functions. Add `WithPure` separately for storage.
+  delegate to free functions.
 
 | Mixin for `F<A>` | Supplies |
 | --- | --- |
 | [`WithFunctor`](../fp/kernel/mixins/with_functor.h) | `.map`, plus `.as`, `.discard`, `.fproduct` |
 | [`WithApply`](../fp/kernel/mixins/with_apply.h) | `.ap`, plus `.map2`, `.product`, `.zip`, `.zipWith`, `.andThen`, `.before` |
 | [`WithMonad`](../fp/kernel/mixins/with_monad.h) | Both method families above, plus `.flatMap` |
-| [`WithPure`](../fp/kernel/mixins/with_pure.h) | [Default storage](dev/storage.md), static `pure` and `extract` |
+| [`WithPure`](../fp/kernel/mixins/with_pure.h) | Static `pure` and `extract` using [default storage](dev/storage.md) |
 
 ## Laws
 

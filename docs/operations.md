@@ -332,7 +332,7 @@ assert(is_right(ok) && ok.is_right());
 assert(is_left(bad) && bad.is_left());
 ```
 
-Both branch types must be valid payloads, including the inactive one.
+Both branches need valid FP++ value types, including the inactive branch.
 For example, `right<int*>(42)` fails because the error type is a
 [data pointer](value-system.md#data-pointers).
 The factories forward the original argument to the explicitly typed

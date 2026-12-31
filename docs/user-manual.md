@@ -86,7 +86,7 @@ assert(extract(classifyReading(indoor)) == "above freezing");
 
 `fmap(classify)` saves the function for later. Giving it a reading runs
 the function on the value inside. The outer type stays `Reading`. The
-payload changes from `int` to `String` because FP++ normalises the
+value type changes from `int` to `String` because FP++ normalises the
 returned C string when it constructs the result. The original reading
 is still available.
 
@@ -247,7 +247,7 @@ the successful branch.
 The free factories infer the active branch type with `cast`. For example,
 given `int xs[3]`, `right<String>(xs)` produces an
 `Either<String, Array<int, 3>>`. The static factories use the same
-[packing rules](value-system.md#choosing-a-payload) for the specified type.
+[packing rules](value-system.md#choosing-a-value-type) for the specified type.
 
 ### Consume both branches with `fold`
 

@@ -18,10 +18,10 @@ using namespace fp::test;
 namespace {
 template <typename A>
 struct PureOnly {
-    A payload;
+    A value;
 
     // @sig: pure :: A -> PureOnly<A>
-    static auto pure(A value) -> PureOnly { return {std::move(value)}; }
+    static auto pure(A a) -> PureOnly { return {std::move(a)}; }
 };
 }  // namespace
 
@@ -33,7 +33,7 @@ TEST(Kernel_Mixins_WithPure, construction_and_extraction_are_independent) {
     static_assert(!has_extract<PureOnly<int>>);
 }
 
-TEST(Kernel_Mixins_WithPure, invalid_payloads_fail_the_capability_check) {
+TEST(Kernel_Mixins_WithPure, invalid_value_types_fail_the_capability_check) {
     static_assert(!has_pure<StructWithPure<const int>, int>);
     static_assert(!has_extract<StructWithPure<const int>>);
     static_assert(!has_pure<StructWithPure<int&>, int&>);
@@ -54,7 +54,7 @@ TEST(Kernel_Mixins_WithPure, accepts_only_implicit_conversions) {
     EXPECT_EQ(extract(fa), 42.0);
 }
 
-TEST(Kernel_Mixins_WithPure, lifting_uses_the_requested_payload) {
+TEST(Kernel_Mixins_WithPure, lifting_uses_the_requested_value_type) {
     using Entry = Pair<int, String>;
     using Reading = StructWithPure<Entry>;
     static_assert(!has_pure<Reading, Pair<int, std::nullptr_t>>);
@@ -63,15 +63,4 @@ TEST(Kernel_Mixins_WithPure, lifting_uses_the_requested_payload) {
     static_assert(std::is_same_v<decltype(fa), Reading>);
     static_assert(std::is_same_v<decltype(extract(fa)), const Entry&>);
     EXPECT_EQ(extract(fa), (Entry{42, ""}));
-}
-
-TEST(Kernel_Mixins_WithPure, copying_follows_the_selected_backend) {
-    auto count = StructWithPure<int>::pure(42);
-    auto other = count;
-    EXPECT_EQ(extract(other), extract(count));
-    EXPECT_NE(&extract(other), &extract(count));
-
-    auto text = StructWithPure<String>::pure("shared");
-    auto copy = text;
-    EXPECT_EQ(&extract(copy), &extract(text));
 }

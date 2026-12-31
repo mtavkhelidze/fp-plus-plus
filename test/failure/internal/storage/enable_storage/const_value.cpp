@@ -5,6 +5,6 @@
 #include <fp/fp.h>
 
 template <typename A>
-struct Reading : fp::kernel::mixins::WithPure<Reading<A>> {};
+struct Reading : fp::internal::storage::EnableStorage<Reading<A>> {};
 
 template struct Reading<const int>;  // @fail-note IsFPValue

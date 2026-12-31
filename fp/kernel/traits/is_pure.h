@@ -20,12 +20,12 @@
 namespace fp::kernel::traits {
 namespace __internal {
     template <typename FA>
-    using __payload = internal::meta::applied::
+    using __value_type = internal::meta::applied::
       type_arg<FA, internal::meta::applied::applied_arity<FA>>;
 
     template <typename FA>
     inline constexpr bool __has_extract = requires(const FA& fa) {
-        { FA::extract(fa) } -> std::same_as<const __payload<FA>&>;
+        { FA::extract(fa) } -> std::same_as<const __value_type<FA>&>;
     };
 
     template <typename FA, typename T>
@@ -34,25 +34,25 @@ namespace __internal {
     };
 }  // namespace __internal
 
-// Check the payload before instantiating a context that cannot store it.
+// Check the value type before instantiating the context.
 template <typename FA>
 inline constexpr bool has_extract = requires {
-    requires internal::meta::IsFPValue<__internal::__payload<FA>>
+    requires internal::meta::IsFPValue<__internal::__value_type<FA>>
                && __internal::__has_extract<FA>;
 };
 
 template <typename FA>
-concept HasExtract = internal::meta::IsFPValue<__internal::__payload<FA>>
+concept HasExtract = internal::meta::IsFPValue<__internal::__value_type<FA>>
                   && __internal::__has_extract<FA>;
 
-template <typename FA, typename T = __internal::__payload<FA>>
+template <typename FA, typename T = __internal::__value_type<FA>>
 inline constexpr bool has_pure = requires {
-    requires internal::meta::IsFPValue<__internal::__payload<FA>>
+    requires internal::meta::IsFPValue<__internal::__value_type<FA>>
                && __internal::__has_pure<FA, T>;
 };
 
-template <typename FA, typename T = __internal::__payload<FA>>
-concept HasPure = internal::meta::IsFPValue<__internal::__payload<FA>>
+template <typename FA, typename T = __internal::__value_type<FA>>
+concept HasPure = internal::meta::IsFPValue<__internal::__value_type<FA>>
                && __internal::__has_pure<FA, T>;
 
 template <template <typename...> typename F>

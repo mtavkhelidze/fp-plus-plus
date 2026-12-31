@@ -8,8 +8,13 @@
 
 [Development](README.md) · [Ownership and extract](../value-system.md#ownership-and-extract)
 
-`WithPure` selects a backend per payload type. The addresses below show
-which copies share storage.
+[`fp::internal::storage::EnableStorage<FA>`](../../fp/internal/storage/enable_storage.h)
+owns a private `Backend<A>`. A data type can use this facility with its own
+constructor and accessors, independently of any typeclass.
+[`WithPure<FA>`](../../fp/kernel/mixins/with_pure.h) inherits it and adds
+static `pure` and `extract`.
+
+The addresses below show which copies share storage.
 
 ```cpp
 #include <fp/fp.h>
@@ -44,10 +49,10 @@ The remaining examples fit inside `main` above.
 
 ## How Backend selects storage
 
-The free [`pure<F>(x)`](../../fp/kernel/ops/pure.h) infers the payload
+The free [`pure<F>(x)`](../../fp/kernel/ops/pure.h) infers the value type
 `A` with [`cast<T>`](../value-system.md#cast-reference). An explicit call
-to `F<A>::pure(x)` supplies `A` directly. In both cases
-[`WithPure`](../../fp/kernel/mixins/with_pure.h) lifts the value into `F<A>`.
+to `F<A>::pure(x)` supplies `A` directly. In both cases `WithPure`
+forwards or packs the input before passing it to `EnableStorage`.
 
 Dotted arrows show compile-time decisions. Solid arrows follow the value.
 
@@ -60,7 +65,7 @@ flowchart TD
     free --> mixin["WithPure"]
     explicit --> mixin
     mixin --> convert["Forward or pack the input"]
-    convert --> put["Call the selected backend's put"]
+    convert --> put["EnableStorage calls Backend&lt;A&gt;::put"]
     backend -. Yes .-> inline["StorageStack"]
     backend -. No .-> boxed["StorageBox"]
     put --> inline --> member[("Inline A")]
@@ -68,22 +73,22 @@ flowchart TD
 ```
 
 [`Backend<A>`](../../fp/internal/storage/backend.h) selects one class using
-`std::is_fundamental_v<A>`. `WithPure` holds a single private member of
-that type. Only the selected `put` runs. The call needs no virtual dispatch.
+`std::is_fundamental_v<A>`. Only the selected `put` runs. The call
+needs no virtual dispatch.
 
-| Payload `A` | Backend | Stored member | Copy behaviour |
+| Value type `A` | Backend | Stored member | Copy behaviour |
 | --- | --- | --- | --- |
 | Fundamental, such as `int`, `double` or `bool` | [`StorageStack`](../../fp/internal/storage/stack_storage.h) | `A` | Copies the value |
 | Non-fundamental, such as `String`, `Array<int, 3>`, `Unit` or `User` | [`StorageBox`](../../fp/internal/storage/box_storage.h) | `std::shared_ptr<const A>` | Shares the stored value |
 
 `StorageStack` keeps `A` inline even if the enclosing container lives on
-the heap. `StorageBox` constructs a fresh payload with
+the heap. `StorageBox` constructs a new value with
 `std::make_shared<const A>`. A vector or string may allocate its own buffer
 in addition to the storage for the object.
 
 Both classes provide the same two operations. `put` constructs storage
-for one payload. `get` returns a const reference to that payload.
-Only `WithPure` needs to know the enclosing type `F<A>`.
+for one value. `get` returns a const reference to it.
+`EnableStorage` exposes `get()` to derived types as a protected member.
 
 Neither backend has an empty state. An empty string and a zero-length
 array are both valid values. Moving an inline fundamental value copies
@@ -95,13 +100,13 @@ in a variant. Each branch uses `WithPure<EitherValue<T>>`, so copying an
 `Either` follows the storage policy of the active branch. Use
 [`fold`](../user-manual.md#either) to inspect it.
 
-## Constructing a fresh payload
+## Constructing a value in place
 
-The [value system](../value-system.md) defines how inputs become payloads.
+The [value system](../value-system.md) defines how inputs become FP++ values.
 `WithPure` checks that the result of [`pack::forward`](../meta-tools.md#forwarding)
-converts implicitly to the requested payload.
+converts implicitly to the requested value type.
 [Volatile inputs](../value-system.md#volatile-inputs) require a snapshot
-first. Storage constructs the payload directly, so an implicit constructor
+first. Storage constructs the value directly, so an implicit constructor
 can build even an immovable type in place.
 
 ```cpp
@@ -156,9 +161,11 @@ assert(&fp::extract(mapped) != &fp::extract(transferred));
 - [Packing tests](../../test/src/internal/pack.cpp) show recursive conversion
   and the treatment of unchanged collections.
 - [Free factory tests](../../test/src/kernel/ops/pure.cpp) cover inferred and
-  explicit payloads, including in-place construction.
+  explicit value types, including in-place construction.
+- [EnableStorage tests](../../test/src/internal/storage/enable_storage.cpp)
+  show a type that uses the backend independently of `pure` and `extract`.
 - [Backend tests](../../test/src/internal/storage/backend.cpp) check the
-  selected class for fundamental and non-fundamental payloads.
+  selected backend for fundamental and non-fundamental types.
 - [Inline storage tests](../../test/src/internal/storage/stack_storage.cpp) and
   [boxed storage tests](../../test/src/internal/storage/box_storage.cpp) exercise
   the storage classes directly.

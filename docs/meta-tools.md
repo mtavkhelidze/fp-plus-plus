@@ -170,7 +170,7 @@ An arrow `A -> B` must be callable through a const reference to the
 function. `is_arrow<Fn, A>` and `IsArrow<Fn, A>` check that
 `const std::decay_t<Fn>&` accepts `const A&` and returns a non-void result.
 `arrow_result<Fn, A>` preserves the exact result, including references.
-Supply the actual payload type as `A`. Applying `cast` here could change
+Supply the actual value type as `A`. Applying `cast` here could change
 which overload the compiler selects.
 
 ```cpp
@@ -456,13 +456,13 @@ category. Both recursive packing and [`WithPure`](../fp/kernel/mixins/with_pure.
 use this operation. Only `pack` is exposed in `fp` and it always returns a value.
 
 `WithPure` checks that the result converts implicitly to the requested
-payload. This lets [storage](dev/storage.md#constructing-a-fresh-payload)
+value type. This lets [storage](dev/storage.md#constructing-a-value-in-place)
 construct even an immovable value in place.
 
 ## Where the tools meet
 
 For `fmap(classify)(reading)` in the [README](../README.md), the compiler
-finds the payload `int` with `type_arg`, obtains `const char*` from
+finds the value type `int` with `type_arg`, obtains `const char*` from
 `arrow_result` and checks `CanPack`. The instance asks `cast` for
 the stored result type. The C string packs into a `String` and
 `Backend<String>` selects shared storage. The method probe

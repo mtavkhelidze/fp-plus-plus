@@ -28,6 +28,7 @@ set(TEST_SRC
     src/internal/pack.cpp
     src/internal/storage/backend.cpp
     src/internal/storage/box_storage.cpp
+    src/internal/storage/enable_storage.cpp
     src/internal/storage/stack_storage.cpp
     src/kernel/ctor/string.cpp
     src/kernel/mixins/with_apply.cpp

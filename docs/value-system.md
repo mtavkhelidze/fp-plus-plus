@@ -13,7 +13,7 @@
 | What does a C++ type become? | [`fp::cast<T>`](#cast-reference) computes the type. |
 | How do I get that value? | [`fp::pack(x)`](#packing-a-value) constructs it. |
 | How do I request a specific representation? | Use a [named constructor](#constructors). |
-| Who owns the result? | [`pack` returns a value](#copying-and-moving). A [context](#ownership-and-extract) owns its payload. |
+| Who owns the result? | [`pack` returns a value](#copying-and-moving). A [context](#ownership-and-extract) owns its value. |
 
 ## Packing a value
 
@@ -53,7 +53,7 @@ int main() {
 ```
 
 Insert the following examples in `main`, up to
-[Choosing a payload](#choosing-a-payload).
+[Choosing a value type](#choosing-a-value-type).
 
 ## Constructors
 
@@ -337,21 +337,21 @@ assert(user.roles[1] == "author");
 References or addresses inside your own types keep their original
 lifetime requirements. Lambda captures follow the same rule.
 
-## Choosing a payload
+## Choosing a value type
 
 Use [`pure<F>(x)`](operations.md#construction-and-access) to put a value
 in a context. Pass `x` directly. FP++ handles packing.
 
-| Call | Payload type |
+| Call | Value type |
 | --- | --- |
 | `fp::pure<Reading>(x)` | Inferred from the argument with `cast<T>`. |
 | `Reading<A>::pure(x)` | Explicit `A`. The input can convert implicitly to `A` after packing. |
 
 [`WithPure`](../fp/kernel/mixins/with_pure.h) and both branches of `Either`
 require [FP++ value types](meta-tools.md#cast). A `const int` input gives
-an `int` payload. Access through `extract` is read-only.
-Explicit payloads such as `Reading<const int>`, `Reading<int*>` and
-`Reading<std::string_view>` fail the check.
+a stored `int`. Access through `extract` is read-only.
+`Reading<const int>`, `Reading<int*>` and `Reading<std::string_view>` fail
+the value type check.
 
 ```cpp
 #include <fp/fp.h>
@@ -382,7 +382,7 @@ int main() {
 
 ## Ownership and extract
 
-- A fresh `Reading` owns its payload. Copying a reading copies a
+- A fresh `Reading` owns its value. Copying a reading copies a
   fundamental value such as `int` and shares a value such as `String`.
 - [`extract`](../fp/kernel/ops/extract.h) returns `const A&`. Keep the owner
   alive and unchanged while using the reference.

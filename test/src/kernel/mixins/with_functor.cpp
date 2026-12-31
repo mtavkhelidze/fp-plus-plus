@@ -17,10 +17,10 @@ using namespace fp::test;
 namespace fp::test {
 template <typename A>
 struct OpaqueFunctor : fp::kernel::mixins::WithFunctor<OpaqueFunctor<A>> {
-    A payload;
+    A value;
 
     // @sig: OpaqueFunctor :: A -> OpaqueFunctor<A>
-    explicit OpaqueFunctor(A value) : payload(std::move(value)) {}
+    explicit OpaqueFunctor(A a) : value(std::move(a)) {}
 };
 }  // namespace fp::test
 
@@ -30,7 +30,7 @@ struct Functor<test::OpaqueFunctor> {
     // @sig: map :: (A -> B, OpaqueFunctor<A>) -> OpaqueFunctor<cast<B>>
     template <typename Fn, typename A>
     static auto map(const Fn& f, const test::OpaqueFunctor<A>& fa) {
-        return test::OpaqueFunctor{fp::pack(std::invoke(f, fa.payload))};
+        return test::OpaqueFunctor{fp::pack(std::invoke(f, fa.value))};
     }
 };
 }  // namespace fp::core
@@ -51,7 +51,7 @@ TEST(Kernel_Mixins_WithFunctor, makes_functor_with_map) {
 TEST(Kernel_Mixins_WithFunctor, custom_functor_needs_neither_pure_nor_extract) {
     const OpaqueFunctor<int> val{42};
     const auto mapped = fmap([](int x) -> int { return x + 1; })(val);
-    EXPECT_EQ(mapped.payload, 43);
+    EXPECT_EQ(mapped.value, 43);
 }
 
 TEST(Kernel_Mixins_WithFunctor, map_is_callable) {

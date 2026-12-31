@@ -17,7 +17,7 @@
 
 namespace fp::test {
 
-// Type constructors and payloads
+// Type constructors and values
 template <typename... Args>
 struct F {};
 

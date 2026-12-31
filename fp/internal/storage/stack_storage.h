@@ -12,7 +12,8 @@
 
 namespace fp::internal::storage {
 template <typename A>
-class StorageStack {
+struct StorageStack {
+  private:
     A value;
 
     explicit constexpr StorageStack(A x) noexcept : value(x) {}

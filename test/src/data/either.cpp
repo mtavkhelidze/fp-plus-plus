@@ -318,25 +318,25 @@ TEST(Data_Either, distinguishes_equal_branch_types) {
     EXPECT_EQ(right.fold(on_left, on_right), "right: 9");
 }
 
-TEST(Data_Either, copy_shares_boxed_payload) {
+TEST(Data_Either, copy_shares_boxed_value) {
     auto original = Either<int, String>::right("shared");
     auto copy = original;
-    const String* original_payload = nullptr;
-    const String* copied_payload = nullptr;
+    const String* original_addr = nullptr;
+    const String* copy_addr = nullptr;
 
-    const auto capture_payload =
-      [](const Either<int, String>& either, const String*& payload) {
+    const auto capture_addr =
+      [](const Either<int, String>& either, const String*& addr) {
           either.fold(
             [](const int&) -> int { return 0; },
-            [&payload](const String& value) -> int {
-                payload = &value;
+            [&addr](const String& value) -> int {
+                addr = &value;
                 return 0;
             }
           );
       };
 
-    capture_payload(original, original_payload);
-    capture_payload(copy, copied_payload);
+    capture_addr(original, original_addr);
+    capture_addr(copy, copy_addr);
 
-    EXPECT_EQ(original_payload, copied_payload);
+    EXPECT_EQ(original_addr, copy_addr);
 }

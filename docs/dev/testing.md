@@ -98,7 +98,7 @@ twice. For a branch that skips a callback, check that the callback never ran.
 | Which type does deduction select? | [Cast mappings](../../test/src/internal/meta/cast.cpp) |
 | Can each field be copied or moved? | [Packing constraints](../../test/src/internal/meta/packing.cpp) |
 | How are values and their fields converted? | [Packing](../../test/src/internal/pack.cpp) |
-| Which storage class does a payload use? | [Backend](../../test/src/internal/storage/backend.cpp) |
+| Which backend does a value type select? | [Backend](../../test/src/internal/storage/backend.cpp) |
 | What gets copied, shared or kept alive? | [StorageBox](../../test/src/internal/storage/box_storage.cpp) |
 
 Add regular sources to `TEST_SRC` in

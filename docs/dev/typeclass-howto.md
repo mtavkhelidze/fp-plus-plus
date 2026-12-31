@@ -17,7 +17,7 @@ Specialise when your type needs different behaviour.
 
 ### Supply custom behaviour
 
-`Sample` owns its payload. Define both specialisations in `fp::core`
+`Sample` owns its value. Define both specialisations in `fp::core`
 before the first use. [`fmap`](../architecture.md#follow-one-call) checks
 the call and supplies both arguments to `map`.
 
@@ -32,10 +32,10 @@ the call and supplies both arguments to `map`.
 namespace app {
 template <typename A>
 struct Sample : fp::kernel::mixins::WithFunctor<Sample<A>> {
-    A payload;
+    A value;
 
     // @sig: Sample :: A -> Sample<A>
-    explicit Sample(A value) : payload(std::move(value)) {}
+    explicit Sample(A a) : value(std::move(a)) {}
 };
 }  // namespace app
 
@@ -45,7 +45,7 @@ struct Functor<app::Sample> {
     // @sig: map :: (A -> B, Sample<A>) -> Sample<cast<B>>
     template <typename Fn, typename A>
     static auto map(const Fn& f, const app::Sample<A>& fa) {
-        return app::Sample{fp::pack(std::invoke(f, fa.payload))};
+        return app::Sample{fp::pack(std::invoke(f, fa.value))};
     }
 };
 
@@ -54,7 +54,7 @@ struct Apply<app::Sample> {
     // @sig: ap :: Sample<A -> B> -> Sample<A> -> Sample<cast<B>>
     template <typename Fn>
     static auto ap(const app::Sample<Fn>& ff) {
-        return fp::fmap(ff.payload);
+        return fp::fmap(ff.value);
     }
 };
 }  // namespace fp::core
@@ -73,14 +73,14 @@ int main() {
     auto classify = [](int c) { return c <= 0 ? "freezing" : "warm"; };
     auto output = fp::fmap(classify)(input);
     static_assert(std::is_same_v<decltype(output), Sample<fp::String>>);
-    assert(output.payload == "freezing");
-    assert(input.map(classify).payload == output.payload);
-    assert(fp::as(42)(input).payload == 42);
+    assert(output.value == "freezing");
+    assert(input.map(classify).value == output.value);
+    assert(fp::as(42)(input).value == 42);
 
     Sample<decltype(classify)> fn{classify};
     auto applied = fp::ap(fn)(input);
     static_assert(std::is_same_v<decltype(applied), Sample<fp::String>>);
-    assert(applied.payload == output.payload);
+    assert(applied.value == output.value);
 }
 ```
 
@@ -92,15 +92,15 @@ int main() {
 Add these [Functor law](../type-system.md#laws) checks inside `main`.
 
 ```cpp
-assert(fp::fmap(fp::identity)(input).payload == input.payload);
+assert(fp::fmap(fp::identity)(input).value == input.value);
 auto label = [](int n) { return fp::String(n <= 0 ? "cold" : "warm"); };
 auto width = [](const fp::String& s) { return s.size(); };
 auto steps = fp::fmap(width)(fp::fmap(label)(input));
 auto combined = fp::fmap(fp::pipe(label, width))(input);
-assert(steps.payload == combined.payload);
+assert(steps.value == combined.value);
 ```
 
-Compare `payload` directly. For a type with `extract`, use the
+Compare `value` directly. For a type with `extract`, use the
 [shipped law checks](testing.md#laws-and-generated-inputs).
 
 ### A binary instance
@@ -180,7 +180,7 @@ auto duplicate(const F<A>& fa) -> F<F<A>> {
 ```
 
 `Unit` is a witness. It checks the shape of an instance at a representative
-type. It cannot prove that every payload works or that the laws hold.
+type. It cannot prove that every value type works or that the laws hold.
 The conjunction uses named concepts so the compiler can see the individual
 requirements during overload resolution.
 
@@ -225,7 +225,7 @@ the method separately from `IsComonad`.
 
 ### 4. State the laws and exercise the public API
 
-For this one-value type we can compare contexts by their payloads.
+Compare two readings by their stored values.
 Extracting the outer context after duplication should give the original.
 Mapping extraction over the duplicate should also give the original.
 Duplicating twice should agree with mapping duplication over a duplicate.

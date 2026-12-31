@@ -13,7 +13,7 @@
 
 Use `fp::fmap(f)(fa)` or `fa.map(f)` to map a value. The free operation
 owns currying and argument validation. It captures `f` once and checks
-the call when `fa` supplies the payload type. The selected
+the call when `fa` supplies the value type. The selected
 [instance](type-system.md) receives both arguments in one call.
 
 ```mermaid
@@ -29,7 +29,7 @@ flowchart TD
     specific --> result
     result --> make["Construct the result"]
     make --> lift["Lift the value with WithPure"]
-    lift --> storage["Store it in the selected backend"]
+    lift --> storage["EnableStorage stores it in the selected backend"]
 ```
 
 The default instance requires `extract` and `pure`. A
@@ -46,8 +46,9 @@ prerequisites and relies on `fmap` to validate the arguments.
 | [`CanPack<T>`](../fp/internal/meta/packing.h) | Check whether this argument can construct the result. |
 | [`pack(x)`](../fp/internal/pack.h) | Produce a value of that type. |
 | [`WithPure<FA>`](../fp/kernel/mixins/with_pure.h) | Lift a value into `F<A>` and provide access through `extract`. |
+| [`EnableStorage<FA>`](../fp/internal/storage/enable_storage.h) | Own one private `Backend<A>`. |
 | [`Backend<A>`](../fp/internal/storage/backend.h) | Select the storage class for `A` at compile time. |
-| [`StorageStack` and `StorageBox`](dev/storage.md) | Own the payload and implement copying and access. |
+| [`StorageStack` and `StorageBox`](dev/storage.md) | Own the value and implement copying and access. |
 
 For example, `cast<const char*>` is `String`, `pack("north")` produces
 a `String`, and `pure<Reading>("north")` produces a `Reading<String>`.
@@ -71,7 +72,7 @@ static_assert(std::is_same_v<decltype(status), Reading<fp::String>>);
 
 1. **Choose the input type.** [`pure<Reading>`](../fp/kernel/ops/pure.h) deduces
    `int`, computes `cast<int>` and calls `Reading<int>::pure`.
-   `Backend<int>` selects inline storage for the fundamental payload.
+   `Backend<int>` selects inline storage.
 2. **Enter through the method.**
    [`WithFunctor`](../fp/kernel/mixins/with_functor.h) obtains a
    `const Reading<int>&` and delegates to `fmap(classify)(reading)`. Calling the
@@ -100,8 +101,8 @@ Free functions connect the type checks to the selected implementation.
 | Entry point                                    | At the public boundary                                                        | In the selected implementation                                           |
 | ---------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [`pure<F>(x)`](../fp/kernel/ops/pure.h)        | Chooses `F<cast<T>>` and checks `HasPure`.                                    | The selected `F<A>::pure` constructs the value.                          |
-| [`fmap(f)(fa)`](../fp/kernel/ops/fmap.h)       | Identifies the payload and checks the arrow and functor.                      | The instance maps, selects the result type and constructs it.            |
-| [`ap(ff)(fa)`](../fp/kernel/ops/ap.h)          | Checks the wrapped function against the payload and verifies the static call. | `Apply<F>::ap` combines the contexts according to their semantics.       |
+| [`fmap(f)(fa)`](../fp/kernel/ops/fmap.h)       | Identifies the value type and checks the arrow and functor.                   | The instance maps, selects the result type and constructs it.            |
+| [`ap(ff)(fa)`](../fp/kernel/ops/ap.h)          | Checks the wrapped function against the value type and verifies the call.     | `Apply<F>::ap` combines the contexts according to their semantics.       |
 | [`flatMap(f)(fa)`](../fp/kernel/ops/flatMap.h) | Checks the unary constructor and the [Kleisli arrow](meta-tools.md#kleisli).  | `Monad<F>::flatMap` returns the context produced by the function.        |
 | [`extract(fa)`](../fp/kernel/ops/extract.h)    | Checks the extraction contract.                                               | Returns `const A&` to the stored value.                                  |
 
@@ -118,8 +119,8 @@ derived type at compile time. Its `.map(f)` method reduces to
 return fp::fmap(std::forward<Fn>(f))(static_cast<const FA&>(*this));
 ```
 
-The cast recovers a reference to the derived object without copying
-the payload. This is **compile-time inheritance with zero runtime dispatch
+The cast recovers a reference to the derived object without copying the
+stored value. This is **compile-time inheritance with zero runtime dispatch
 overhead**. The function and result construction still have their usual costs.
 
 With Apple Clang 21 on arm64 at `-O2`, `extract(r.map(inc))` and

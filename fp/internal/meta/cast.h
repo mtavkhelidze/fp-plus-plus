@@ -119,7 +119,7 @@ template <typename T = void>
     requires CanAccept<__internal::__input<T>>
 using cast = __internal::__cast_t<__internal::__input<T>>;
 
-// A payload type must be a fixed point of cast.
+// An FP++ value type must be a fixed point of cast.
 template <typename A>
 inline constexpr bool is_fp_value =
   requires { requires CanAccept<A> && std::same_as<A, cast<A>>; };

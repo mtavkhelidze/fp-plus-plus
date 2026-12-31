@@ -12,6 +12,7 @@
 
 #include <fp/internal/storage/backend.h>
 #include <fp/internal/storage/box_storage.h>
+#include <fp/internal/storage/enable_storage.h>
 #include <fp/internal/storage/stack_storage.h>
 
 #endif  // __FP_INTERNAL_STORAGE_STORAGE_H
