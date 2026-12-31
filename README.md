@@ -27,7 +27,7 @@ For `Id` and `Right`, the pipeline applies `classify` and then
 `report` to the stored value. For `Left`, it preserves the error
 `"offline"` without calling either function.
 
-## One computation, three ways
+## One computation, five ways
 
 [`Id<A>`](docs/type-system.md#instances-and-storage) holds one value of type
 `A`. Use `pure<Id>` to put a value in and `extract` to read it.
@@ -35,6 +35,7 @@ For `Id` and `Right`, the pipeline applies `classify` and then
 ```cpp
 #include <fp/fp.h>
 
+#include <cassert>
 #include <iostream>
 #include <type_traits>
 
@@ -48,26 +49,54 @@ int main() {
     };
     const auto report = [](const String& s) { return "Sensor: " + s; };
 
+    // Scala-style method chaining
+    auto a = reading.map(classify).map(report).extract();
+
     // Free functions
-    auto a = fmap(report)(fmap(classify)(reading));
+    auto b = extract(fmap(report)(fmap(classify)(reading)));
 
-    // Operators
-    auto b = (fmap(classify) | fmap(report)) &= reading;
+    // Haskell-style application, right to left
+    auto c = extract &= fmap(report) &= fmap(classify) &= reading;
 
-    // Instance methods
-    auto c = reading.map(classify).map(report);
+    // Pipeline, left to right
+    auto d = extract((fmap(classify) | fmap(report)) &= reading);
 
-    static_assert(std::is_same_v<decltype(a), Id<String>>);
-    std::cout << extract(a) << '\n'
-              << extract(b) << '\n'
-              << c.extract() << '\n';
+    // Composition, right to left
+    auto e = extract((fmap(report) * fmap(classify)) &= reading);
+
+    static_assert(std::is_same_v<decltype(a), String>);
+    assert(a == b && b == c && c == d && d == e);
+    std::cout << a << '\n';
 }
 ```
 
 ```text
 Sensor: freezing
-Sensor: freezing
-Sensor: freezing
+```
+
+`*` multiplies two integers. With `fp::syntax` in scope, it also composes
+two lambdas. The result of `f * g` is a function that runs `g` first.
+
+```cpp
+using namespace fp::syntax;
+
+auto f = [](int x) { return x + 1; };
+auto g = [](int x) { return x * 5; };
+
+auto n = 10 * 5;  // Multiplication
+auto h = f * g;   // Composition
+
+assert(n == 50);
+assert(h(10) == 51);  // f(g(10))
+```
+
+`&=` plays the role of Haskell’s `$`. All three
+[operator forms](docs/operations.md#operators) compute `f(g(x))`.
+
+```cpp
+f &= g &= x;    // Apply
+(g | f) &= x;   // Pipe left to right
+(f * g) &= x;   // Compose right to left
 ```
 
 `classify` returns a `const char*`. The default functor stores the result
@@ -82,9 +111,8 @@ See the [Rule of Zero](docs/value-system.md#where-conversion-stops).
 
 **Free functions are the primary interface.** `fmap(classify)` returns a
 function you can save, compose or apply to different contexts.
-`|` composes functions from left to right and `&=` applies the result.
-`.map` delegates to `fmap` through compile-time inheritance, with no
-virtual dispatch. [Follow the call](docs/architecture.md) or
+Mixins add method syntax. `.map` delegates to `fmap` and `.extract()`
+to `extract`, with no virtual dispatch. [Follow the call](docs/architecture.md) or
 [try the error-handling example](docs/user-manual.md#either).
 
 ## Install and run
@@ -99,7 +127,8 @@ FP++ is header-only and depends only on the C++ standard library.
 2. Enable C++20.
 3. Include `<fp/fp.h>`.
 
-Save the example above as `main.cpp`. With the headers in `include/fp/`, run
+Save the [complete example](#one-computation-five-ways) as `main.cpp`.
+With the headers in `include/fp/`, run
 
 ```sh
 c++ -std=c++20 -Iinclude main.cpp -o main

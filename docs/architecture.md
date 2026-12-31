@@ -60,7 +60,7 @@ same steps for a pair whose first field can only be moved.
 
 ## Follow one call
 
-Take the [README program](../README.md#one-computation-three-ways) and stop
+Take the [README program](../README.md#one-computation-five-ways) and stop
 after the first transformation.
 
 ```cpp

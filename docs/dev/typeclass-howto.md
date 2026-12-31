@@ -12,7 +12,7 @@
 ## Add an instance
 
 Try the [default instances](../type-system.md#instances-and-storage) first.
-Use a type-changing call such as the [README example](../../README.md#one-computation-three-ways).
+Use a type-changing call such as the [README example](../../README.md#one-computation-five-ways).
 Specialise when your type needs different behaviour.
 
 ### Supply custom behaviour

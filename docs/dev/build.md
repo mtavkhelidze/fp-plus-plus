@@ -56,7 +56,7 @@ Both analysers skip [compile-failure cases](testing.md#compile-failure-suite).
 ## Use FP++ in a CMake project
 
 Place the `fp-plus-plus/` checkout next to your `CMakeLists.txt`. Save the
-[README example](../../README.md#one-computation-three-ways) as `main.cpp`
+[README example](../../README.md#one-computation-five-ways) as `main.cpp`
 in the same directory. Disable tests to skip vcpkg.
 
 ```cmake
