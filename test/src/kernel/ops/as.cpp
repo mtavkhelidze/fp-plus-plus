@@ -14,14 +14,10 @@ using namespace fp::test;
 // as returns a reusable arrow over any F<A>
 TEST(Kernel_Ops_As, returns_arrow_over_functor) {
     auto asMisha = as(String("misha"));
-    auto fa = pure<StructWithPure>(42);
-    auto fb = pure<StructWithPure>(String("hello"));
-    static_assert(
-      std::is_same_v<decltype(asMisha(fa)), StructWithPure<String>>
-    );
-    static_assert(
-      std::is_same_v<decltype(asMisha(fb)), StructWithPure<String>>
-    );
+    auto fa = pure<StructPointed>(42);
+    auto fb = pure<StructPointed>(String("hello"));
+    static_assert(std::is_same_v<decltype(asMisha(fa)), StructPointed<String>>);
+    static_assert(std::is_same_v<decltype(asMisha(fb)), StructPointed<String>>);
     ASSERT_EQ(extract(asMisha(fa)), "misha");
     ASSERT_EQ(extract(asMisha(fb)), "misha");
 }
@@ -29,9 +25,7 @@ TEST(Kernel_Ops_As, returns_arrow_over_functor) {
 // cast normalisation
 TEST(Kernel_Ops_As, cstring_normalised_to_string) {
     auto asMisha = as("misha");
-    auto fa = pure<StructWithPure>(42);
-    static_assert(
-      std::is_same_v<decltype(asMisha(fa)), StructWithPure<String>>
-    );
+    auto fa = pure<StructPointed>(42);
+    static_assert(std::is_same_v<decltype(asMisha(fa)), StructPointed<String>>);
     ASSERT_EQ(extract(asMisha(fa)), String("misha"));
 }

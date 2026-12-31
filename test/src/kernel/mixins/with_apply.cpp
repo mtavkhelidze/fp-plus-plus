@@ -14,8 +14,8 @@ using namespace fp::kernel::traits;
 using namespace fp::test;
 
 TEST(Kernel_Mixins_WithApply, method_syntax_is_optional) {
-    static_assert(is_apply<StructWithPure>);
-    static_assert(!has_ap<StructWithPure<Unit>>);
+    static_assert(is_apply<StructPointed>);
+    static_assert(!has_ap<StructPointed<Unit>>);
     static_assert(has_ap<StructApplicative<Unit>>);
 }
 

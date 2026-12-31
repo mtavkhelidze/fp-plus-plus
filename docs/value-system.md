@@ -342,13 +342,12 @@ lifetime requirements. Lambda captures follow the same rule.
 Use [`pure<F>(x)`](operations.md#construction-and-access) to put a value
 in a context. Pass `x` directly. FP++ handles packing.
 
-| Call | Value type |
-| --- | --- |
-| `fp::pure<Reading>(x)` | Inferred from the argument with `cast<T>`. |
-| `Reading<A>::pure(x)` | Explicit `A`. The input can convert implicitly to `A` after packing. |
+`pure<Reading>(42)` returns `Reading<int>`. For `Reading<double>`, pass
+`42.0` or convert the input first. [`pure<Reading<double>>(42)`](../test/failure/kernel/ops/pure/applied_type.cpp)
+fails because `pure` expects a type constructor.
 
-[`WithPure`](../fp/kernel/mixins/with_pure.h) and both branches of `Either`
-require [FP++ value types](meta-tools.md#cast). A `const int` input gives
+[Default storage](dev/storage.md) and both branches of `Either` require
+[FP++ value types](meta-tools.md#cast). A `const int` input gives
 a stored `int`. Access through `extract` is read-only.
 `Reading<const int>`, `Reading<int*>` and `Reading<std::string_view>` fail
 the value type check.
@@ -361,7 +360,9 @@ the value type check.
 #include <type_traits>
 
 template <typename A>
-struct Reading : fp::kernel::mixins::WithPure<Reading<A>> {};
+struct Reading : fp::internal::storage::EnableStorage<Reading<A>> {
+    static auto extract(const Reading& fa) -> const A& { return fa.get(); }
+};
 
 int main() {
     std::string_view name = "north";
@@ -372,7 +373,7 @@ int main() {
     static_assert(std::is_same_v<decltype(fp::pack(n)), int>);
     static_assert(std::is_same_v<decltype(fp::pure<Reading>(n)), Reading<int>>);
 
-    auto number = Reading<double>::pure(n);
+    auto number = fp::pure<Reading>(static_cast<double>(n));
     static_assert(std::is_same_v<decltype(number), Reading<double>>);
     assert(fp::extract(number) == 42.0);
 

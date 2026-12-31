@@ -35,23 +35,41 @@ struct Immovable {
 
 // Contexts
 template <typename A>
-struct StructWithPure : fp::kernel::mixins::WithPure<StructWithPure<A>> {};
+struct StructPointed : internal::storage::EnableStorage<StructPointed<A>> {
+    // @sig: extract :: StructPointed<A> -> A
+    static auto extract(const StructPointed& fa) -> const A& {
+        return fa.get();
+    }
+};
 
 template <typename A>
 struct StructFunctor
-    : fp::kernel::mixins::WithPure<StructFunctor<A>>
-    , fp::kernel::mixins::WithFunctor<StructFunctor<A>> {};
+    : internal::storage::EnableStorage<StructFunctor<A>>
+    , kernel::mixins::WithFunctor<StructFunctor<A>> {
+    // @sig: extract :: StructFunctor<A> -> A
+    static auto extract(const StructFunctor& fa) -> const A& {
+        return fa.get();
+    }
+};
 
 template <typename A>
 struct StructApplicative
-    : fp::kernel::mixins::WithPure<StructApplicative<A>>
-    , fp::kernel::mixins::WithFunctor<StructApplicative<A>>
-    , fp::kernel::mixins::WithApply<StructApplicative<A>> {};
+    : internal::storage::EnableStorage<StructApplicative<A>>
+    , kernel::mixins::WithFunctor<StructApplicative<A>>
+    , kernel::mixins::WithApply<StructApplicative<A>> {
+    // @sig: extract :: StructApplicative<A> -> A
+    static auto extract(const StructApplicative& fa) -> const A& {
+        return fa.get();
+    }
+};
 
 template <typename A>
 struct StructMonad
-    : fp::kernel::mixins::WithPure<StructMonad<A>>
-    , fp::kernel::mixins::WithMonad<StructMonad<A>> {};
+    : internal::storage::EnableStorage<StructMonad<A>>
+    , kernel::mixins::WithMonad<StructMonad<A>> {
+    // @sig: extract :: StructMonad<A> -> A
+    static auto extract(const StructMonad& fa) -> const A& { return fa.get(); }
+};
 
 // Functions
 // @sig: formatPrice :: int -> String

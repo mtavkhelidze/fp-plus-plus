@@ -26,6 +26,9 @@ struct EnableStorage {
 
     Storage value;
 
+    template <typename FB, typename T>
+    friend constexpr auto put(T&& x) -> EnableStorage<FB>;
+
   protected:
     // @sig: EnableStorage :: T -> EnableStorage<F<A>>
     template <typename T>
@@ -37,6 +40,12 @@ struct EnableStorage {
         return value.get();
     }
 };
+
+// @sig: put :: T -> EnableStorage<F<A>>
+template <typename FA, typename T>
+constexpr auto put(T&& x) -> EnableStorage<FA> {
+    return EnableStorage<FA>(std::in_place, std::forward<T>(x));
+}
 }  // namespace fp::internal::storage
 
 #endif  // __FP_INTERNAL_STORAGE_ENABLE_STORAGE_H

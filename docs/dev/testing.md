@@ -67,18 +67,18 @@ Exercise the smallest useful call.
 #include <type_traits>
 
 TEST(Kernel_Ops_Fmap, stores_the_label_as_an_owned_string) {
-    using fp::test::StructWithPure;
-    const auto reading = fp::pure<StructWithPure>(-3);
+    using fp::test::StructPointed;
+    const auto reading = fp::pure<StructPointed>(-3);
     const auto label = [](int c) { return c <= 0 ? "freezing" : "warm"; };
 
     auto result = fp::fmap(label)(reading);
 
-    static_assert(std::is_same_v<decltype(result), StructWithPure<fp::String>>);
+    static_assert(std::is_same_v<decltype(result), StructPointed<fp::String>>);
     EXPECT_EQ(fp::extract(result), "freezing");
 }
 ```
 
-The lambda returns a `const char*`. Assert `StructWithPure<fp::String>`
+The lambda returns a `const char*`. Assert `StructPointed<fp::String>`
 explicitly. Using `fp::cast<const char*>` in the expected type would hide
 a regression in the [conversion rule](../value-system.md#cast-reference).
 
@@ -112,8 +112,8 @@ Use the smallest [fixture in `fp::test`](../../test/include/fixtures.h)
 that demonstrates the rule.
 
 - Use `F<...>` when only the type arguments matter.
-- Use `MoveOnly` for ownership transfer and `Immovable` for in-place construction.
-- Use `StructWithPure` for default storage. Add method mixins when testing
+- Use `MoveOnly` for ownership transfer and `Immovable` for values that cannot be copied or moved.
+- Use `StructPointed` for default storage. Add method mixins when testing
   those methods.
 - Keep a type local when its arity, constraints or overloads matter.
 
@@ -144,10 +144,10 @@ identity on generated strings.
 #include <rapidcheck/gtest.h>
 
 RC_GTEST_PROP(Core_Functor_Laws, identity_on_strings, ()) {
-    using fp::test::StructWithPure;
+    using fp::test::StructPointed;
     auto text = *rc::gen::arbitrary<fp::String>();
-    auto fa = fp::pure<StructWithPure>(text);
-    RC_ASSERT(fp::laws::FunctorLaws<StructWithPure>::identity(fa));
+    auto fa = fp::pure<StructPointed>(text);
+    RC_ASSERT(fp::laws::FunctorLaws<StructPointed>::identity(fa));
 }
 ```
 

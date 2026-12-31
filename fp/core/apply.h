@@ -11,8 +11,8 @@
 #endif  //  __FP_INTERNAL_INCLUDES
 
 #include <fp/core/functor.h>
+#include <fp/kernel/traits/has_extract.h>
 #include <fp/kernel/traits/is_functor.h>
-#include <fp/kernel/traits/is_pure.h>
 
 namespace fp::core {
 template <template <typename...> typename F>

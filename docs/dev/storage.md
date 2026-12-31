@@ -11,8 +11,9 @@
 [`fp::internal::storage::EnableStorage<FA>`](../../fp/internal/storage/enable_storage.h)
 owns a private `Backend<A>`. A data type can use this facility with its own
 constructor and accessors, independently of any typeclass.
-[`WithPure<FA>`](../../fp/kernel/mixins/with_pure.h) inherits it and adds
-static `pure` and `extract`.
+The default [`Pointed<F>`](../../fp/core/pointed.h) constructs an aggregate
+with `EnableStorage<F<A>>` as its first base. `Reading` adds `extract`
+separately so the example can inspect the stored value.
 
 The addresses below show which copies share storage.
 
@@ -24,8 +25,10 @@ The addresses below show which copies share storage.
 #include <utility>
 
 template <typename A>
-struct Reading : fp::kernel::mixins::WithPure<Reading<A>>,
-                 fp::kernel::mixins::WithFunctor<Reading<A>> {};
+struct Reading : fp::internal::storage::EnableStorage<Reading<A>>,
+                 fp::kernel::mixins::WithFunctor<Reading<A>> {
+    static auto extract(const Reading& fa) -> const A& { return fa.get(); }
+};
 
 struct User {
     fp::String name;
@@ -50,9 +53,9 @@ The remaining examples fit inside `main` above.
 ## How Backend selects storage
 
 The free [`pure<F>(x)`](../../fp/kernel/ops/pure.h) infers the value type
-`A` with [`cast<T>`](../value-system.md#cast-reference). An explicit call
-to `F<A>::pure(x)` supplies `A` directly. In both cases `WithPure`
-forwards or packs the input before passing it to `EnableStorage`.
+`A` with [`cast<T>`](../value-system.md#cast-reference). The default
+`Pointed<F>` forwards or packs the input. `storage::put<F<A>>` constructs
+the storage base without exposing its backend.
 
 Dotted arrows show compile-time decisions. Solid arrows follow the value.
 
@@ -60,11 +63,8 @@ Dotted arrows show compile-time decisions. Solid arrows follow the value.
 flowchart TD
     value(("Value x of type T")) --> free["pure&lt;F&gt;(x)"]
     free -.-> inferred["A = cast&lt;T&gt;"] -.-> backend{"Backend · Is A fundamental?"}
-    value --> explicit["F&lt;A&gt;::pure(x)"]
-    explicit -.-> backend
-    free --> mixin["WithPure"]
-    explicit --> mixin
-    mixin --> convert["Forward or pack the input"]
+    free --> pointed["Pointed&lt;F&gt;::pure(x)"]
+    pointed --> convert["Forward or pack the input"]
     convert --> put["EnableStorage calls Backend&lt;A&gt;::put"]
     backend -. Yes .-> inline["StorageStack"]
     backend -. No .-> boxed["StorageBox"]
@@ -95,34 +95,17 @@ array are both valid values. Moving an inline fundamental value copies
 it. `StorageBox` copies its handle even from an rvalue so the source
 stays populated.
 
-[`Either<L, R>`](../../fp/data/either.h) stores one active `EitherValue<T>`
-in a variant. Each branch uses `WithPure<EitherValue<T>>`, so copying an
-`Either` follows the storage policy of the active branch. Use
-[`fold`](../user-manual.md#either) to inspect it.
+[`Either<L, R>`](../../fp/data/either.h) holds a variant of `Backend<L>`
+and `Backend<R>`. Copies follow the active branch's storage policy.
+Use [`fold`](../user-manual.md#either) to inspect the value.
 
 ## Constructing a value in place
 
-The [value system](../value-system.md) defines how inputs become FP++ values.
-`WithPure` checks that the result of [`pack::forward`](../meta-tools.md#forwarding)
-converts implicitly to the requested value type.
-[Volatile inputs](../value-system.md#volatile-inputs) require a snapshot
-first. Storage constructs the value directly, so an implicit constructor
-can build even an immovable type in place.
-
-```cpp
-struct Sample {
-    int value;
-
-    Sample(int x) : value(x) {}
-    Sample(const Sample&) = delete;
-    Sample(Sample&&) = delete;
-};
-
-auto sample = Reading<Sample>::pure(42);
-auto same = sample;
-assert(fp::extract(same).value == 42);
-assert(&fp::extract(sample) == &fp::extract(same));
-```
+[`pack::forward`](../meta-tools.md#forwarding) preserves the input category
+when the value type already matches. The selected backend constructs
+the stored value directly. A type can be a valid FP++ value even if an
+existing instance cannot be copied or moved into storage.
+See the [packing tests](../../test/src/internal/meta/packing.cpp).
 
 ## Collection costs
 
@@ -160,8 +143,8 @@ assert(&fp::extract(mapped) != &fp::extract(transferred));
 
 - [Packing tests](../../test/src/internal/pack.cpp) show recursive conversion
   and the treatment of unchanged collections.
-- [Free factory tests](../../test/src/kernel/ops/pure.cpp) cover inferred and
-  explicit value types, including in-place construction.
+- [Free factory tests](../../test/src/kernel/ops/pure.cpp) cover inference,
+  value conversion and ownership.
 - [EnableStorage tests](../../test/src/internal/storage/enable_storage.cpp)
   show a type that uses the backend independently of `pure` and `extract`.
 - [Backend tests](../../test/src/internal/storage/backend.cpp) check the

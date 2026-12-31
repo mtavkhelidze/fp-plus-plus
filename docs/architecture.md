@@ -28,7 +28,7 @@ flowchart TD
     generic --> result["Choose result type with cast"]
     specific --> result
     result --> make["Construct the result"]
-    make --> lift["Lift the value with WithPure"]
+    make --> lift["Construct with Pointed"]
     lift --> storage["EnableStorage stores it in the selected backend"]
 ```
 
@@ -45,7 +45,7 @@ prerequisites and relies on `fmap` to validate the arguments.
 | [`cast<T>`](../fp/internal/meta/cast.h) | Determine the FP++ type of an input. |
 | [`CanPack<T>`](../fp/internal/meta/packing.h) | Check whether this argument can construct the result. |
 | [`pack(x)`](../fp/internal/pack.h) | Produce a value of that type. |
-| [`WithPure<FA>`](../fp/kernel/mixins/with_pure.h) | Lift a value into `F<A>` and provide access through `extract`. |
+| [`Pointed<F>`](../fp/core/pointed.h) | Lift a value into `F<cast<T>>`. |
 | [`EnableStorage<FA>`](../fp/internal/storage/enable_storage.h) | Own one private `Backend<A>`. |
 | [`Backend<A>`](../fp/internal/storage/backend.h) | Select the storage class for `A` at compile time. |
 | [`StorageStack` and `StorageBox`](dev/storage.md) | Own the value and implement copying and access. |
@@ -71,7 +71,7 @@ static_assert(std::is_same_v<decltype(status), Reading<fp::String>>);
 ```
 
 1. **Choose the input type.** [`pure<Reading>`](../fp/kernel/ops/pure.h) deduces
-   `int`, computes `cast<int>` and calls `Reading<int>::pure`.
+   `int`, computes `cast<int>` and calls `Pointed<Reading>::pure`.
    `Backend<int>` selects inline storage.
 2. **Enter through the method.**
    [`WithFunctor`](../fp/kernel/mixins/with_functor.h) obtains a
@@ -86,10 +86,9 @@ static_assert(std::is_same_v<decltype(status), Reading<fp::String>>);
    and invokes `classify` without copying the function.
 5. **Choose the output type.** The exact C++ result is `const char*`.
    `cast<const char*>` gives `String`. This step creates no string.
-6. **Construct the output.** `Reading<String>::pure` receives the actual
+6. **Construct the output.** `Pointed<Reading>::pure` receives the
    character pointer. `pack` copies its characters into a `String`.
-   `WithPure` lifts it into a `Reading<String>`. Its backend, `StorageBox`,
-   shares the stored string across copies of the reading.
+   `StorageBox` shares the stored string across copies of the reading.
 
 Steps 3 and 5 describe compile-time decisions. Invocation and construction do
 real work when the expression runs. The input remains a `Reading<int>`.
@@ -100,7 +99,7 @@ Free functions connect the type checks to the selected implementation.
 
 | Entry point                                    | At the public boundary                                                        | In the selected implementation                                           |
 | ---------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [`pure<F>(x)`](../fp/kernel/ops/pure.h)        | Chooses `F<cast<T>>` and checks `HasPure`.                                    | The selected `F<A>::pure` constructs the value.                          |
+| [`pure<F>(x)`](../fp/kernel/ops/pure.h)        | Checks `CanPack<T>`, `IsPointed<F>` and the result type `F<cast<T>>`.           | `Pointed<F>::pure` constructs the result.                                |
 | [`fmap(f)(fa)`](../fp/kernel/ops/fmap.h)       | Identifies the value type and checks the arrow and functor.                   | The instance maps, selects the result type and constructs it.            |
 | [`ap(ff)(fa)`](../fp/kernel/ops/ap.h)          | Checks the wrapped function against the value type and verifies the call.     | `Apply<F>::ap` combines the contexts according to their semantics.       |
 | [`flatMap(f)(fa)`](../fp/kernel/ops/flatMap.h) | Checks the unary constructor and the [Kleisli arrow](meta-tools.md#kleisli).  | `Monad<F>::flatMap` returns the context produced by the function.        |

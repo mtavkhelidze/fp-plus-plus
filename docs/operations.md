@@ -55,8 +55,10 @@ Insert the remaining C++ examples in order inside `main`.
 
 template <typename A>
 struct Sample
-    : fp::kernel::mixins::WithPure<Sample<A>>
-    , fp::kernel::mixins::WithMonad<Sample<A>> {};
+    : fp::internal::storage::EnableStorage<Sample<A>>
+    , fp::kernel::mixins::WithMonad<Sample<A>> {
+    static auto extract(const Sample& fa) -> const A& { return fa.get(); }
+};
 
 int main() {
     using namespace fp;
@@ -142,9 +144,9 @@ See the tests for [always](../test/src/kernel/ops/always.cpp),
 
 ```text
 unit    :: () -> Unit
-pure    :: HasPure F<A> T, A = fp::cast<T> => T -> F<A>
+pure    :: (Pointed F, CanPack T) => T -> F<cast<T>>
 extract :: HasExtract F<A> => F<A> -> A
-lift    :: HasPure F<cast<B>> B => (A -> B) -> A -> F<cast<B>>
+lift    :: Pointed F => (A -> B) -> A -> F<cast<B>>
 ```
 
 [`unit()`](../fp/data/types.h) returns a value of type `Unit`.
@@ -152,10 +154,11 @@ lift    :: HasPure F<cast<B>> B => (A -> B) -> A -> F<cast<B>>
 For plain values, see [`pack`](value-system.md#packing-a-value)
 and [`fp::string`](value-system.md#constructors).
 
-[`pure<F>(x)`](../fp/kernel/ops/pure.h) selects `F<cast<T>>` and forwards
-the argument to its `pure`. [`lift<F>(f)`](../fp/kernel/ops/lift.h) builds a
-function that calls `f` on an ordinary input, then passes the result to
-`pure<F>`. These factories take a unary type constructor.
+[`pure<F>(x)`](../fp/kernel/ops/pure.h) takes a unary type constructor
+and infers the [value type](value-system.md#choosing-a-value-type) from `x`.
+It checks that `Pointed<F>::pure(x)` returns exactly `F<cast<T>>`.
+[`lift<F>(f)`](../fp/kernel/ops/lift.h) returns a reusable function
+that passes the result of `f` to `pure<F>`.
 
 ```cpp
 auto text = pure<Sample>("ready");

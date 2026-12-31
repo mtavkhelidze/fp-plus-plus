@@ -28,8 +28,10 @@ chapter, insert each example in order at the end of `main`.
 namespace mixins = fp::kernel::mixins;
 
 template <typename A>
-struct Reading : mixins::WithPure<Reading<A>>,
-                 mixins::WithMonad<Reading<A>> {};
+struct Reading : fp::internal::storage::EnableStorage<Reading<A>>,
+                 mixins::WithMonad<Reading<A>> {
+    static auto extract(const Reading& fa) -> const A& { return fa.get(); }
+};
 
 int main() {
     using namespace fp;
@@ -43,8 +45,9 @@ int main() {
 }
 ```
 
-`Reading` uses two [mixins](type-system.md#concepts-and-mixins).
-`WithPure` stores the value. `WithMonad` supplies the methods used below.
+`Reading` uses [default storage](dev/storage.md) and defines `extract`.
+The [`WithMonad` mixin](type-system.md#concepts-and-mixins) supplies the
+methods used below.
 
 `pure<Reading>(x)` creates a reading that owns its value. `extract`
 returns a const reference to that value. If the result has to survive

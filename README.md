@@ -29,8 +29,8 @@ For `Reading` and `Right`, the pipeline applies `classify` and then
 
 ## One computation, three ways
 
-`WithPure` supplies `Reading` with `pure` and `extract`. `WithFunctor`
-supplies method syntax.
+`Reading` uses the default `Pointed` instance for construction, defines
+`extract` for access and adds `.map()` through `WithFunctor`.
 
 ```cpp
 #include <fp/fp.h>
@@ -41,8 +41,10 @@ supplies method syntax.
 namespace mixins = fp::kernel::mixins;
 
 template <typename A>
-struct Reading : mixins::WithPure<Reading<A>>,
-                 mixins::WithFunctor<Reading<A>> {};
+struct Reading : fp::internal::storage::EnableStorage<Reading<A>>,
+                 mixins::WithFunctor<Reading<A>> {
+    static auto extract(const Reading& fa) -> const A& { return fa.get(); }
+};
 
 int main() {
     using namespace fp;

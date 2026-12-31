@@ -11,6 +11,7 @@ set(TEST_SRC
     src/core/apply.cpp
     src/core/functor.cpp
     src/core/monad.cpp
+    src/core/pointed.cpp
     src/data/either.cpp
     src/data/types.cpp
     src/internal/meta/accept.cpp
@@ -34,7 +35,6 @@ set(TEST_SRC
     src/kernel/mixins/with_apply.cpp
     src/kernel/mixins/with_functor.cpp
     src/kernel/mixins/with_monad.cpp
-    src/kernel/mixins/with_pure.cpp
     src/kernel/ops/always.cpp
     src/kernel/ops/andThen.cpp
     src/kernel/ops/ap.cpp
@@ -42,6 +42,7 @@ set(TEST_SRC
     src/kernel/ops/as.cpp
     src/kernel/ops/compose.cpp
     src/kernel/ops/discard.cpp
+    src/kernel/ops/extract.cpp
     src/kernel/ops/flip.cpp
     src/kernel/ops/fmap.cpp
     src/kernel/ops/fproduct.cpp

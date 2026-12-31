@@ -14,8 +14,8 @@
 #include <fp/core/functor.h>
 #include <fp/data/types.h>
 #include <fp/internal/meta/meta.h>
-#include <fp/kernel/mixins/with_pure.h>
-#include <fp/kernel/traits/is_pure.h>
+#include <fp/internal/pack.h>
+#include <fp/internal/storage/backend.h>
 
 #include <concepts>
 #include <functional>
@@ -23,14 +23,11 @@
 #include <variant>
 
 namespace fp::data {
-template <typename T>
-struct EitherValue : kernel::mixins::pure::WithPure<EitherValue<T>> {};
-
 template <internal::meta::IsFPValue L, internal::meta::IsFPValue R>
 struct Either {
   private:
-    using LV = EitherValue<L>;
-    using RV = EitherValue<R>;
+    using LV = internal::storage::Backend<L>;
+    using RV = internal::storage::Backend<R>;
 
     std::variant<LV, RV> value;
 
@@ -46,17 +43,31 @@ struct Either {
 
   public:
     // @sig: left :: L -> Either<L, R>
-    template <typename T = L>
-        requires kernel::traits::HasPure<LV, T>
+    template <internal::meta::CanPack T = L>
+        requires requires(T&& x) {
+            {
+                internal::pack::forward(std::forward<T>(x))
+            } -> std::convertible_to<L>;
+        }
     static auto left(T&& value) -> Either {
-        return Either{std::in_place_index<0>, LV::pure(std::forward<T>(value))};
+        return Either{
+          std::in_place_index<0>,
+          LV::put(internal::pack::forward(std::forward<T>(value)))
+        };
     }
 
     // @sig: right :: R -> Either<L, R>
-    template <typename T = R>
-        requires kernel::traits::HasPure<RV, T>
+    template <internal::meta::CanPack T = R>
+        requires requires(T&& x) {
+            {
+                internal::pack::forward(std::forward<T>(x))
+            } -> std::convertible_to<R>;
+        }
     static auto right(T&& value) -> Either {
-        return Either{std::in_place_index<1>, RV::pure(std::forward<T>(value))};
+        return Either{
+          std::in_place_index<1>,
+          RV::put(internal::pack::forward(std::forward<T>(value)))
+        };
     }
 
     // @sig: is_left :: Either<L, R> -> Bool
@@ -75,10 +86,10 @@ struct Either {
     auto fold(const FnL& on_left, const FnR& on_right) const
       -> internal::meta::arrow::arrow_result<FnL, L> {
         if (is_left()) {
-            return std::invoke(on_left, LV::extract(std::get<0>(value)));
+            return std::invoke(on_left, std::get<0>(value).get());
         }
 
-        return std::invoke(on_right, RV::extract(std::get<1>(value)));
+        return std::invoke(on_right, std::get<1>(value).get());
     }
 };
 
@@ -134,11 +145,7 @@ struct Functor<data::Either> {
             return Result{std::in_place_index<0>, std::get<0>(either.value)};
         }
 
-        return Result::right(
-          std::invoke(
-            f, data::EitherValue<A>::extract(std::get<1>(either.value))
-          )
-        );
+        return Result::right(std::invoke(f, std::get<1>(either.value).get()));
     }
 };
 

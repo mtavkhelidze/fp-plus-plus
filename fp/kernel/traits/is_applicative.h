@@ -11,14 +11,14 @@
 #endif  //  __FP_INTERNAL_INCLUDES
 
 #include <fp/kernel/traits/is_apply.h>
-#include <fp/kernel/traits/is_pure.h>
+#include <fp/kernel/traits/is_pointed.h>
 
 namespace fp::kernel::traits {
 template <template <typename...> typename F>
-inline constexpr bool is_applicative = is_apply<F> && is_with_pure<F>;
+inline constexpr bool is_applicative = is_apply<F> && is_pointed<F>;
 
 template <template <typename...> typename F>
-concept IsApplicative = IsApply<F> && IsWithPure<F>;
+concept IsApplicative = IsApply<F> && IsPointed<F>;
 }  // namespace fp::kernel::traits
 
 #endif  // __FP_KERNEL_TRAITS_IS_APPLICATIVE_H

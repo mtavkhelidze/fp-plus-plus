@@ -10,7 +10,7 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  //  __FP_INTERNAL_INCLUDES
 
-#include <fp/kernel/traits/is_pure.h>
+#include <fp/kernel/traits/has_extract.h>
 
 namespace fp::kernel::ops {
 

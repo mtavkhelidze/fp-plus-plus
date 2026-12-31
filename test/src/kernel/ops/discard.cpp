@@ -12,18 +12,18 @@ using namespace fp;
 using namespace fp::test;
 
 TEST(Kernel_Ops_Discard, replaces_value_with_unit) {
-    auto fa = pure<StructWithPure>(42);
+    auto fa = pure<StructPointed>(42);
     auto result = discard(fa);
-    static_assert(std::is_same_v<decltype(result), StructWithPure<Unit>>);
+    static_assert(std::is_same_v<decltype(result), StructPointed<Unit>>);
     ASSERT_EQ(extract(result), unit());
 }
 
 // works over any F<A>
 TEST(Kernel_Ops_Discard, works_over_any_value_type) {
-    auto fa = pure<StructWithPure>(42);
-    auto fb = pure<StructWithPure>(String("hello"));
-    static_assert(std::is_same_v<decltype(discard(fa)), StructWithPure<Unit>>);
-    static_assert(std::is_same_v<decltype(discard(fb)), StructWithPure<Unit>>);
+    auto fa = pure<StructPointed>(42);
+    auto fb = pure<StructPointed>(String("hello"));
+    static_assert(std::is_same_v<decltype(discard(fa)), StructPointed<Unit>>);
+    static_assert(std::is_same_v<decltype(discard(fb)), StructPointed<Unit>>);
     ASSERT_EQ(extract(discard(fa)), unit());
     ASSERT_EQ(extract(discard(fb)), unit());
 }

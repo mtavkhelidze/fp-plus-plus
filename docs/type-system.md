@@ -28,13 +28,15 @@
 - **Typeclass** — operations and laws for a constructor `F`, e.g. `Functor`.
 - **Instance** — the implementation for a specific `F`, e.g. `Functor<Reading>`.
 
-Each row adds a capability to the previous one.
+`Pointed` and `Functor` are independent. `Apply` extends `Functor`.
+`Applicative` combines `Apply` and `Pointed`.
 
 | Typeclass | Concept | Free call | Purpose |
 | --- | --- | --- | --- |
+| [Pointed](../fp/core/pointed.h) | [`IsPointed`](../fp/kernel/traits/is_pointed.h) | [`pure<F>(a)`](operations.md#construction-and-access) | Lift a value into `F`. |
 | [Functor](../fp/core/functor.h) | [`IsFunctor`](../fp/kernel/traits/is_functor.h) | [`fmap(f)(fa)`](operations.md#mapping) | Transform the value with `f :: A -> B`. |
 | [Apply](../fp/core/apply.h) | [`IsApply`](../fp/kernel/traits/is_apply.h) | [`ap(ff)(fa)`](operations.md#applying-and-combining) | Apply a function already in `F`. |
-| [Applicative](../fp/core/applicative.h) | [`IsApplicative`](../fp/kernel/traits/is_applicative.h) | [`pure<F>(a)`](operations.md#construction-and-access) | Lift a plain value into `F`. |
+| [Applicative](../fp/core/applicative.h) | [`IsApplicative`](../fp/kernel/traits/is_applicative.h) | `ap`, `pure` | Combine application and construction. |
 | [Monad](../fp/core/monad.h) | [`IsMonad`](../fp/kernel/traits/is_monad.h) | [`flatMap(k)(fa)`](operations.md#sequencing) | Chain a step `k :: A -> F<B>`. |
 
 Try all four calls in the [`Reading` example](user-manual.md#start-with-a-value).
@@ -54,6 +56,7 @@ assert(extract(flatMap(next)(fa)) == 42);
 
 | Default unary instance | Implementation |
 | --- | --- |
+| `Pointed<F>::pure(x)` | Construct `F<cast<T>>` with [default storage](dev/storage.md). |
 | `Functor<F>::map(f, fa)` | `pure<F>(f(extract(fa)))` |
 | `Apply<F>::ap` | Map the function extracted from `ff` over `fa`. |
 | `Applicative<F>` | Inherit `ap` from `Apply<F>` and delegate construction to `pure<F>`. |
@@ -71,8 +74,9 @@ to support `fmap`, `ap` and `map2` without `pure`, `extract` or FP++ storage.
 - `IsFunctor<F>` checks that mapping `Unit -> String` changes the final
   type argument and preserves the first for a binary instance.
   `HasMap<F<A>>` checks the method.
-- `pure<F>(a)` needs only `HasPure`. `IsApplicative<F>` requires both
-  `IsApply<F>` and `IsWithPure<F>`.
+- `IsPointed<F>` checks `Unit -> F<Unit>`. The free operation checks each
+  actual input and its exact result type. Construction requires neither
+  extraction nor mapping. See the [Pointed tests](../test/src/core/pointed.cpp).
 - Optional [method mixins](architecture.md#mixins-and-the-cost-of-method-syntax)
   delegate to free functions.
 
@@ -81,7 +85,6 @@ to support `fmap`, `ap` and `map2` without `pure`, `extract` or FP++ storage.
 | [`WithFunctor`](../fp/kernel/mixins/with_functor.h) | `.map`, plus `.as`, `.discard`, `.fproduct` |
 | [`WithApply`](../fp/kernel/mixins/with_apply.h) | `.ap`, plus `.map2`, `.product`, `.zip`, `.zipWith`, `.andThen`, `.before` |
 | [`WithMonad`](../fp/kernel/mixins/with_monad.h) | Both method families above, plus `.flatMap` |
-| [`WithPure`](../fp/kernel/mixins/with_pure.h) | Static `pure` and `extract` using [default storage](dev/storage.md) |
 
 ## Laws
 
@@ -105,7 +108,8 @@ Today, `Monad<F>` supplies `flatMap` and requires `IsApplicative<F>`.
 ```mermaid
 flowchart LR
     F["Functor · map"] -->|"+ ap"| A["Apply"]
-    A -->|"+ pure"| P["Applicative"]
+    A --> P["Applicative"]
+    T["Pointed · pure"] --> P
     A -->|"+ flatMap"| B["FlatMap"]
     P --> M["Monad"]
     B --> M

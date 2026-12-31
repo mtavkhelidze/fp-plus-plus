@@ -87,7 +87,7 @@ allocator and extent stay outside this argument list. These rules use
 specialisations for the aliases in [types.h](../fp/data/types.h), so the
 equivalent standard-library spellings behave identically.
 
-[`WithPure`](../fp/kernel/mixins/with_pure.h) passes the single argument
+[`EnableStorage`](../fp/internal/storage/enable_storage.h) passes the value type
 to [`Backend`](../fp/internal/storage/backend.h).
 [`fmap`](../fp/kernel/ops/fmap.h) and
 [`ap`](../fp/kernel/ops/ap.h) explicitly select the last argument to
@@ -448,16 +448,15 @@ can transfer its buffer without moving individual elements.
 [packing.h](../fp/internal/meta/packing.h) ·
 [pack.h](../fp/internal/pack.h) ·
 [Examples](../test/src/kernel/ops/pure.cpp) ·
-[Rejected inputs](../test/failure/kernel/mixins/with_pure)
+[Rejected inputs](../test/failure/kernel/ops/pure)
 
 `fp::internal::pack::forward` calls `pack` when `NeedsPacking<T>` holds.
 Otherwise it forwards the argument by reference, preserving its value
-category. Both recursive packing and [`WithPure`](../fp/kernel/mixins/with_pure.h)
+category. Both recursive packing and [`Pointed`](../fp/core/pointed.h)
 use this operation. Only `pack` is exposed in `fp` and it always returns a value.
 
-`WithPure` checks that the result converts implicitly to the requested
-value type. This lets [storage](dev/storage.md#constructing-a-value-in-place)
-construct even an immovable value in place.
+The default instance passes the result straight to
+[storage](dev/storage.md#constructing-a-value-in-place).
 
 ## Where the tools meet
 

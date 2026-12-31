@@ -41,7 +41,7 @@ TEST(Core_Apply, free_ap_needs_neither_pure_nor_extract) {
 
     static_assert(is_apply<Reading>);
     static_assert(!is_applicative<Reading>);
-    static_assert(!has_pure<Reading<int>>);
+    static_assert(!is_pointed<Reading>);
     static_assert(!has_extract<Reading<int>>);
     static_assert(!has_ap<Reading<int>>);
 

@@ -12,9 +12,9 @@ using namespace fp;
 using namespace fp::test;
 
 TEST(Kernel_Ops_Always, composes_with_fmap) {
-    auto fa = pure<StructWithPure>(42);
+    auto fa = pure<StructPointed>(42);
     auto result = fmap(always(String("hello")))(fa);
-    static_assert(std::is_same_v<decltype(result), StructWithPure<String>>);
+    static_assert(std::is_same_v<decltype(result), StructPointed<String>>);
     ASSERT_EQ(extract(result), "hello");
 }
 

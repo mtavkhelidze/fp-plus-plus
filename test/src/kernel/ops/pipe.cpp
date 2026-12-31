@@ -33,7 +33,7 @@ TEST(Kernel_Ops_Pipe, rejects_void_at_either_stage) {
 }
 
 TEST(Kernel_Ops_Pipe_Laws, usage) {
-    auto liftedSquare = lift<StructWithPure>(square);
+    auto liftedSquare = lift<StructPointed>(square);
     auto program = pipe(
       identity,      // start with the value as-is
       liftedSquare,  // get value and uses ordinary square to lift result into F

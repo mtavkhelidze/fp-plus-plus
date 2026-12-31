@@ -38,7 +38,7 @@ struct Functor<test::OpaqueFunctor> {
 static_assert(is_functor<OpaqueFunctor>);
 static_assert(!is_apply<OpaqueFunctor>);
 static_assert(has_map<OpaqueFunctor<int>>);
-static_assert(!has_pure<OpaqueFunctor<int>>);
+static_assert(!is_pointed<OpaqueFunctor>);
 static_assert(!has_extract<OpaqueFunctor<int>>);
 
 TEST(Kernel_Mixins_WithFunctor, makes_functor_with_map) {

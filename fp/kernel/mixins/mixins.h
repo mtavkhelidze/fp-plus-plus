@@ -13,13 +13,11 @@
 #include <fp/kernel/mixins/with_apply.h>
 #include <fp/kernel/mixins/with_functor.h>
 #include <fp/kernel/mixins/with_monad.h>
-#include <fp/kernel/mixins/with_pure.h>
 
 namespace fp::kernel::mixins {
 using namespace fp::kernel::mixins::apply;
 using namespace fp::kernel::mixins::functor;
 using namespace fp::kernel::mixins::monad;
-using namespace fp::kernel::mixins::pure;
 }  // namespace fp::kernel::mixins
 
 #endif  // __FP_KERNEL_MIXINS_MIXINS_H

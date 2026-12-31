@@ -36,11 +36,6 @@ struct Reading : EnableStorage<Reading<A>> {
 };
 }  // namespace
 
-TEST(Internal_Storage_EnableStorage, provides_neither_pure_nor_extract) {
-    static_assert(!fp::kernel::traits::has_pure<Reading<int>>);
-    static_assert(!fp::kernel::traits::has_extract<Reading<int>>);
-}
-
 TEST(Internal_Storage_EnableStorage, copies_an_inline_value) {
     constexpr Reading count{42};
     constexpr auto copy = count;

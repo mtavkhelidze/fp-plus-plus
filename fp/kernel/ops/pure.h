@@ -10,19 +10,25 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  // __FP_INTERNAL_INCLUDES
 
+#include <fp/core/pointed.h>
 #include <fp/internal/meta/cast.h>
-#include <fp/kernel/traits/is_pure.h>
+#include <fp/internal/meta/packing.h>
+#include <fp/kernel/traits/is_pointed.h>
 
+#include <concepts>
 #include <utility>
 
 namespace fp::kernel::ops {
 
-// Infer the value type and pass the original argument to F<A>::pure.
-// @sig: pure :: HasPure F<A> T, A = fp::cast<T> => T -> F<A>
-template <template <typename> typename F, typename T>
-    requires traits::HasPure<F<internal::meta::cast<T>>, T>
-inline auto pure(T&& value) -> F<internal::meta::cast<T>> {
-    return F<internal::meta::cast<T>>::pure(std::forward<T>(value));
+// @sig: pure :: (Pointed F, CanPack T) => T -> F<cast<T>>
+template <template <typename> typename F, internal::meta::CanPack T>
+    requires traits::IsPointed<F> && requires(T&& x) {
+        {
+            core::Pointed<F>::pure(std::forward<T>(x))
+        } -> std::same_as<F<internal::meta::cast<T>>>;
+    }
+constexpr auto pure(T&& x) -> F<internal::meta::cast<T>> {
+    return core::Pointed<F>::pure(std::forward<T>(x));
 }
 }  // namespace fp::kernel::ops
 

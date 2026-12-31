@@ -10,11 +10,15 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  //  __FP_INTERNAL_INCLUDES
 
+#include <fp/core/pointed.h>
 #include <fp/internal/meta/arrow.h>
 #include <fp/internal/meta/cast.h>
-#include <fp/kernel/traits/is_pure.h>
+#include <fp/kernel/traits/has_extract.h>
+#include <fp/kernel/traits/is_pointed.h>
 
+#include <concepts>
 #include <functional>
+#include <utility>
 
 namespace fp::core {
 
@@ -22,21 +26,20 @@ template <template <typename...> typename F>
 struct Functor;
 
 template <template <typename...> typename F>
-// The default implementation requires storage. Some specialised typees might
-// not have this requirement.
-    requires kernel::traits::IsWithPure<F>
+    requires kernel::traits::IsPointed<F>
 struct Functor<F> {
     // @sig: map :: (A -> B, F<A>) -> F<cast<B>>
     template <
       typename Fn,
       typename A,
       typename B = internal::meta::arrow::arrow_result<Fn, A>>
-        requires kernel::traits::HasExtract<F<A>>
-              && kernel::traits::HasPure<F<internal::meta::cast<B>>, B>
+        requires kernel::traits::HasExtract<F<A>> && requires(B&& b) {
+            {
+                Pointed<F>::pure(std::forward<B>(b))
+            } -> std::same_as<F<internal::meta::cast<B>>>;
+        }
     static auto map(const Fn& f, const F<A>& fa) {
-        return F<internal::meta::cast<B>>::pure(
-          std::invoke(f, F<A>::extract(fa))
-        );
+        return Pointed<F>::pure(std::invoke(f, F<A>::extract(fa)));
     }
 };
 }  // namespace fp::core

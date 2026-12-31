@@ -66,7 +66,7 @@ int main() {
     static_assert(traits::is_apply<Sample>);
     static_assert(!traits::is_applicative<Sample>);
     static_assert(traits::has_map<Sample<int>>);
-    static_assert(!traits::has_pure<Sample<int>>);
+    static_assert(!traits::is_pointed<Sample>);
     static_assert(!traits::has_extract<Sample<int>>);
 
     Sample<int> input{-3};
@@ -204,9 +204,11 @@ struct WithComonad {
 };
 
 template <typename A>
-struct Reading : fp::kernel::mixins::WithPure<Reading<A>>,
+struct Reading : fp::internal::storage::EnableStorage<Reading<A>>,
                  fp::kernel::mixins::WithFunctor<Reading<A>>,
-                 WithComonad<Reading<A>> {};
+                 WithComonad<Reading<A>> {
+    static auto extract(const Reading& fa) -> const A& { return fa.get(); }
+};
 
 template <typename FA>
 inline constexpr bool has_duplicate = requires(const FA& fa) {
@@ -274,7 +276,16 @@ int main() {
 ## Integrate a typeclass into FP++
 
 When a typeclass belongs in the library, split the pieces by responsibility.
-Use the [real Functor implementation](../../fp/core/functor.h) as a model.
+Start with the uncurried core primitive. Curry and validate at the free
+operation, then probe the core instance with `is_*` and `Is...`. Test the
+public call and any laws before adding optional methods, `has_*` checks
+and derivatives. Skip steps that add no behaviour.
+
+[`Pointed`](../../fp/core/pointed.h) needs no method mixin. Its
+[tests](../../test/src/core/pointed.cpp) show both an aggregate with
+`EnableStorage` as its first base and a custom instance with its own
+storage. A custom `pure` receives the original argument. Use `fp::pack`
+to produce the value of type `fp::cast<T>`.
 
 | Piece | Home | Verification |
 | --- | --- | --- |

@@ -11,24 +11,22 @@
 #endif  // __FP_INTERNAL_INCLUDES
 
 #include <fp/kernel/ops/pure.h>
+#include <fp/kernel/traits/is_pointed.h>
 
+#include <concepts>
+#include <functional>
+#include <type_traits>
 #include <utility>
 
 namespace fp::kernel::ops {
-/**
- * Lifts a function `f` into the context of `F`.
- *
- * Given a function `fn: A -> B`, `lift<F>(fn)` returns a function
- * `A -> F<B>` by composing `fn` with `pure<F>`.
- *
- *   auto lifted = lift<Id>(fn);
- *   auto result = lifted(x);  // Id<cast<B>> for x of type A
- */
-// @sig: lift :: HasPure F<cast<B>> B => (A -> B) -> A -> F<cast<B>>
+// @sig: lift :: Pointed F => (A -> B) -> A -> F<cast<B>>
 template <template <typename> typename F, typename Fn>
-inline auto lift(Fn&& ff) {
-    return [ff = std::forward<Fn>(ff)]<typename A>(A&& a) -> decltype(auto) {
-        return pure<F>(ff(std::forward<A>(a)));
+    requires traits::IsPointed<F> && std::convertible_to<Fn, std::decay_t<Fn>>
+constexpr auto lift(Fn&& f) {
+    return [f = std::forward<Fn>(f)]<typename A>(
+             const A& a
+           ) -> decltype(pure<F>(std::invoke(f, a))) {
+        return pure<F>(std::invoke(f, a));
     };
 }
 }  // namespace fp::kernel::ops
