@@ -2,19 +2,17 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
-#include <fixtures.h>
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
 #include <type_traits>
 
 using namespace fp;
-using namespace fp::test;
 
 TEST(Kernel_Ops_Always, composes_with_fmap) {
-    auto fa = pure<StructPointed>(42);
+    auto fa = pure<Id>(42);
     auto result = fmap(always(String("hello")))(fa);
-    static_assert(std::is_same_v<decltype(result), StructPointed<String>>);
+    static_assert(std::is_same_v<decltype(result), Id<String>>);
     ASSERT_EQ(extract(result), "hello");
 }
 

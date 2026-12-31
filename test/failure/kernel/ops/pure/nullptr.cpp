@@ -4,7 +4,4 @@
 
 #include <fp/fp.h>
 
-template <typename A>
-struct Reading : fp::internal::storage::EnableStorage<Reading<A>> {};
-
-auto text = fp::pure<Reading>(nullptr);  // @fail-note CanPack
+auto text = fp::pure<fp::Id>(nullptr);  // @fail-note CanPack

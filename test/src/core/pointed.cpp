@@ -13,14 +13,6 @@ template <typename A>
 struct Incomplete;
 
 template <typename A>
-struct Stored : internal::storage::EnableStorage<Stored<A>> {
-    // @sig: value :: Stored<A> -> A
-    [[nodiscard]] constexpr auto value() const -> const A& {
-        return this->get();
-    }
-};
-
-template <typename A>
 struct Sample {
     A value;
 };
@@ -41,15 +33,8 @@ using namespace fp;
 using namespace fp::kernel::traits;
 using namespace fp::test;
 
-TEST(Core_Pointed, default_instance_uses_storage) {
-    static_assert(is_pointed<Stored>);
-
-    auto fa = pure<Stored>("north");
-    static_assert(std::is_same_v<decltype(fa), Stored<String>>);
-    EXPECT_EQ(fa.value(), "north");
-}
-
 TEST(Core_Pointed, requires_a_unary_instance) {
+    static_assert(is_pointed<Id>);
     static_assert(!is_pointed<Incomplete>);
     static_assert(!is_pointed<Either>);
     static_assert(!is_pointed<Vector>);

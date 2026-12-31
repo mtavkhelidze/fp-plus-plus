@@ -4,7 +4,7 @@
 
 # Core tests
 
-Exercise the laws through the public free functions. The
-[Functor tests](functor.cpp) also show how a static implementation
-returns a reusable function. See [testing](../../../docs/dev/testing.md)
+Check `is_*` and run default laws through free operations on `Id`.
+The [Functor tests](functor.cpp) also show a custom instance that
+needs neither `pure` nor `extract`. See [testing](../../../docs/dev/testing.md)
 and the [typeclass HOWTO](../../../docs/dev/typeclass-howto.md).

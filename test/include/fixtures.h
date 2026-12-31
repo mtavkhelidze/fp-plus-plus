@@ -33,25 +33,9 @@ struct Immovable {
     Immovable(Immovable&&) = delete;
 };
 
-// Contexts
+// Default instances without method mixins
 template <typename A>
-struct StructPointed : internal::storage::EnableStorage<StructPointed<A>> {};
-
-template <typename A>
-struct StructFunctor
-    : internal::storage::EnableStorage<StructFunctor<A>>
-    , kernel::mixins::WithFunctor<StructFunctor<A>> {};
-
-template <typename A>
-struct StructApplicative
-    : internal::storage::EnableStorage<StructApplicative<A>>
-    , kernel::mixins::WithFunctor<StructApplicative<A>>
-    , kernel::mixins::WithApply<StructApplicative<A>> {};
-
-template <typename A>
-struct StructMonad
-    : internal::storage::EnableStorage<StructMonad<A>>
-    , kernel::mixins::WithMonad<StructMonad<A>> {};
+struct NoMethods : internal::storage::EnableStorage<NoMethods<A>> {};
 
 // Functions
 // @sig: formatPrice :: int -> String

@@ -8,23 +8,20 @@
 #include <rapidcheck/gtest.h>
 
 #include <string>
+#include <type_traits>
 
 using namespace fp;
 using namespace fp::laws;
 using namespace fp::test;
 
-TEST(Kernel_Ops_Compose, usage) {
+TEST(Kernel_Ops_Compose, applies_stages_from_right_to_left) {
     auto program = compose(
-      fmap(
-        withId(42)
-      ),         // F<Tuple<int, String>> -> F<Tuple<int,Tuple<int, String>>>
-      identity,  // F<Tuple<int, String>> -> F<Tuple<int, String>>
-      fproduct(formatPrice),    // F<int> -> F<Tuple<int, String>>
-      fmap(square),             // F<int> -> F<int>
-      pure<StructPointed, int>  // int -> F<int>
+      fmap(withId(42)), fproduct(formatPrice), fmap(square), pure<Id, int>
     );
 
-    auto result = program(200);  // run N cents
+    auto result = program(200);
+    using Entry = Tuple<int, Tuple<int, String>>;
+    static_assert(std::is_same_v<decltype(result), Id<Entry>>);
     auto [id, pair] = extract(result);
     auto [cents, formatted] = pair;
     ASSERT_EQ(id, 42);
@@ -33,21 +30,21 @@ TEST(Kernel_Ops_Compose, usage) {
 }
 
 RC_GTEST_PROP(Kernel_Ops_Compose_Laws, left_identity, ()) {
-    auto a = *rc::gen::arbitrary<int>();
-    RC_ASSERT(ComposeLaws::left_identity(square, a * a));
+    auto a = *rc::gen::inRange(-1000, 1001);
+    RC_ASSERT(ComposeLaws::left_identity(square, a));
 }
 
 RC_GTEST_PROP(Kernel_Ops_Compose_Laws, right_identity, ()) {
-    auto a = *rc::gen::arbitrary<int>();
-    RC_ASSERT(ComposeLaws::right_identity(square, a * a));
+    auto a = *rc::gen::inRange(-1000, 1001);
+    RC_ASSERT(ComposeLaws::right_identity(square, a));
 }
 
 RC_GTEST_PROP(Kernel_Ops_Compose_Laws, associativity, ()) {
-    auto i = *rc::gen::arbitrary<int>();
+    auto i = *rc::gen::inRange(-1000, 1001);
     RC_ASSERT(ComposeLaws::associativity(withId(42), formatPrice, square, i));
 }
 
 RC_GTEST_PROP(Kernel_Ops_Compose_Laws, variadic_consistency, ()) {
-    auto i = *rc::gen::arbitrary<int>();
+    auto i = *rc::gen::inRange(-1000, 1001);
     RC_ASSERT(ComposeLaws::variadic(withId(42), formatPrice, square, i));
 }

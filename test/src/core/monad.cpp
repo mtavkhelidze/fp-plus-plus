@@ -2,7 +2,6 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
-#include <fixtures.h>
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 #include <rapidcheck/gtest.h>
@@ -11,26 +10,23 @@
 
 using namespace fp;
 using namespace fp::laws;
-using namespace fp::test;
+
+static_assert(kernel::traits::is_monad<Id>);
 
 RC_GTEST_PROP(Core_Monad_Laws, left_identity, ()) {
     const auto a = *rc::gen::arbitrary<int>();
-    auto f = [](int x) -> StructMonad<String> {
-        return pure<StructMonad>(std::to_string(x));
-    };
-    RC_ASSERT(MonadLaws<StructMonad>::left_identity(f, a));
+    auto f = [](int x) -> Id<String> { return pure<Id>(std::to_string(x)); };
+    RC_ASSERT(MonadLaws<Id>::left_identity(f, a));
 }
 
 RC_GTEST_PROP(Core_Monad_Laws, right_identity, ()) {
-    auto fa = pure<StructMonad>(*rc::gen::arbitrary<int>());
-    RC_ASSERT(MonadLaws<StructMonad>::right_identity(fa));
+    auto fa = pure<Id>(*rc::gen::arbitrary<int>());
+    RC_ASSERT(MonadLaws<Id>::right_identity(fa));
 }
 
 RC_GTEST_PROP(Core_Monad_Laws, associativity, ()) {
-    auto fa = pure<StructMonad>(*rc::gen::arbitrary<int>());
-    auto f = [](int x) -> StructMonad<int> { return pure<StructMonad>(x / 2); };
-    auto g = [](int x) -> StructMonad<String> {
-        return pure<StructMonad>(std::to_string(x));
-    };
-    RC_ASSERT(MonadLaws<StructMonad>::associativity(fa, f, g));
+    auto fa = pure<Id>(*rc::gen::arbitrary<int>());
+    auto f = [](int x) -> Id<int> { return pure<Id>(x / 2); };
+    auto g = [](int x) -> Id<String> { return pure<Id>(std::to_string(x)); };
+    RC_ASSERT(MonadLaws<Id>::associativity(fa, f, g));
 }

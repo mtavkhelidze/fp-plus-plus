@@ -74,6 +74,22 @@ TEST(Data_Either, factories_check_the_input_before_implicit_conversion) {
     static_assert(!acceptsRight(text));
 }
 
+TEST(Data_Either_Functor, identity_and_composition_preserve_the_branch) {
+    using Result = Either<int, int>;
+    auto observe = [](const Result& result) {
+        return Pair{result.is_right(), result.fold(identity, identity)};
+    };
+    auto inc = [](int x) { return x + 1; };
+    auto twice = [](int x) { return x * 2; };
+
+    for (const auto& fa : {Result::left(20), Result::right(20)}) {
+        EXPECT_EQ(observe(fmap(identity)(fa)), observe(fa));
+        auto steps = fmap(twice)(fmap(inc)(fa));
+        auto combined = fmap(pipe(inc, twice))(fa);
+        EXPECT_EQ(observe(steps), observe(combined));
+    }
+}
+
 TEST(Data_Either_Functor, maps_right_value_and_changes_type) {
     auto either = Either<String, int>::right(42);
     auto map = fmap([](int value) -> String { return std::to_string(value); });

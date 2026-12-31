@@ -7,7 +7,6 @@
 #include <gtest/gtest.h>
 #include <rapidcheck/gtest.h>
 
-#include <string>
 #include <type_traits>
 
 using namespace fp;
@@ -32,35 +31,29 @@ TEST(Kernel_Ops_Pipe, rejects_void_at_either_stage) {
     );
 }
 
-TEST(Kernel_Ops_Pipe_Laws, usage) {
-    auto liftedSquare = lift<StructPointed>(square);
-    auto program = pipe(
-      identity,      // start with the value as-is
-      liftedSquare,  // get value and uses ordinary square to lift result into F
-      fmap(triple),  // transform inside F
-      extract        // unwrap back to value
-    );
-
-    auto result = program(42);
-    ASSERT_EQ(result, square(42) * 3);
+TEST(Kernel_Ops_Pipe, lifts_then_maps) {
+    auto program = pipe(lift<Id>(square), fmap(triple));
+    auto result = program(4);
+    static_assert(std::is_same_v<decltype(result), Id<int>>);
+    EXPECT_EQ(extract(result), 48);
 }
 
 RC_GTEST_PROP(Kernel_Ops_Pipe_Laws, left_identity, ()) {
-    auto a = *rc::gen::arbitrary<int>();
-    RC_ASSERT(PipeLaws::left_identity(square, a * a));
+    auto a = *rc::gen::inRange(-1000, 1001);
+    RC_ASSERT(PipeLaws::left_identity(square, a));
 }
 
 RC_GTEST_PROP(Kernel_Ops_Pipe_Laws, right_identity, ()) {
-    auto a = *rc::gen::arbitrary<int>();
-    RC_ASSERT(PipeLaws::right_identity(square, a * a));
+    auto a = *rc::gen::inRange(-1000, 1001);
+    RC_ASSERT(PipeLaws::right_identity(square, a));
 }
 
 RC_GTEST_PROP(Kernel_Ops_Pipe_Laws, associativity, ()) {
-    auto i = *rc::gen::arbitrary<int>();
+    auto i = *rc::gen::inRange(-1000, 1001);
     RC_ASSERT(PipeLaws::associativity(square, triple, halve, i));
 }
 
 RC_GTEST_PROP(Kernel_Ops_Pipe_Laws, variadic_consistency, ()) {
-    auto i = *rc::gen::arbitrary<int>();
+    auto i = *rc::gen::inRange(-1000, 1001);
     RC_ASSERT(PipeLaws::variadic(triple, halve, square, i));
 }

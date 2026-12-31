@@ -2,42 +2,27 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
-#include <fixtures.h>
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
-#include <string>
+#include <type_traits>
 
 using namespace fp;
-using namespace fp::test;
 
-// same type
-TEST(Kernel_Ops_Product, same_primitive_type) {
-    auto fa = pure<StructPointed>(9);
-    auto fb = pure<StructPointed>(5);
-    auto pfa = product(fa);
-
-    auto actual = extract(pfa(fb));
-    auto expected = extract(pure<StructPointed>(Tuple{9, 5}));
-    ASSERT_EQ(actual, expected);
+TEST(Kernel_Ops_Product, pairs_values_in_argument_order) {
+    auto result = product(pure<Id>(9))(pure<Id>(5));
+    static_assert(std::is_same_v<decltype(result), Id<Tuple<int, int>>>);
+    EXPECT_EQ(extract(result), (Tuple{9, 5}));
 }
 
-// different types
-// zip is an alias
-TEST(Kernel_Ops_Product, mixed_primitive_and_complex_types) {
-    auto fa = pure<StructPointed>("nine");
-    auto fb = pure<StructPointed>(5);
-    auto pfa = zip(fa);
-
-    const Tuple<String, int> actual = extract(pfa(fb));
-    auto expected = extract(pure<StructPointed>(Tuple{"nine", 5}));
-    ASSERT_EQ(actual, expected);
+TEST(Kernel_Ops_Product, zip_pairs_different_types) {
+    auto result = zip(pure<Id>("nine"))(pure<Id>(5));
+    static_assert(std::is_same_v<decltype(result), Id<Tuple<String, int>>>);
+    EXPECT_EQ(extract(result), (Tuple{String("nine"), 5}));
 }
 
 TEST(Kernel_Ops_Product, is_reusable) {
-    auto fa = pure<StructPointed>(9);
-    auto fb = pure<StructPointed>(5);
-    auto pfa = product(fa);
-    ASSERT_EQ(extract(pfa(fa)), extract(pure<StructPointed>(Tuple{9, 9})));
-    ASSERT_EQ(extract(pfa(fb)), extract(pure<StructPointed>(Tuple{9, 5})));
+    auto pairWithNine = product(pure<Id>(9));
+    EXPECT_EQ(extract(pairWithNine(pure<Id>(9))), (Tuple{9, 9}));
+    EXPECT_EQ(extract(pairWithNine(pure<Id>(5))), (Tuple{9, 5}));
 }

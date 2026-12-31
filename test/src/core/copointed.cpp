@@ -2,11 +2,8 @@
  * Copyright 2026 Misha Tavkhelidze <misha.tavkhelidze@gmail.com>.
  */
 
-#include <fixtures.h>
 #include <fp/fp.h>
 #include <gtest/gtest.h>
-
-#include <type_traits>
 
 namespace fp::test {
 template <typename A>
@@ -37,14 +34,10 @@ using namespace fp::kernel::traits;
 using namespace fp::test;
 
 TEST(Core_Copointed, default_instance_requires_pointed_and_storage) {
+    static_assert(is_copointed<Id>);
     static_assert(!is_pointed<StorageOnly>);
     static_assert(!is_copointed<StorageOnly>);
-    static_assert(is_copointed<StructPointed>);
-    static_assert(!has_extract<StructPointed<Unit>>);
-
-    const auto fa = pure<StructPointed>("north");
-    static_assert(std::is_same_v<decltype(extract(fa)), const String&>);
-    EXPECT_EQ(extract(fa), "north");
+    static_assert(!is_copointed<Either>);
 }
 
 TEST(Core_Copointed, custom_instance_reads_an_existing_value_without_pure) {

@@ -6,75 +6,41 @@
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
-#include <functional>
 #include <type_traits>
-#include <utility>
 
 using namespace fp;
 using namespace fp::kernel::traits;
 using namespace fp::test;
 
-namespace fp::test {
-template <typename A>
-struct OpaqueFunctor : fp::kernel::mixins::WithFunctor<OpaqueFunctor<A>> {
-    A value;
+TEST(Kernel_Mixins_WithFunctor, method_syntax_is_optional) {
+    static_assert(is_functor<NoMethods>);
+    static_assert(!has_map<NoMethods<Unit>>);
+    static_assert(has_map<Id<Unit>>);
 
-    // @sig: OpaqueFunctor :: A -> OpaqueFunctor<A>
-    explicit OpaqueFunctor(A a) : value(std::move(a)) {}
-};
-}  // namespace fp::test
-
-namespace fp::core {
-template <>
-struct Functor<test::OpaqueFunctor> {
-    // @sig: map :: (A -> B, OpaqueFunctor<A>) -> OpaqueFunctor<cast<B>>
-    template <typename Fn, typename A>
-    static auto map(const Fn& f, const test::OpaqueFunctor<A>& fa) {
-        return test::OpaqueFunctor{fp::pack(std::invoke(f, fa.value))};
-    }
-};
-}  // namespace fp::core
-
-static_assert(is_functor<OpaqueFunctor>);
-static_assert(!is_apply<OpaqueFunctor>);
-static_assert(has_map<OpaqueFunctor<int>>);
-static_assert(!is_pointed<OpaqueFunctor>);
-static_assert(!is_copointed<OpaqueFunctor>);
-
-TEST(Kernel_Mixins_WithFunctor, makes_functor_with_map) {
-    static_assert(is_functor<StructFunctor>, "StructFunctor must be functor");
-    static_assert(
-      has_map<StructFunctor<Unit>>, "StructFunctor<A> must have map"
-    );
+    auto result = fmap(halve)(pure<NoMethods>(5));
+    static_assert(std::is_same_v<decltype(result), NoMethods<double>>);
+    EXPECT_EQ(extract(result), 2.5);
 }
 
-TEST(Kernel_Mixins_WithFunctor, custom_functor_needs_neither_pure_nor_extract) {
-    const OpaqueFunctor<int> val{42};
-    const auto mapped = fmap([](int x) -> int { return x + 1; })(val);
-    EXPECT_EQ(mapped.value, 43);
+TEST(Kernel_Mixins_WithFunctor, map_requires_an_arrow_for_the_value_type) {
+    struct Once {
+        auto operator()(int) && -> int;
+    };
+    auto size = [](const String& s) { return s.size(); };
+    static_assert(!has_map<Id<int>, Once>);
+    static_assert(!has_map<Id<int>, decltype(size)>);
+    static_assert(has_map<Id<String>, decltype(size)>);
+
+    const auto fa = pure<Id>("north");
+    auto result = fa.map(size);
+    static_assert(std::is_same_v<decltype(result), Id<String::size_type>>);
+    EXPECT_EQ(extract(result), extract(fmap(size)(fa)));
 }
 
-TEST(Kernel_Mixins_WithFunctor, map_is_callable) {
-    auto val = pure<StructFunctor>(42);
-    EXPECT_EQ(42, extract(val.map(identity)));
-}
+TEST(Kernel_Mixins_WithFunctor, derivatives_match_the_free_calls) {
+    const auto fa = pure<Id>(42);
 
-TEST(Kernel_Mixins_WithFunctor, as_is_callable) {
-    auto val = pure<StructFunctor>(42);
-    ASSERT_EQ(extract(val.as(String("hello"))), "hello");
-}
-
-TEST(Kernel_Mixins_WithFunctor, discard_is_callable) {
-    auto val = pure<StructFunctor>(42);
-    ASSERT_EQ(extract(val.discard()), unit());
-}
-
-TEST(Kernel_Mixins_WithFunctor, fproduct_is_callable) {
-    auto val = pure<StructFunctor>(42);
-    auto result = val.fproduct([](int x) -> int { return x * 2; });
-    static_assert(
-      std::is_same_v<decltype(result), StructFunctor<Tuple<int, int>>>
-    );
-    ASSERT_EQ(std::get<0>(extract(result)), 42);
-    ASSERT_EQ(std::get<1>(extract(result)), 84);
+    EXPECT_EQ(extract(fa.as("done")), extract(as("done")(fa)));
+    EXPECT_EQ(extract(fa.discard()), extract(discard(fa)));
+    EXPECT_EQ(extract(fa.fproduct(halve)), extract(fproduct(halve)(fa)));
 }

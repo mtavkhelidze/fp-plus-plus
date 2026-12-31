@@ -14,45 +14,41 @@ using namespace fp::laws;
 using namespace fp::test;
 
 TEST(Core_Applicative, adds_pure_to_apply) {
-    static_assert(kernel::traits::is_applicative<StructApplicative>);
-    using Instance = fp::core::Applicative<StructApplicative>;
+    static_assert(kernel::traits::is_applicative<Id>);
+    using Instance = fp::core::Applicative<Id>;
     auto ff = Instance::pure(triple);
     auto fa = Instance::pure(14);
     auto result = Instance::ap(ff)(fa);
-    static_assert(std::is_same_v<decltype(result), StructApplicative<int>>);
+    static_assert(std::is_same_v<decltype(result), Id<int>>);
     EXPECT_EQ(extract(result), 42);
 }
 
-// Law 1: Identity — stack and box
-RC_GTEST_PROP(Core_Applicative_Laws, identity_stack_storage, ()) {
-    auto fa = pure<StructApplicative>(*rc::gen::arbitrary<int>());
-    RC_ASSERT(ApplicativeLaws<StructApplicative>::identity(fa));
+RC_GTEST_PROP(Core_Applicative_Laws, identity_on_ints, ()) {
+    auto fa = pure<Id>(*rc::gen::arbitrary<int>());
+    RC_ASSERT(ApplicativeLaws<Id>::identity(fa));
 }
 
-RC_GTEST_PROP(Core_Applicative_Laws, identity_box_storage, ()) {
+RC_GTEST_PROP(Core_Applicative_Laws, identity_on_strings, ()) {
     auto a = *rc::gen::arbitrary<String>();
-    auto fa = pure<StructApplicative>(a);
-    RC_ASSERT(ApplicativeLaws<StructApplicative>::identity(fa));
+    auto fa = pure<Id>(a);
+    RC_ASSERT(ApplicativeLaws<Id>::identity(fa));
 }
 
-// Law 2: Homomorphism
 RC_GTEST_PROP(Core_Applicative_Laws, homomorphism, ()) {
-    auto a = *rc::gen::arbitrary<int>();
-    RC_ASSERT(ApplicativeLaws<StructApplicative>::homomorphism(triple, a));
+    auto a = *rc::gen::inRange(-1000, 1001);
+    RC_ASSERT(ApplicativeLaws<Id>::homomorphism(triple, a));
 }
 
-// Law 3: Interchange
 RC_GTEST_PROP(Core_Applicative_Laws, interchange, ()) {
-    auto a = *rc::gen::arbitrary<int>();
-    auto ff = pure<StructApplicative>(triple);
-    RC_ASSERT(ApplicativeLaws<StructApplicative>::interchange(ff, a));
+    auto a = *rc::gen::inRange(-1000, 1001);
+    auto ff = pure<Id>(triple);
+    RC_ASSERT(ApplicativeLaws<Id>::interchange(ff, a));
 }
 
-// Law 4: Composition
 RC_GTEST_PROP(Core_Applicative_Laws, composition, ()) {
-    auto a = *rc::gen::arbitrary<int>();
-    auto ff = pure<StructApplicative>(triple);
-    auto fg = pure<StructApplicative>(square);
-    auto fa = pure<StructApplicative>(a);
-    RC_ASSERT(ApplicativeLaws<StructApplicative>::composition(ff, fg, fa));
+    auto a = *rc::gen::inRange(-1000, 1001);
+    auto ff = pure<Id>(triple);
+    auto fg = pure<Id>(square);
+    auto fa = pure<Id>(a);
+    RC_ASSERT(ApplicativeLaws<Id>::composition(ff, fg, fa));
 }

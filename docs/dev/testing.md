@@ -60,25 +60,23 @@ during the build.
 Exercise the smallest useful call.
 
 ```cpp
-#include <fixtures.h>
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 
 #include <type_traits>
 
 TEST(Kernel_Ops_Fmap, stores_the_label_as_an_owned_string) {
-    using fp::test::StructPointed;
-    const auto reading = fp::pure<StructPointed>(-3);
+    const auto reading = fp::pure<fp::Id>(-3);
     const auto label = [](int c) { return c <= 0 ? "freezing" : "warm"; };
 
     auto result = fp::fmap(label)(reading);
 
-    static_assert(std::is_same_v<decltype(result), StructPointed<fp::String>>);
+    static_assert(std::is_same_v<decltype(result), fp::Id<fp::String>>);
     EXPECT_EQ(fp::extract(result), "freezing");
 }
 ```
 
-The lambda returns a `const char*`. Assert `StructPointed<fp::String>`
+The lambda returns a `const char*`. Assert `fp::Id<fp::String>`
 explicitly. Using `fp::cast<const char*>` in the expected type would hide
 a regression in the [conversion rule](../value-system.md#cast-reference).
 
@@ -89,9 +87,10 @@ twice. For a branch that skips a callback, check that the callback never ran.
 
 | Question | Example |
 | --- | --- |
-| What does a free operation accept and return? | [fmap](../../test/src/kernel/ops/fmap.cpp) |
-| Can a user call the method? Can a custom instance omit `pure`? | [WithFunctor](../../test/src/kernel/mixins/with_functor.cpp) |
-| Does the typeclass implementation obey its laws? | [Functor](../../test/src/core/functor.cpp) |
+| Which instances satisfy `is_*`? Do the defaults obey the laws? | [Functor](../../test/src/core/functor.cpp) |
+| What does each stage of a free call accept and return? | [fmap](../../test/src/kernel/ops/fmap.cpp) |
+| Does `has_*` detect the method? Does it agree with the free call? | [WithFunctor](../../test/src/kernel/mixins/with_functor.cpp) |
+| How do the defaults work together? | [Id](../../test/src/data/id.cpp) |
 | What does a concrete data type do on each branch? | [Either](../../test/src/data/either.cpp) |
 | Which function does an operator express? | [Operators](../../test/src/syntax/operators.cpp) |
 | Which types satisfy a predicate, and which overload wins? | [Array concepts](../../test/src/internal/meta/array.cpp) |
@@ -108,15 +107,20 @@ through `<fp/fp.h>`.
 
 ### Choose a fixture
 
-Use the smallest [fixture in `fp::test`](../../test/include/fixtures.h)
-that demonstrates the rule.
+Use [`Id`](../type-system.md#id-as-the-reference-for-defaults) for ordinary
+calls and default laws. Keep the [`Id` test](../../test/src/data/id.cpp)
+to a short example that combines the defaults.
 
-- Use `F<...>` when only the type arguments matter.
-- Use `MoveOnly` for ownership transfer and `Immovable` for values that cannot be copied or moved.
-- Use `StructPointed` for default storage, `pure` and `extract`.
-  Add [method mixins](../../test/src/kernel/mixins/with_copointed.cpp)
-  when testing those methods.
-- Keep a type local when its arity, constraints or overloads matter.
+Use a [fixture](../../test/include/fixtures.h) to isolate a specific rule.
+
+- `NoMethods<A>` supplies storage without method mixins. Use it to show
+  that a free operation works even when the method is absent.
+- `F<...>` carries type arguments alone.
+- `MoveOnly` and `Immovable` test ownership constraints.
+- Keep a custom instance or a specific mixin combination local to its test.
+
+Test behaviour once through the free operation. In the mixin test, check
+method availability and compare both calls on the same input.
 
 ### Compile-time contracts
 
@@ -139,22 +143,24 @@ Include GoogleTest before the RapidCheck adapter. This property checks
 identity on generated strings.
 
 ```cpp
-#include <fixtures.h>
 #include <fp/fp.h>
 #include <gtest/gtest.h>
 #include <rapidcheck/gtest.h>
 
 RC_GTEST_PROP(Core_Functor_Laws, identity_on_strings, ()) {
-    using fp::test::StructPointed;
     auto text = *rc::gen::arbitrary<fp::String>();
-    auto fa = fp::pure<StructPointed>(text);
-    RC_ASSERT(fp::laws::FunctorLaws<StructPointed>::identity(fa));
+    auto fa = fp::pure<fp::Id>(text);
+    RC_ASSERT(fp::laws::FunctorLaws<fp::Id>::identity(fa));
 }
 ```
 
-Use the [law checks](../type-system.md#laws) or
-[compare results directly](typeclass-howto.md#test-the-meaning-of-the-instance).
-Test inline and boxed values. Vary the intermediate types in composition.
+The [law checks](../type-system.md#laws) compare extracted values. For
+`Id`, that covers the whole result. For a specialised instance, compare
+all observable state. The [`Either` tests](../../test/src/data/either.cpp)
+check both the branch and the value, even when the two types coincide.
+
+Vary intermediate types in composition. Bound generated inputs when
+arithmetic such as squaring could overflow.
 
 Operations can have their own properties too, as in
 [pipe](../../test/src/kernel/ops/pipe.cpp) and

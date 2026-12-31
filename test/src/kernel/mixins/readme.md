@@ -4,8 +4,7 @@
 
 # Mixin tests
 
-Check that methods delegate to the free functions and that the expected
-concepts hold. [WithFunctor](with_functor.cpp) demonstrates a custom
-functor that can map without `pure` or `extract`.
-See the [typeclass HOWTO](../../../../docs/dev/typeclass-howto.md)
-and [testing](../../../../docs/dev/testing.md).
+Check `has_*` and compare each method with its free call on the same
+input. [WithFunctor](with_functor.cpp) shows how `.map` depends on the
+callable and value type. Test the behaviour of [free operations](../ops/)
+separately. See [testing](../../../../docs/dev/testing.md).

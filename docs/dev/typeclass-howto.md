@@ -100,8 +100,9 @@ auto combined = fp::fmap(fp::pipe(label, width))(input);
 assert(steps.value == combined.value);
 ```
 
-Compare `value` directly. For a type with `extract`, use the
-[shipped law checks](testing.md#laws-and-generated-inputs).
+Compare `value` directly. Use the
+[shipped law checks](testing.md#laws-and-generated-inputs) when
+`extract` captures the whole result.
 
 ### A binary instance
 
@@ -279,11 +280,11 @@ operation, then probe the core instance with `is_*` and `Is...`. Test the
 public call and any laws before adding optional methods, `has_*` checks
 and derivatives. Skip steps that add no behaviour.
 
-[`Pointed`](../../fp/core/pointed.h) needs no method mixin. Its
-[tests](../../test/src/core/pointed.cpp) show both an aggregate with
-`EnableStorage` as its first base and a custom instance with its own
-storage. A custom `pure` receives the original argument. Use `fp::pack`
-to produce the value of type `fp::cast<T>`.
+[`Pointed`](../../fp/core/pointed.h) needs no method mixin.
+[`Id`](../../fp/data/id.h) uses the default instance with `EnableStorage`
+as its first base. A [custom instance](../../test/src/core/pointed.cpp)
+can use its own storage. Its `pure` receives the original argument.
+Use `fp::pack` to produce the value of type `fp::cast<T>`.
 
 For [`Copointed`](../../fp/core/copointed.h), return a `const A&` to a
 value owned by the context. The [custom instance](../../test/src/core/copointed.cpp)

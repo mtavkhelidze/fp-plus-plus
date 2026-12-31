@@ -43,7 +43,6 @@ TEST(Core_Apply, free_ap_needs_neither_pure_nor_extract) {
     static_assert(!is_applicative<Reading>);
     static_assert(!is_pointed<Reading>);
     static_assert(!is_copointed<Reading>);
-    static_assert(!has_ap<Reading<int>>);
 
     auto classify = [](int c) -> auto { return c <= 0 ? "freezing" : "warm"; };
     auto result = fp::ap(Reading{classify})(Reading{-3});

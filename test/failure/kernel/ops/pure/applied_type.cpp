@@ -4,7 +4,4 @@
 
 #include <fp/fp.h>
 
-template <typename A>
-struct Reading : fp::internal::storage::EnableStorage<Reading<A>> {};
-
-auto reading = fp::pure<Reading<double>>(42);  // @fail no matching function
+auto reading = fp::pure<fp::Id<double>>(42);  // @fail no matching function
