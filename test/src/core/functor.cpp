@@ -9,23 +9,17 @@
 
 #include <cstddef>
 #include <string>
-#include <type_traits>
 
 using namespace fp;
 using namespace fp::laws;
 using namespace fp::test;
 
-// lift morphisms into F
-TEST(Core_Functor, map_lifts_morphism_A_to_B_into_FA_to_FB) {
-    auto fa = pure<StructWithPure>(42);
-    auto arrow = Functor<StructWithPure>::map([](int x) { return x + 1; });
-    // arrow is F<A> → F<B> — a reusable first-class value
-    auto result1 = arrow(fa);
-    auto result2 = arrow(fa);
-    static_assert(std::is_same_v<decltype(result1), StructWithPure<int>>);
-    ASSERT_EQ(extract(result1), 43);
-    // same arrow, same result — pure
-    ASSERT_EQ(extract(result2), 43);
+TEST(Core_Functor, default_instance_needs_no_map_method) {
+    using kernel::traits::is_functor;
+    static_assert(is_functor<StructWithPure>);
+    static_assert(!kernel::traits::has_map<StructWithPure<int>>);
+    static_assert(!is_functor<F>);
+    static_assert(!is_functor<Pair>);
 }
 
 RC_GTEST_PROP(Core_Functor_Laws, identity_stack_storage, ()) {

@@ -18,7 +18,8 @@ Specialise when your type needs different behaviour.
 ### Supply custom behaviour
 
 `Sample` owns its payload. Define both specialisations in `fp::core`
-before the first use.
+before the first use. [`fmap`](../architecture.md#follow-one-call) checks
+the call and supplies both arguments to `map`.
 
 ```cpp
 #include <fp/fp.h>
@@ -41,15 +42,10 @@ struct Sample : fp::kernel::mixins::WithFunctor<Sample<A>> {
 namespace fp::core {
 template <>
 struct Functor<app::Sample> {
-    // @sig: map :: (A -> B) -> Sample<A> -> Sample<cast<B>>
-    template <typename Fn>
-    static auto map(Fn&& f) {
-        return [f = std::forward<Fn>(f)]<typename A>(
-            const app::Sample<A>& fa
-        ) requires internal::meta::arrow::IsArrow<Fn, A> {
-            using B = internal::meta::arrow::arrow_result<Fn, A>;
-            return app::Sample<fp::cast<B>>{std::invoke(f, fa.payload)};
-        };
+    // @sig: map :: (A -> B, Sample<A>) -> Sample<cast<B>>
+    template <typename Fn, typename A>
+    static auto map(const Fn& f, const app::Sample<A>& fa) {
+        return app::Sample{fp::pack(std::invoke(f, fa.payload))};
     }
 };
 
@@ -58,7 +54,7 @@ struct Apply<app::Sample> {
     // @sig: ap :: Sample<A -> B> -> Sample<A> -> Sample<cast<B>>
     template <typename Fn>
     static auto ap(const app::Sample<Fn>& ff) {
-        return Functor<app::Sample>::map(ff.payload);
+        return fp::fmap(ff.payload);
     }
 };
 }  // namespace fp::core
@@ -88,8 +84,8 @@ int main() {
 }
 ```
 
-`Apply<Sample>::ap` reuses `map`. Add [`WithApply`](../type-system.md#concepts-and-mixins)
-for `input.ap(fn)`.
+`Apply<Sample>::ap` reuses `fmap`. Add
+[`WithApply`](../type-system.md#concepts-and-mixins) for `input.ap(fn)`.
 
 ### Test the meaning of the instance
 

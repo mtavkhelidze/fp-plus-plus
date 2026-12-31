@@ -90,20 +90,25 @@ TEST(Data_Either_Functor, maps_right_value_and_changes_type) {
     );
 }
 
-TEST(Data_Either_Functor, preserves_left_value) {
+TEST(Data_Either_Functor, packs_right_and_skips_the_function_on_left) {
+    int calls = 0;
+    auto label = fmap([&calls](int x) {
+        ++calls;
+        return x > 0 ? "positive" : "nonpositive";
+    });
     auto either = Either<String, int>::left("error");
-    auto map = fmap([](int value) -> String { return std::to_string(value); });
-    auto result = map(either);
+    auto result = label(either);
 
     static_assert(std::is_same_v<decltype(result), Either<String, String>>);
+    EXPECT_EQ(calls, 0);
     EXPECT_TRUE(result.is_left());
-    EXPECT_EQ(
-      result.fold(
-        [](const String& error) -> String { return error; },
-        [](const String& value) -> String { return value; }
-      ),
-      "error"
-    );
+    auto read = [](const String& s) { return s; };
+    EXPECT_EQ(result.fold(read, read), "error");
+
+    auto success = label(right<String>(42));
+    EXPECT_EQ(calls, 1);
+    EXPECT_TRUE(success.is_right());
+    EXPECT_EQ(success.fold(read, read), "positive");
 }
 
 TEST(Data_Either_Apply, applies_right_function_to_right_value) {
@@ -280,6 +285,16 @@ TEST(Data_Either, folds_right_value) {
     EXPECT_EQ(result, "right value");
     EXPECT_EQ(left_calls, 0);
     EXPECT_EQ(right_calls, 1);
+}
+
+TEST(Data_Either, fold_invokes_temporary_arrows_as_const_lvalues) {
+    struct Read {
+        auto operator()(int x) const& -> int { return x; }
+        auto operator()(int) && -> int = delete;
+    };
+
+    EXPECT_EQ(left<int>(7).fold(Read{}, Read{}), 7);
+    EXPECT_EQ(right<int>(42).fold(Read{}, Read{}), 42);
 }
 
 TEST(Data_Either, distinguishes_equal_branch_types) {

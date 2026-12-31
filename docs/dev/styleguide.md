@@ -66,10 +66,10 @@ Keep concrete instances next to the data type where practical. For example,
 factories in `fp::kernel::ops` and its specialisations in `fp::core`.
 
 Use `#include <fp/fp.h>` in client programs and tests. The
-[umbrella header](../../fp/fp.h) exposes types, typeclasses, value constructors
-and free operations in `fp` along with `fp::cast` and `fp::pack`. Import
-operators explicitly from `fp::syntax`. Qualify mixins and traits or import
-only the names needed.
+[umbrella header](../../fp/fp.h) exposes data types, value constructors
+and free operations in `fp` along with `fp::cast` and `fp::pack`. Specialise
+typeclasses in `fp::core`. Import operators explicitly from `fp::syntax`.
+Qualify mixins and traits or import only the names needed.
 
 Keep only the copyright notice in file headers. The terms of use live
 in [LICENSE](../../LICENSE).
@@ -109,6 +109,8 @@ Use `::` to separate a name from its type, `=>` for requirements, and
 Parentheses group a function passed as a value. Document actual C++ calls
 alongside the signatures in [operations](../operations.md). For example,
 `map2(f)(fa)(fb)` takes three calls and `dollar(f, a)` takes one.
+Group arguments passed together to an instance with a comma, as in
+`map :: (A -> B, F<A>) -> F<cast<B>>`.
 
 Use `// @cast` for deduction rules and `// @fail` for expected diagnostics.
 Use `//` for short comments and `/* ... */` for longer explanations.
@@ -117,17 +119,18 @@ and a working test show the ordinary case.
 
 ## Free functions, typeclasses and mixins
 
-**Make the free operation the point of entry.** It connects the types the
-caller supplies, the checks performed by meta tools, and the implementation
-that constructs or reads a value.
+Make the free operation the point of entry. Require the weakest
+[typeclass](../type-system.md#hierarchy) that suffices.
 
-1. Check the relevant input types and capabilities where the operation
-   first knows them. For a curried lambda, put a trailing `requires` on the
-   inner lambda when the container determines the input type. For free
-   function templates, express constraints in a `requires` clause.
-2. Keep constructor requirements on the implementation that needs them.
-   Use the weakest [typeclass](../type-system.md#hierarchy) that suffices.
-   Keep storage requirements local to the [instance](../type-system.md#instances-and-storage).
+1. **Validate arguments in `kernel::ops`.** Check each argument as soon as
+   its type and the required capabilities are known. Use a trailing
+   `requires` on the inner lambda when the context determines the input type.
+   Keep only [instance prerequisites](../type-system.md#instances-and-storage)
+   in `core`, e.g. access to storage for the default functor.
+2. **Curry only in `kernel::ops`.** Capture the function once. Pass all
+   arguments together to the instance. For example,
+   [`fmap(f)(fa)`](../architecture.md#follow-one-call) calls
+   `Functor<F>::map(f, fa)`.
 3. Build derivatives from existing operations. For example,
    [map2](../../fp/kernel/ops/map2.h) computes `ap(fmap(f)(fa))(fb)`.
    The two calls check their respective arrows as each input becomes
@@ -202,20 +205,19 @@ Keep implementation helpers private and test their observable effect.
 
 ## Arguments, arrows and exact types
 
-- Take input containers by `const&`. Accept callables as forwarding
-  references and use `std::forward` when passing them on or capturing by
-  value. A returned function must keep its captures alive.
+- Take input containers by `const&`. In free operations, accept callables as
+  forwarding references and use `std::forward` when passing them on or
+  capturing by value. A returned function must keep its captures alive.
 - Use the value type `A` when it is in scope. Otherwise select
   `type_arg<FA>` for a unary type or a one-based position such as
   `type_arg<Either<L, A>, 2>`. Check the unwrapped callable against that
   value type.
-- `IsArrow<Fn, A>` models invoking `std::decay_t<Fn>` with `const A&` and
-  rejects `void`. `arrow_result<Fn, A>` preserves the exact result,
-  including references. `IsSparrow<Fn, A, B>` checks `A -> B -> C` one
-  arrow at a time.
-- Check the invocation used by the implementation. A callable stored in
-  a non-mutable lambda is a const lvalue when invoked. `dollar`, `pipe`
-  and `compose` also need to respect the input's actual value category.
+- Invoke [arrows](../meta-tools.md#arrow) as const lvalues with `const A&`.
+  `IsArrow<Fn, A>` rejects `void`. `arrow_result<Fn, A>` preserves the
+  exact result, including references. `IsSparrow<Fn, A, B>` checks
+  `A -> B -> C` one arrow at a time.
+- Direct application through `dollar` preserves the value categories of
+  both the function and its argument. `pipe` and `compose` forward their input.
 - Write curried binary functions with nested lambdas, as in
   [the map2 tests](../../test/src/kernel/ops/map2.cpp). Capture the first
   argument by value if the second call can outlive it.

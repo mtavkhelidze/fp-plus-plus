@@ -72,17 +72,13 @@ struct Either {
                    internal::meta::arrow::arrow_result<FnL, L>,
                    internal::meta::arrow::arrow_result<FnR, R>>
     // @sig: fold :: Either<L, R> -> (L -> C) -> (R -> C) -> C
-    auto fold(FnL&& on_left, FnR&& on_right) const
+    auto fold(const FnL& on_left, const FnR& on_right) const
       -> internal::meta::arrow::arrow_result<FnL, L> {
         if (is_left()) {
-            return std::invoke(
-              std::forward<FnL>(on_left), LV::extract(std::get<0>(value))
-            );
+            return std::invoke(on_left, LV::extract(std::get<0>(value)));
         }
 
-        return std::invoke(
-          std::forward<FnR>(on_right), RV::extract(std::get<1>(value))
-        );
+        return std::invoke(on_right, RV::extract(std::get<1>(value)));
     }
 };
 
@@ -128,28 +124,21 @@ namespace fp::core {
 
 template <>
 struct Functor<data::Either> {
-    // @sig: map :: (A -> B) -> Either<L, A> -> Either<L, B>
-    template <typename Fn>
-    static auto map(Fn&& f) {
-        return [f = std::forward<Fn>(f)]<typename L, typename A>(
-                 const data::Either<L, A>& either
-               ) -> auto {
-            using B = internal::meta::arrow::arrow_result<Fn, A>;
-            using BC = internal::meta::cast<B>;
-            using Result = data::Either<L, BC>;
+    // @sig: map :: (A -> B, Either<L, A>) -> Either<L, cast<B>>
+    template <typename Fn, typename L, typename A>
+    static auto map(const Fn& f, const data::Either<L, A>& either) {
+        using B = internal::meta::arrow::arrow_result<Fn, A>;
+        using Result = data::Either<L, internal::meta::cast<B>>;
 
-            if (either.is_left()) {
-                return Result{
-                  std::in_place_index<0>, std::get<0>(either.value)
-                };
-            }
+        if (either.is_left()) {
+            return Result{std::in_place_index<0>, std::get<0>(either.value)};
+        }
 
-            return Result::right(
-              std::invoke(
-                f, data::EitherValue<A>::extract(std::get<1>(either.value))
-              )
-            );
-        };
+        return Result::right(
+          std::invoke(
+            f, data::EitherValue<A>::extract(std::get<1>(either.value))
+          )
+        );
     }
 };
 

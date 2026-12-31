@@ -10,17 +10,13 @@
 #error "Do not include this header directly. Use #include <fp/fp.h> instead."
 #endif  //  __FP_INTERNAL_INCLUDES
 
-#include <fp/data/data.h>
-#include <fp/internal/meta/meta.h>
 #include <fp/kernel/ops/ops.h>
-#include <fp/kernel/traits/is_functor.h>
 
 #include <type_traits>
 
 namespace fp::laws {
 
 template <template <typename> typename F>
-    requires kernel::traits::IsFunctor<F>
 struct FunctorLaws {
     template <typename A>
     static auto identity(const F<A>& fa) -> bool {
@@ -29,21 +25,12 @@ struct FunctorLaws {
         return kernel::ops::extract(mapped) == kernel::ops::extract(fa);
     }
 
-    template <typename A>
-    static auto composition(const F<A>& fa, auto& f, auto& g)
-        requires(
-          internal::meta::arrow::IsArrow<decltype(f), A>
-          && internal::meta::arrow::IsArrow<
-            decltype(g),
-            internal::meta::arrow::arrow_result<decltype(f), A>>
-        )
-    {
-        return kernel::ops::extract(
-                 kernel::ops::fmap(g)(kernel::ops::fmap(f)(fa))
-               )
-            == kernel::ops::extract(kernel::ops::fmap([&](const A& x) -> auto {
-                   return g(f(x));
-               })(fa));
+    template <typename A, typename Fn, typename Gn>
+    static auto composition(const F<A>& fa, const Fn& f, const Gn& g) -> bool {
+        namespace ops = kernel::ops;
+        auto steps = ops::fmap(g)(ops::fmap(f)(fa));
+        auto combined = ops::fmap(ops::pipe(f, g))(fa);
+        return ops::extract(steps) == ops::extract(combined);
     }
 };
 }  // namespace fp::laws

@@ -54,7 +54,7 @@ assert(extract(flatMap(next)(fa)) == 42);
 
 | Default unary instance | Implementation |
 | --- | --- |
-| `Functor<F>::map` | `pure<F>(f(extract(fa)))` |
+| `Functor<F>::map(f, fa)` | `pure<F>(f(extract(fa)))` |
 | `Apply<F>::ap` | Map the function extracted from `ff` over `fa`. |
 | `Applicative<F>` | Inherit `ap` from `Apply<F>` and delegate construction to `pure<F>`. |
 | `Monad<F>::flatMap` | `k(extract(fa))` |
@@ -68,7 +68,9 @@ to support `fmap`, `ap` and `map2` without `pure`, `extract` or FP++ storage.
 
 ## Concepts and mixins
 
-- `IsFunctor<F>` checks the instance. `HasMap<F<A>>` checks the method.
+- `IsFunctor<F>` checks that mapping `Unit -> String` changes the final
+  type argument and preserves the first for a binary instance.
+  `HasMap<F<A>>` checks the method.
 - `pure<F>(a)` needs only `HasPure`. `IsApplicative<F>` requires both
   `IsApply<F>` and `IsWithPure<F>`.
 - Optional [method mixins](architecture.md#mixins-and-the-cost-of-method-syntax)
@@ -88,7 +90,7 @@ check behaviour.
 
 | Typeclass | Laws |
 | --- | --- |
-| [Functor](../fp/laws/functor_laws.h) | Identity preserves the exact type and value. Mapping twice equals mapping the composition. |
+| [Functor](../fp/laws/functor_laws.h) | Identity preserves the exact type and value. `fmap(g)(fmap(f)(fa))` agrees with `fmap(pipe(f, g))(fa)`. |
 | Apply | Associativity. Combining `(a, b)` with `c` agrees with combining `a` with `(b, c)` after regrouping. |
 | [Applicative](../fp/laws/applicative_laws.h) | Identity, homomorphism, interchange and composition. |
 | [Monad](../fp/laws/monad_laws.h) | `pure` is a left and right identity for `flatMap`. Chaining is associative. |

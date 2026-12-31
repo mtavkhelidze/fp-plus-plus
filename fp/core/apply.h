@@ -14,8 +14,6 @@
 #include <fp/kernel/traits/is_functor.h>
 #include <fp/kernel/traits/is_pure.h>
 
-#include <functional>
-
 namespace fp::core {
 template <template <typename...> typename F>
     requires kernel::traits::IsFunctor<F>
@@ -25,7 +23,7 @@ struct Apply {
         requires kernel::traits::HasExtract<F<Fn>>
     static auto ap(const F<Fn>& ff) {
         return [ff]<typename A>(const F<A>& fa) -> decltype(auto) {
-            return Functor<F>::map(std::cref(F<Fn>::extract(ff)))(fa);
+            return Functor<F>::map(F<Fn>::extract(ff), fa);
         };
     }
 };

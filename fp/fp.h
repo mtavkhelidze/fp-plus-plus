@@ -28,7 +28,6 @@
 
 // hoist those into the fp namespace
 namespace fp {
-using namespace fp::core;
 using namespace fp::data;
 using namespace fp::kernel::ctor;
 using namespace fp::kernel::ops;

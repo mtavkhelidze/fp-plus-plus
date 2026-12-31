@@ -15,7 +15,7 @@ using namespace fp::test;
 
 TEST(Core_Applicative, adds_pure_to_apply) {
     static_assert(kernel::traits::is_applicative<StructApplicative>);
-    using Instance = Applicative<StructApplicative>;
+    using Instance = fp::core::Applicative<StructApplicative>;
     auto ff = Instance::pure(triple);
     auto fa = Instance::pure(14);
     auto result = Instance::ap(ff)(fa);

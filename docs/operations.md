@@ -177,13 +177,15 @@ See the [construction tests](../test/src/kernel/ops/pure.cpp) and
 ## Mapping
 
 ```text
-fmap     :: Functor F => (A -> B) -> F<A> -> F<B>
+fmap     :: Functor F => (A -> B) -> F<A> -> F<cast<B>>
 as       :: Functor F => A -> F<B> -> F<A>
 discard  :: Functor F => F<A> -> F<Unit>
 fproduct :: Functor F => (A -> B) -> F<A> -> F<Tuple<A, B>>
 ```
 
 [`fmap(f)`](../fp/kernel/ops/fmap.h) returns a reusable function.
+It captures `f` by value and invokes it as a const lvalue. Pass a move-only
+function as an rvalue. Its result must be [packable](meta-tools.md#packing).
 `fmap(f)(fa)` and `fa.map(f)` use the same [instance](type-system.md#instances-and-storage).
 
 ```cpp
@@ -367,7 +369,8 @@ assert(is_left(error));
 The same right-biased behaviour applies to `as`, `discard` and `fproduct`.
 `ap` requires matching left types. When both arguments are Left, the
 function-side Left wins. To consume the result, use the member
-`fold(onLeft, onRight)`. Both callables must return the same non-void type.
+`fold(onLeft, onRight)`. Both [arrows](meta-tools.md#arrow) must return
+the same non-void type.
 
 ```cpp
 const auto show = [](const Either<String, int>& value) {

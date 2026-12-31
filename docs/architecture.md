@@ -11,17 +11,18 @@
 
 ## Free functions are the centre
 
-`fmap(classify)` captures the function. Supplying the context in
-`fmap(classify)(fa)` selects the [instance](type-system.md).
-The same pipeline accepts `Reading<int>` and `Either<String, int>`.
+Use `fp::fmap(f)(fa)` or `fa.map(f)` to map a value. The free operation
+owns currying and argument validation. It captures `f` once and checks
+the call when `fa` supplies the payload type. The selected
+[instance](type-system.md) receives both arguments in one call.
 
 ```mermaid
 flowchart TD
     call["fmap(f)(fa)"] --> op["Free operation · fmap"]
     method["fa.map(f)"] --> op
     derived["as(b)(fa)"] --> op
-    op -->|"checks"| checks["IsFunctor, type_arg, IsArrow"]
-    op -->|"dispatches to"| tc["Functor&lt;F&gt;::map"]
+    op -->|"checks"| checks["Instance, const invocation, packable result"]
+    op -->|"dispatches to"| tc["Functor&lt;F&gt;::map(f, fa)"]
     tc --> generic["Default unary implementation"]
     tc --> specific["Either specialization"]
     generic --> result["Choose result type with cast"]
@@ -31,8 +32,10 @@ flowchart TD
     lift --> storage["Store it in the selected backend"]
 ```
 
-The diagram traces two implementations shipped with FP++. A custom instance can
-provide its own construction and storage.
+The default instance requires `extract` and `pure`. A
+[custom instance](dev/typeclass-howto.md#supply-custom-behaviour) can
+provide its own construction and storage. Each instance declares its own
+prerequisites and relies on `fmap` to validate the arguments.
 
 ## From a type to a stored value
 
@@ -73,16 +76,15 @@ static_assert(std::is_same_v<decltype(status), Reading<fp::String>>);
    [`WithFunctor`](../fp/kernel/mixins/with_functor.h) obtains a
    `const Reading<int>&` and delegates to `fmap(classify)(reading)`. Calling the
    free operation directly starts at the next step.
-3. **Check the operation.** [`fmap`](../fp/kernel/ops/fmap.h) captures the
-   function. On application it deduces `Reading`, selects its last type argument
-   with `type_arg` and `applied_arity`, and checks `IsArrow<Fn, int>` and
-   `IsFunctor<Reading>`.
-4. **Dispatch.** The compiler selects
-   [`Functor<Reading>::map`](../fp/core/functor.h), the default unary
-   implementation. It extracts the stored `int` and invokes `classify`.
-5. **Choose the output type.** `arrow_result` preserves the exact C++ result,
-   `const char*`. The type rule `cast<const char*>` gives `String`.
-   This step creates no string.
+3. **Check the operation.** [`fmap`](../fp/kernel/ops/fmap.h) checks that
+   the captured `classify` can be called as a const lvalue with `const int&`,
+   that its result can be packed and that `Reading` supports the call.
+4. **Dispatch.**
+   [`Functor<Reading>::map(classify, reading)`](../fp/core/functor.h)
+   receives both arguments by const reference. It extracts the stored `int`
+   and invokes `classify` without copying the function.
+5. **Choose the output type.** The exact C++ result is `const char*`.
+   `cast<const char*>` gives `String`. This step creates no string.
 6. **Construct the output.** `Reading<String>::pure` receives the actual
    character pointer. `pack` copies its characters into a `String`.
    `WithPure` lifts it into a `Reading<String>`. Its backend, `StorageBox`,
@@ -140,9 +142,10 @@ pipeline. See [error handling](user-manual.md#either).
 
 ## Finding the implementation
 
-Include [`<fp/fp.h>`](../fp/fp.h). It brings `core`, `data`, `kernel::ctor` and
-`kernel::ops` into `fp` and exposes `fp::cast` and `fp::pack`. Operators are
-opt-in through `fp::syntax`. Traits and mixins retain their namespaces.
+Include [`<fp/fp.h>`](../fp/fp.h). It brings `data`, `kernel::ctor` and
+`kernel::ops` into `fp` and exposes `fp::cast` and `fp::pack`. Typeclasses
+stay in `fp::core`. Operators are opt-in through `fp::syntax`. Traits and
+mixins retain their namespaces.
 
 | Question                      | Where to look                                                                       |
 | ----------------------------- | ----------------------------------------------------------------------------------- |

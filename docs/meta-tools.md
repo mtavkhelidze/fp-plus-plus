@@ -166,8 +166,9 @@ function context for its method probe.
 [arrow.h](../fp/internal/meta/arrow.h) ·
 [Examples](../test/src/internal/meta/arrow.cpp)
 
-`is_arrow<Fn, A>` and `IsArrow<Fn, A>` model invocation of
-`std::decay_t<Fn>` with `const A&` and reject a `void` result.
+An arrow `A -> B` must be callable through a const reference to the
+function. `is_arrow<Fn, A>` and `IsArrow<Fn, A>` check that
+`const std::decay_t<Fn>&` accepts `const A&` and returns a non-void result.
 `arrow_result<Fn, A>` preserves the exact result, including references.
 Supply the actual payload type as `A`. Applying `cast` here could change
 which overload the compiler selects.
@@ -178,6 +179,9 @@ using Ignore = void (*)(int);
 static_assert(meta::arrow::is_arrow<Read, int>);
 static_assert(std::is_same_v<meta::arrow::arrow_result<Read, int>, const int&>);
 static_assert(!meta::arrow::is_arrow<Ignore, int>);
+
+auto counter = [n = 0](fp::Unit) mutable { return ++n; };
+static_assert(!meta::arrow::is_arrow<decltype(counter), fp::Unit>);
 
 using Add = decltype([](int a) { return [a](int b) { return a + b; }; });
 static_assert(meta::arrow::is_sparrow<Add, int, int>);
@@ -193,10 +197,6 @@ It does not directly require `IsSparrow`.
 The [default functor](../fp/core/functor.h) normalises the result for
 storage. [`dollar`](../fp/kernel/ops/dollar.h) instead checks direct
 invocation with the actual argument and function categories.
-
-**Boundary.** A function callable only as an rvalue can satisfy `IsArrow`.
-The generic functor invokes its captured function as a const lvalue. Use
-a const-callable function for that path.
 
 ## Kleisli
 
@@ -462,8 +462,8 @@ construct even an immovable value in place.
 ## Where the tools meet
 
 For `fmap(classify)(reading)` in the [README](../README.md), the compiler
-finds the payload `int` with `type_arg`, verifies `IsArrow` and obtains
-`const char*` from `arrow_result`. The selected instance asks `cast` for
+finds the payload `int` with `type_arg`, obtains `const char*` from
+`arrow_result` and checks `CanPack`. The instance asks `cast` for
 the stored result type. The C string packs into a `String` and
 `Backend<String>` selects shared storage. The method probe
 `HasMap` independently checks that the result agrees with

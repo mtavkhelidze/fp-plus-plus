@@ -49,12 +49,15 @@ TEST(Internal_Meta_Arrow, leaves_argument_normalisation_to_the_caller) {
     static_assert(is_arrow<Fn, cast<int[3]>>);
 }
 
-TEST(Internal_Meta_Arrow, checks_the_decayed_callable_for_void) {
-    struct Fn {
-        auto operator()(int) & -> int;
-        void operator()(int) &&;
+TEST(Internal_Meta_Arrow, requires_a_const_callable) {
+    auto counter = [n = 0](Unit) mutable { return ++n; };
+    static_assert(!is_arrow<decltype(counter), Unit>);
+    static_assert(!is_arrow<decltype(counter)&, Unit>);
+
+    struct Once {
+        auto operator()(Unit) && -> int;
     };
-    static_assert(!is_arrow<Fn&, int>);
+    static_assert(!is_arrow<Once, Unit>);
 }
 
 // arrow_result
@@ -65,15 +68,6 @@ TEST(Internal_Meta_Arrow, selects_the_const_lvalue_overload) {
         auto operator()(String&&) const -> double;
     };
     static_assert(std::is_same_v<arrow_result<Fn, String>, int>);
-}
-
-TEST(Internal_Meta_Arrow, deduces_the_result_of_the_decayed_callable) {
-    struct Fn {
-        void operator()(int) &;
-        auto operator()(int) && -> double;
-    };
-    static_assert(is_arrow<Fn&, int>);
-    static_assert(std::is_same_v<arrow_result<Fn&, int>, double>);
 }
 
 TEST(Internal_Meta_Arrow, preserves_the_exact_result_type) {

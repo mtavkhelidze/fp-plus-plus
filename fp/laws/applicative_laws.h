@@ -29,7 +29,7 @@ struct ApplicativeLaws {
     // Law 2: Homomorphism — ap(pure(f), pure(a)) == pure(f(a))
     template <typename Fn, typename A>
         requires internal::meta::arrow::IsArrow<Fn, A>
-    static auto homomorphism(Fn&& f, const A& a) -> bool {
+    static auto homomorphism(const Fn& f, const A& a) -> bool {
         auto ff = kernel::ops::pure<F>(f);
         auto fa = kernel::ops::pure<F>(a);
         return kernel::ops::extract(kernel::ops::ap(ff)(fa))

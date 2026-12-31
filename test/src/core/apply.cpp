@@ -7,7 +7,6 @@
 
 #include <functional>
 #include <type_traits>
-#include <utility>
 
 namespace fp::test {
 template <typename A>
@@ -19,14 +18,10 @@ struct Reading {
 namespace fp::core {
 template <>
 struct Functor<test::Reading> {
-    // @sig: map :: (A -> B) -> Reading<A> -> Reading<cast<B>>
-    template <typename Fn>
-    static auto map(Fn&& f) {
-        return [f = std::forward<Fn>(f)]<typename A>(
-                 const test::Reading<A>& fa
-               ) -> auto {
-            return test::Reading{fp::pack(std::invoke(f, fa.value))};
-        };
+    // @sig: map :: (A -> B, Reading<A>) -> Reading<cast<B>>
+    template <typename Fn, typename A>
+    static auto map(const Fn& f, const test::Reading<A>& fa) {
+        return test::Reading{fp::pack(std::invoke(f, fa.value))};
     }
 };
 
@@ -35,7 +30,7 @@ struct Apply<test::Reading> {
     // @sig: ap :: Reading<A -> B> -> Reading<A> -> Reading<cast<B>>
     template <typename Fn>
     static auto ap(const test::Reading<Fn>& ff) {
-        return Functor<test::Reading>::map(ff.value);
+        return fp::fmap(ff.value);
     }
 };
 }  // namespace fp::core

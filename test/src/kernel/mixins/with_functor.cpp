@@ -27,18 +27,10 @@ struct OpaqueFunctor : fp::kernel::mixins::WithFunctor<OpaqueFunctor<A>> {
 namespace fp::core {
 template <>
 struct Functor<test::OpaqueFunctor> {
-    // @sig: map :: (A -> B) -> OpaqueFunctor<A> -> OpaqueFunctor<B>
-    template <typename Fn>
-    static auto map(Fn&& f) {
-        return [f = std::forward<Fn>(f)]<typename A>(
-                 const test::OpaqueFunctor<A>& fa
-               ) -> auto
-                   requires internal::meta::arrow::IsArrow<Fn, A>
-        {
-            using B = internal::meta::arrow::arrow_result<Fn, A>;
-            using BC = internal::meta::cast<B>;
-            return test::OpaqueFunctor<BC>{std::invoke(f, fa.payload)};
-        };
+    // @sig: map :: (A -> B, OpaqueFunctor<A>) -> OpaqueFunctor<cast<B>>
+    template <typename Fn, typename A>
+    static auto map(const Fn& f, const test::OpaqueFunctor<A>& fa) {
+        return test::OpaqueFunctor{fp::pack(std::invoke(f, fa.payload))};
     }
 };
 }  // namespace fp::core

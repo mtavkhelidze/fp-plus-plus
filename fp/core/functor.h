@@ -15,26 +15,28 @@
 #include <fp/kernel/traits/is_pure.h>
 
 #include <functional>
-#include <utility>
 
 namespace fp::core {
 
 template <template <typename...> typename F>
-struct Functor {
-    // @sig: map :: (A -> B) -> F<A> -> F<cast<B>>
-    template <typename Fn>
-    static auto map(Fn&& f)
-        requires kernel::traits::IsWithPure<F>
-    {
-        return
-          [f =
-             std::forward<Fn>(f)]<typename A>(const F<A>& fa) -> decltype(auto)
-              requires kernel::traits::HasExtract<F<A>>
-        {
-            using B = internal::meta::arrow::arrow_result<Fn, A>;
-            using BC = internal::meta::cast<B>;
-            return F<BC>::pure(std::invoke(f, F<A>::extract(fa)));
-        };
+struct Functor;
+
+template <template <typename...> typename F>
+// The default implementation requires storage. Some specialised typees might
+// not have this requirement.
+    requires kernel::traits::IsWithPure<F>
+struct Functor<F> {
+    // @sig: map :: (A -> B, F<A>) -> F<cast<B>>
+    template <
+      typename Fn,
+      typename A,
+      typename B = internal::meta::arrow::arrow_result<Fn, A>>
+        requires kernel::traits::HasExtract<F<A>>
+              && kernel::traits::HasPure<F<internal::meta::cast<B>>, B>
+    static auto map(const Fn& f, const F<A>& fa) {
+        return F<internal::meta::cast<B>>::pure(
+          std::invoke(f, F<A>::extract(fa))
+        );
     }
 };
 }  // namespace fp::core

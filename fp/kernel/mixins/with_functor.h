@@ -11,17 +11,18 @@
 #endif  //  __FP_INTERNAL_INCLUDES
 
 #include <fp/kernel/ops/ops.h>
-#include <fp/kernel/traits/traits.h>
+
+#include <utility>
 
 namespace fp::kernel::mixins::functor {
 
 template <typename FA>
 struct WithFunctor {
-    // @sig: F<A>.map :: (A -> B) -> F<B>
-    auto map(auto&& f) const -> auto {
-        return kernel::ops::fmap(std::forward<decltype(f)>(f))(
-          static_cast<FA const&>(*this)
-        );
+    // @sig: F<A>.map :: (A -> B) -> F<cast<B>>
+    template <typename Fn>
+    auto map(Fn&& f) const
+      -> decltype(ops::fmap(std::forward<Fn>(f))(std::declval<const FA&>())) {
+        return ops::fmap(std::forward<Fn>(f))(static_cast<FA const&>(*this));
     }
 
     // derivatives
