@@ -10,42 +10,37 @@
 
 using namespace fp;
 
-// fproduct pairs value with result of f
 TEST(Kernel_Ops_Fproduct, pairs_value_with_result) {
-    auto fa = pure<Id>(42);
-    auto result = fproduct([](int x) -> int { return x * 2; })(fa);
+    auto twice = [](int x) -> int { return x * 2; };
+    auto pair_with_double = fproduct(twice);
+    auto result = pair_with_double(pure<Id>(42));
     static_assert(std::is_same_v<decltype(result), Id<Tuple<int, int>>>);
-    ASSERT_EQ(std::get<0>(extract(result)), 42);
-    ASSERT_EQ(std::get<1>(extract(result)), 84);
+    EXPECT_EQ(extract(result), (Tuple{42, 84}));
+    EXPECT_EQ(extract(pair_with_double(pure<Id>(3))), (Tuple{3, 6}));
 }
 
-// type change — B different from A
 TEST(Kernel_Ops_Fproduct, pairs_with_different_type) {
-    auto fa = pure<Id>(42);
-    auto result =
-      fproduct([](int x) -> String { return std::to_string(x); })(fa);
+    auto show = [](int x) -> String { return std::to_string(x); };
+    auto pair_with_text = fproduct(show);
+    auto result = pair_with_text(pure<Id>(42));
     static_assert(std::is_same_v<decltype(result), Id<Tuple<int, String>>>);
     ASSERT_EQ(std::get<0>(extract(result)), 42);
     ASSERT_EQ(std::get<1>(extract(result)), "42");
 }
 
 TEST(Kernel_Ops_Fproduct, packs_text_like_fmap) {
-    auto fa = pure<Id>(42);
     char text[] = "hello";
-    auto f = [&text](int) -> const char* { return text; };
+    auto label = [&text](int) -> const char* { return text; };
+    auto mk_pair = [label](int a) { return Tuple{a, label(a)}; };
+    auto pair_with_label = fproduct(label);
+    auto pair_by_mapping = fmap(mk_pair);
 
-    auto result = fproduct(f)(fa);
-    auto mapped = fmap([f](int a) { return Tuple{a, f(a)}; })(fa);
+    auto fa = pure<Id>(42);
+    auto result = pair_with_label(fa);
+    auto mapped = pair_by_mapping(fa);
     static_assert(std::is_same_v<decltype(result), Id<Tuple<int, String>>>);
     static_assert(std::is_same_v<decltype(result), decltype(mapped)>);
     text[0] = 'X';
     EXPECT_EQ(extract(result), extract(mapped));
     EXPECT_EQ(std::get<1>(extract(result)), "hello");
-}
-
-// reusable arrow
-TEST(Kernel_Ops_Fproduct, returns_reusable_arrow) {
-    auto arrow = fproduct([](int x) -> int { return x * 2; });
-    EXPECT_EQ(extract(arrow(pure<Id>(2))), (Tuple{2, 4}));
-    EXPECT_EQ(extract(arrow(pure<Id>(3))), (Tuple{3, 6}));
 }

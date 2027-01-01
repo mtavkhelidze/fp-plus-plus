@@ -237,6 +237,10 @@ Write each test so that its name, input, operation and expected result
 teach one rule. Show both the resulting type and value when either could
 surprise a reader. Use the [smallest relevant fixture](testing.md#choose-a-fixture).
 
+In tests and examples, name the function returned by
+[partial application](testing.md#write-a-test-that-teaches). Show how to
+compose or reuse it. Supply the input when the computation is ready.
+
 Exercise laws through the public free operations. Keep the property about
 the law and test capability checks separately. See [testing](testing.md)
 for examples, compile-failure diagnostics and test registration.

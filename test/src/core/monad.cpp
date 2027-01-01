@@ -30,3 +30,9 @@ RC_GTEST_PROP(Core_Monad_Laws, associativity, ()) {
     auto g = [](int x) -> Id<String> { return pure<Id>(std::to_string(x)); };
     RC_ASSERT(MonadLaws<Id>::associativity(fa, f, g));
 }
+
+RC_GTEST_PROP(Core_Monad_Laws, fmap_agrees_with_flat_map_of_lift, ()) {
+    auto length = [](const String& s) { return s.size(); };
+    auto text = pure<Id>(*rc::gen::arbitrary<String>());
+    RC_ASSERT(MonadLaws<Id>::fmap_consistency(length, text));
+}

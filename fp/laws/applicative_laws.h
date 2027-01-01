@@ -13,6 +13,8 @@
 #include <fp/internal/meta/meta.h>
 #include <fp/kernel/ops/ops.h>
 
+#include <type_traits>
+
 namespace fp::laws {
 
 template <template <typename> typename F>
@@ -66,6 +68,19 @@ struct ApplicativeLaws {
         auto rhs =
           kernel::ops::extract(kernel::ops::ap(ff)(kernel::ops::ap(fg)(fa)));
         return lhs == rhs;
+    }
+
+    // @sig: fmap_consistency :: (A -> B, F<A>) -> Bool
+    template <typename Fn, typename A>
+    static auto fmap_consistency(const Fn& f, const F<A>& fa) -> bool {
+        namespace ops = kernel::ops;
+        auto by_map = ops::fmap(f);
+        auto by_ap = ops::ap(ops::pure<F>(f));
+
+        static_assert(
+          std::is_same_v<decltype(by_map(fa)), decltype(by_ap(fa))>
+        );
+        return ops::extract(by_map(fa)) == ops::extract(by_ap(fa));
     }
 };
 

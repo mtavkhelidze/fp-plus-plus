@@ -118,7 +118,10 @@ for each constructor. Otherwise derive it from existing operations.
 
 **Example.** Define `demo::Comonad` in a fresh file. Its primitive,
 `duplicate :: F<A> -> F<F<A>>`, wraps the whole reading in another reading.
-Both names belong to this example.
+The demo derives Haskell's `extend` from `duplicate`. The
+[planned FP++ hierarchy](../type-system.md#planned-hierarchy) goes the
+other way, deriving `duplicate` from `coflatMap`. Both reuse the existing
+`Copointed` instance for `extract`.
 
 ### 1. Define the primitive and a concrete instance
 
@@ -261,12 +264,15 @@ int main() {
     static_assert(std::is_same_v<decltype(nested), Reading<Reading<int>>>);
     assert(fp::extract(fp::extract(input.duplicate())) == -3);
 
-    auto classify = [](const Reading<int>& r) {
-        return fp::extract(r) <= 0 ? "freezing" : "warm";
-    };
-    auto result = demo::extend(classify)(input);
+    auto classify = [](int c) { return c <= 0 ? "freezing" : "warm"; };
+    auto by_map = fp::fmap(classify);
+    auto read_and_classify = fp::pipe(fp::extract, classify);
+    auto by_extend = demo::extend(read_and_classify);
+
+    auto result = by_extend(input);
     static_assert(std::is_same_v<decltype(result), Reading<fp::String>>);
     assert(fp::extract(result) == "freezing");
+    assert(fp::extract(result) == fp::extract(by_map(input)));
     assert(demo::ComonadLaws<Reading>::laws(input));
     assert(demo::ComonadLaws<Reading>::laws(result));
 }
@@ -298,7 +304,7 @@ to offer `fa.extract()` alongside `fp::extract(fa)`.
 | Constructor and method concepts | [kernel/traits](../../fp/kernel/traits) | Include positive and negative witnesses. |
 | Primitive and derivative free operations | [kernel/ops](../../fp/kernel/ops) | Check argument order, partial application and returned types. |
 | Optional methods | [kernel/mixins](../../fp/kernel/mixins) | Compare method and free call on the same input. |
-| Laws | [laws](../../fp/laws) | Exercise free operations over generated inputs. |
+| Laws | [laws](../../fp/laws) | Check each law and [agreement with related operations](../type-system.md#compatibility-laws) over generated inputs. |
 
 Add headers to their group headers and register tests in
 [test/CMakeLists.txt](../../test/CMakeLists.txt). Exercise the public

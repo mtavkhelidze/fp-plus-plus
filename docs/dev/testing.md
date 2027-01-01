@@ -45,7 +45,7 @@ Pass a quoted filter directly to the binary.
 ```bash
 build/test/fp++_test --gtest_list_tests
 build/test/fp++_test \
-    --gtest_filter='Kernel_Ops_Fmap.cstring_normalised_to_string'
+    --gtest_filter='Kernel_Ops_Fmap.stores_the_label_as_an_owned_string'
 build/test/fp++_test --gtest_filter='Data_Either*.*'
 build/test/fp++_test --gtest_filter='Core_Functor_Laws.*'
 build/test/fp++_test \
@@ -57,7 +57,8 @@ during the build.
 
 ## Write a test that teaches
 
-Exercise the smallest useful call.
+Name the function you start with and the function the operation returns.
+Apply the same function to two inputs to show reuse.
 
 ```cpp
 #include <fp/fp.h>
@@ -66,22 +67,28 @@ Exercise the smallest useful call.
 #include <type_traits>
 
 TEST(Kernel_Ops_Fmap, stores_the_label_as_an_owned_string) {
-    const auto reading = fp::pure<fp::Id>(-3);
-    const auto label = [](int c) { return c <= 0 ? "freezing" : "warm"; };
+    using namespace fp;
 
-    auto result = fp::fmap(label)(reading);
+    auto mk_label = [](int c) -> const char* {
+        return c <= 0 ? "freezing" : "warm";
+    };
+    auto apply_label = fmap(mk_label);
 
-    static_assert(std::is_same_v<decltype(result), fp::Id<fp::String>>);
-    EXPECT_EQ(fp::extract(result), "freezing");
+    auto reading = pure<Id>(-3);
+    auto result = apply_label(reading);
+
+    static_assert(std::is_same_v<decltype(result), Id<String>>);
+    EXPECT_EQ(extract(result), "freezing");
+    EXPECT_EQ(extract(apply_label(pure<Id>(15))), "warm");
 }
 ```
 
-The lambda returns a `const char*`. Assert `fp::Id<fp::String>`
-explicitly. Using `fp::cast<const char*>` in the expected type would hide
-a regression in the [conversion rule](../value-system.md#cast-reference).
+`mk_label` takes an `int`. [`fmap`](../operations.md#lifting-a-function)
+turns it into `apply_label`, which can label any number of readings.
+Assert `Id<String>` explicitly. Using `cast<const char*>` in the expected
+type would hide a regression in the [conversion rule](../value-system.md#cast-reference).
 
-Name the behaviour. To show reuse, apply the same partially applied function
-twice. For a branch that skips a callback, check that the callback never ran.
+For a branch that skips a callback, check that the callback never ran.
 
 ### Choose the right place
 

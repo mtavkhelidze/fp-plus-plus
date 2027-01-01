@@ -43,26 +43,29 @@ int main() {
     using namespace fp;
     using namespace fp::syntax;
 
-    const auto reading = pure<Id>(-3);
     const auto classify = [](int c) {
         return c <= 0 ? "freezing" : "above freezing";
     };
     const auto report = [](const String& s) { return "Sensor: " + s; };
+    const auto classify_reading = fmap(classify);
+    const auto report_status = fmap(report);
+
+    const auto reading = pure<Id>(-3);
 
     // Scala-style method chaining
     auto a = reading.map(classify).map(report).extract();
 
     // Free functions
-    auto b = extract(fmap(report)(fmap(classify)(reading)));
+    auto b = extract(report_status(classify_reading(reading)));
 
     // Haskell-style application, right to left
-    auto c = extract &= fmap(report) &= fmap(classify) &= reading;
+    auto c = extract &= report_status &= classify_reading &= reading;
 
     // Pipeline, left to right
-    auto d = extract((fmap(classify) | fmap(report)) &= reading);
+    auto d = extract((classify_reading | report_status) &= reading);
 
     // Composition, right to left
-    auto e = extract((fmap(report) * fmap(classify)) &= reading);
+    auto e = extract((report_status * classify_reading) &= reading);
 
     static_assert(std::is_same_v<decltype(a), String>);
     assert(a == b && b == c && c == d && d == e);

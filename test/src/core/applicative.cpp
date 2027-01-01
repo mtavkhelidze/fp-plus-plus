@@ -52,3 +52,8 @@ RC_GTEST_PROP(Core_Applicative_Laws, composition, ()) {
     auto fa = pure<Id>(a);
     RC_ASSERT(ApplicativeLaws<Id>::composition(ff, fg, fa));
 }
+
+RC_GTEST_PROP(Core_Applicative_Laws, fmap_agrees_with_ap_of_pure, ()) {
+    auto cents = pure<Id>(*rc::gen::arbitrary<int>());
+    RC_ASSERT(ApplicativeLaws<Id>::fmap_consistency(formatPrice, cents));
+}

@@ -10,8 +10,9 @@
 using namespace fp;
 
 TEST(Kernel_Ops_Always, composes_with_fmap) {
-    auto fa = pure<Id>(42);
-    auto result = fmap(always(String("hello")))(fa);
+    auto greet = always(String("hello"));
+    auto replace_with_greeting = fmap(greet);
+    auto result = replace_with_greeting(pure<Id>(42));
     static_assert(std::is_same_v<decltype(result), Id<String>>);
     ASSERT_EQ(extract(result), "hello");
 }

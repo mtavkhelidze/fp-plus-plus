@@ -70,13 +70,16 @@ Start with two functions that know nothing about readings.
 auto classify = [](int c) { return c <= 0 ? "freezing" : "above freezing"; };
 auto report = [](const String& state) { return "Sensor: " + state; };
 
-auto classifyReading = fmap(classify);
-auto status = classifyReading(outdoor);
+auto classify_raw = lift<Id>(classify);
+auto classify_reading = fmap(classify);
+
+auto status = classify_reading(outdoor);
 static_assert(std::is_same_v<decltype(status), Id<String>>);
 assert(extract(status) == "freezing");
+assert(extract(classify_raw(-3)) == extract(status));
 
 auto indoor = pure<Id>(19);
-assert(extract(classifyReading(indoor)) == "above freezing");
+assert(extract(classify_reading(indoor)) == "above freezing");
 ```
 
 `fmap(classify)` saves the function for later. Giving it a reading runs
@@ -85,27 +88,24 @@ value type changes from `int` to `String` because FP++ normalises the
 returned C string when it constructs the result. The original reading
 is still available.
 
-The same idea gives three useful operations with different inputs.
+Compare the [two functions](operations.md#lifting-a-function) before
+giving them a temperature.
 
-| You have | Use | What you get here |
+| Function | Input | Output |
 | --- | --- | --- |
-| A value `-3` | `pure<Id>(-3)` | `Id<int>` |
-| A plain function and a value | `lift<Id>(classify)(-3)` | `Id<String>` |
-| A plain function and a reading | `fmap(classify)(outdoor)` | `Id<String>` |
-
-```cpp
-auto classifyRaw = lift<Id>(classify);
-assert(extract(classifyRaw(-3)) == extract(status));
-```
+| `classify` | `int` | `const char*` |
+| `classify_raw` | `int` | `Id<String>` |
+| `classify_reading` | `F<int>` | `F<String>` |
 
 ## Compose the steps
 
 ```cpp
-auto describe = pipe(fmap(classify), fmap(report));
+auto report_status = fmap(report);
+auto describe = pipe(classify_reading, report_status);
+auto backwards = compose(report_status, classify_reading);
+
 auto message = describe(outdoor);
 assert(extract(message) == "Sensor: freezing");
-
-auto backwards = compose(fmap(report), fmap(classify));
 assert(extract(backwards(outdoor)) == extract(message));
 ```
 
@@ -117,8 +117,8 @@ The operator forms are available through `fp::syntax`. Parentheses make
 the boundary between composition and application explicit.
 
 ```cpp
-auto forward = fmap(classify) | fmap(report);
-auto reverse = fmap(report) * fmap(classify);
+auto forward = classify_reading | report_status;
+auto reverse = report_status * classify_reading;
 
 assert(extract(forward &= outdoor) == extract(message));
 assert(extract(reverse(outdoor)) == extract(message));
@@ -140,9 +140,11 @@ auto difference = [](int inside) {
     return [inside](int outside) { return inside - outside; };
 };
 
-auto warmerBy = map2(difference)(indoor);
-assert(extract(warmerBy(outdoor)) == 22);
-assert(extract(warmerBy(pure<Id>(5))) == 14);
+auto compare_readings = map2(difference);
+auto warmer_by = compare_readings(indoor);
+
+assert(extract(warmer_by(outdoor)) == 22);
+assert(extract(warmer_by(pure<Id>(5))) == 14);
 ```
 
 `difference` is **curried**. Calling `difference(19)` gives a function
@@ -153,11 +155,12 @@ function.
 We can also build `map2` ourselves in two steps.
 
 ```cpp
-auto subtractFromIndoor = fmap(difference)(indoor);
-auto delta = ap(subtractFromIndoor)(outdoor);
+auto subtract_from = fmap(difference);
+auto subtract_from_indoor = subtract_from(indoor);
+auto apply_difference = ap(subtract_from_indoor);
 
-assert(extract(delta) == 22);
-assert(extract(outdoor.ap(subtractFromIndoor)) == 22);
+assert(extract(apply_difference(outdoor)) == extract(warmer_by(outdoor)));
+assert(extract(outdoor.ap(subtract_from_indoor)) == 22);
 assert(extract(indoor.map2(difference)(outdoor)) == 22);
 ```
 
@@ -185,16 +188,18 @@ Suppose we know a station's name and have a lookup function that already
 returns a reading. The next computation depends on the name.
 
 ```cpp
-auto station = pure<Id>("roof");
 auto lookup = [](const String& name) {
     return pure<Id>(name == "roof" ? -3 : 19);
 };
+auto map_lookup = fmap(lookup);
+auto read_station = flatMap(lookup);
 
-auto nested = fmap(lookup)(station);
+auto station = pure<Id>("roof");
+auto nested = map_lookup(station);
 static_assert(std::is_same_v<decltype(nested), Id<Id<int>>>);
 assert(extract(extract(nested)) == -3);
 
-auto temperature = flatMap(lookup)(station);
+auto temperature = read_station(station);
 static_assert(std::is_same_v<decltype(temperature), Id<int>>);
 assert(extract(temperature) == -3);
 assert(extract(station.flatMap(lookup).map(classify)) == "freezing");
@@ -267,7 +272,8 @@ non-`void` type. `fold` is the public way to obtain a result from `Either`.
 ```cpp
 auto adjust = [](int c) { return c + 1; };
 auto calibration = right<String>(adjust);
-auto adjusted = ap(calibration)(online);
+auto calibrate = ap(calibration);
+auto adjusted = calibrate(online);
 auto value = adjusted.fold(
     [](const String&) { return 0; },
     [](int c) { return c; }

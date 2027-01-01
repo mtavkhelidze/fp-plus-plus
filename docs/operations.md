@@ -150,8 +150,8 @@ and [`fp::string`](value-system.md#constructors).
 [`pure<F>(x)`](../fp/kernel/ops/pure.h) takes a unary type constructor
 and infers the [value type](value-system.md#choosing-a-value-type) from `x`.
 It checks that `Pointed<F>::pure(x)` returns exactly `F<cast<T>>`.
-[`lift<F>(f)`](../fp/kernel/ops/lift.h) returns a reusable function
-that passes the result of `f` to `pure<F>`.
+[`lift<F>(f)`](../fp/kernel/ops/lift.h) passes the result of `f` to
+`pure<F>`. See [Lifting a function](#lifting-a-function).
 
 ```cpp
 auto text = pure<Id>("ready");
@@ -159,9 +159,6 @@ static_assert(std::is_same_v<decltype(text), Id<String>>);
 assert(extract(text) == "ready");
 assert(&text.extract() == &extract(text));
 assert(extract(pure<Id>(unit())) == unit());
-
-const auto measure = lift<Id>(twice);
-assert(extract(measure(10)) == 20);
 ```
 
 [`extract(fa)`](../fp/kernel/ops/extract.h) requires `IsCopointed<F>` and
@@ -183,18 +180,45 @@ discard  :: Functor F => F<A> -> F<Unit>
 fproduct :: Functor F => (A -> B) -> F<A> -> F<Tuple<A, B>>
 ```
 
-[`fmap(f)`](../fp/kernel/ops/fmap.h) returns a reusable function.
-It captures `f` by value and invokes it as a const lvalue. Pass a move-only
-function as an rvalue. Its result must be [packable](meta-tools.md#packing).
-`fmap(f)(fa)` and `fa.map(f)` use the same [instance](type-system.md#instances-and-storage).
+### Lifting a function
+
+`lift` puts the output of `f` in a context. [`fmap`](../fp/kernel/ops/fmap.h)
+lifts both ends of the arrow.
+
+```text
+f          ::              A    -> B
+lift<F>(f) :: Pointed F => A    -> F<cast<B>>
+fmap(f)    :: Functor F => F<A> -> F<cast<B>>
+```
+
+Choose `F` when you call `lift<F>(f)`. With `fmap(f)`, the compiler
+deduces `F` when you apply the returned function. You can compose it
+before choosing a context.
 
 ```cpp
-const auto doubleValue = fmap(twice);
-assert(extract(doubleValue(x)) == 20);
-assert(extract(doubleValue(y)) == 6);
+const auto double_raw = lift<Id>(twice);  // int -> Id<int>
+const auto double_value = fmap(twice);    // F<int> -> F<int>
+const auto double_then_inc = double_value | fmap(inc);
+
+assert(extract(double_raw(10)) == extract(double_value(pure<Id>(10))));
+assert(extract(double_value(y)) == 6);
+assert(extract(double_then_inc(x)) == 21);
 assert(extract(x.map(twice)) == 20);
-assert(extract((fmap(twice) | fmap(inc)) &= x) == 21);
 ```
+
+For an FP++ value `a`, `lift<Id>(f)(a)` wraps `f(a)`. Mapping `f` over
+`pure<Id>(a)` gives the same result. More generally, when `Pointed` and
+`Functor` agree on `F`, the functions satisfy
+
+```text
+fmap(f) ∘ pure<F> = lift<F>(f) = pure<F> ∘ f
+```
+
+`fmap(f)` captures `f` by value and invokes it as a const lvalue. Pass a
+move-only function as an rvalue. Its result must be [packable](meta-tools.md#packing).
+`fmap(f)(fa)` and `fa.map(f)` use the same [instance](type-system.md#instances-and-storage).
+
+### Derived operations
 
 [`as`](../fp/kernel/ops/as.h) maps `always(value)` over the context.
 [`discard`](../fp/kernel/ops/discard.h) uses `as(unit())`.
@@ -204,9 +228,11 @@ assert(extract((fmap(twice) | fmap(inc)) &= x) == 21);
 ```cpp
 assert(extract(as("done")(x)) == "done");        // x.as("done")
 assert(extract(discard(x)) == unit());           // x.discard()
-const auto pair = fproduct(twice)(x);            // x.fproduct(twice)
-const auto mapped = fmap([twice](int a) { return Tuple{a, twice(a)}; })(x);
-assert(extract(pair) == extract(mapped));
+const auto pair_with_double = fproduct(twice);
+const auto mk_pair = [twice](int a) { return Tuple{a, twice(a)}; };
+const auto pair_by_mapping = fmap(mk_pair);
+const auto pair = pair_with_double(x);           // x.fproduct(twice)
+assert(extract(pair) == extract(pair_by_mapping(x)));
 assert((extract(pair) == Tuple<int, int>{10, 20}));
 ```
 
@@ -214,7 +240,8 @@ The default functor packs both elements of the tuple. A function
 returning a C string therefore contributes a `String`.
 
 ```cpp
-auto tagged = fproduct([](int) { return "indoor"; })(x);
+const auto tag = fproduct([](int) { return "indoor"; });
+auto tagged = tag(x);
 static_assert(std::is_same_v<decltype(tagged), Id<Tuple<int, String>>>);
 assert(std::get<1>(extract(tagged)) == "indoor");
 ```
@@ -240,7 +267,8 @@ In `fa.ap(ff)`, the value is the receiver.
 
 ```cpp
 const auto wrapped = pure<Id>(twice);
-assert(extract(ap(wrapped)(x)) == 20);
+const auto apply_twice = ap(wrapped);
+assert(extract(apply_twice(x)) == 20);
 assert(extract(x.ap(wrapped)) == 20);
 ```
 
@@ -250,9 +278,10 @@ second input. `ap` applies it to `y`. This also explains why `map2(sub)(x)`
 can be reused. [`zipWith`](../fp/kernel/ops/zip.h) delegates to `map2`.
 
 ```cpp
-const auto fromTen = map2(sub)(x);
-assert(extract(fromTen(y)) == 7);
-assert(extract(fromTen(x)) == 0);
+const auto subtract = map2(sub);
+const auto from_ten = subtract(x);
+assert(extract(from_ten(y)) == 7);
+assert(extract(from_ten(x)) == 0);
 assert(extract(ap(fmap(sub)(x))(y)) == 7);
 assert(extract(zipWith(sub)(x)(y)) == 7);
 assert(extract(x.map2(sub)(y)) == 7);
@@ -294,9 +323,13 @@ When `f` returns `F<B>`, [`flatMap(f)(fa)`](../fp/kernel/ops/flatMap.h)
 returns `F<B>`. Mapping the same function yields `F<F<B>>`.
 
 ```cpp
-const auto label = [](int n) { return pure<Id>(std::to_string(n)); };
-auto nested = fmap(label)(x);
-auto single = flatMap(label)(x);
+const auto show_number = [](int n) { return std::to_string(n); };
+const auto label = lift<Id>(show_number);
+const auto map_label = fmap(label);
+const auto bind_label = flatMap(label);
+
+auto nested = map_label(x);
+auto single = bind_label(x);
 static_assert(std::is_same_v<decltype(nested), Id<Id<String>>>);
 static_assert(std::is_same_v<decltype(single), Id<String>>);
 assert(extract(single) == "10");
@@ -358,8 +391,9 @@ FP++ never implicitly widens the opposite type.
 
 ```cpp
 auto halve = [](int n) { return n / 2.0; };
-auto half = fmap(halve)(ok);
-auto error = fmap(halve)(bad);
+auto halve_value = fmap(halve);
+auto half = halve_value(ok);
+auto error = halve_value(bad);
 static_assert(std::is_same_v<decltype(half), Either<String, double>>);
 static_assert(std::is_same_v<decltype(error), Either<String, double>>);
 assert(is_right(half));
@@ -372,6 +406,8 @@ function-side Left wins. To consume the result, use the member
 `fold(onLeft, onRight)`. Both [arrows](meta-tools.md#arrow) must return
 the same non-void type.
 
+Reuse [`double_value`](#lifting-a-function) from the `Id` example.
+
 ```cpp
 const auto show = [](const Either<String, int>& value) {
     return value.fold(
@@ -379,8 +415,9 @@ const auto show = [](const Either<String, int>& value) {
       [](int n) { return std::to_string(n); }
     );
 };
-assert(show(fmap(twice)(ok)) == "20");
-assert(show(fmap(twice)(bad)) == "missing");
+const auto show_double = pipe(double_value, show);
+assert(show_double(ok) == "20");
+assert(show_double(bad) == "missing");
 assert(show(ap(right<String>(inc))(ok)) == "11");
 using Transform = int (*)(int);
 const auto missingFunction = left<Transform>("no function");
